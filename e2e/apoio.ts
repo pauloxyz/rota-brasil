@@ -30,6 +30,18 @@ export async function semViolacoesAxe(page: Page, contexto: string) {
   expect(resumo, `violações axe em ${contexto}`).toEqual([]);
 }
 
-export async function capturar(page: Page, etapa: string, nome: string) {
-  await page.screenshot({ path: `docs/capturas/${etapa}/${nome}.png`, fullPage: true });
+/** Captura a página inteira; com diálogo aberto, só a área visível (o modal é fixo na tela). */
+export async function capturar(page: Page, etapa: string, nome: string, opcoes: { soVisivel?: boolean } = {}) {
+  await page.screenshot({ path: `docs/capturas/${etapa}/${nome}.png`, fullPage: !opcoes.soVisivel });
+}
+
+/** Funda uma empresa pela interface, com semente fixa. */
+export async function fundarEmpresa(page: Page, filial = 'Curitiba', nome = 'Expresso Teste') {
+  await page.goto('/');
+  await page.getByLabel('Nome da empresa').fill(nome);
+  await page.getByRole('radio', { name: new RegExp(filial) }).check();
+  await page.getByText('Opções avançadas').click();
+  await page.getByLabel('Semente da partida (opcional)').fill('7');
+  await page.getByRole('button', { name: 'Fundar empresa' }).click();
+  await expect(page.getByRole('heading', { name: 'Painel' })).toBeVisible();
 }

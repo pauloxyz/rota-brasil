@@ -39,8 +39,8 @@ for (const tela of LARGURAS) {
       await expect(page.getByRole('heading', { name: 'Transportes Serra Azul' })).toBeVisible();
 
       // Abandonar volta à criação
-      page.once('dialog', (d) => d.accept());
       await page.getByRole('button', { name: 'Abandonar empresa' }).click();
+      await page.getByRole('dialog', { name: 'Abandonar empresa?' }).getByRole('button', { name: 'Abandonar' }).click();
       await expect(page.getByRole('heading', { name: 'Funde sua transportadora' })).toBeVisible();
     });
   });
