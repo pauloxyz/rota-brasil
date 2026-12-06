@@ -6,3 +6,6 @@ export * from './rng';
 export * from './save';
 export * from './tipos';
 export { CIDADES, CONTORNO_BRASIL, cidade, type Cidade, type Regiao, type PerfilCarga } from './data/cidades';
+export * from './financas-calc';
+export * from './frota';
+export * from './turno';

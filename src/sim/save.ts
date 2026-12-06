@@ -1,3 +1,4 @@
+import { adicionarFrotaInicial } from './criar';
 import type { GameState } from './tipos';
 
 /**
@@ -5,7 +6,7 @@ import type { GameState } from './tipos';
  * 1) incremente SAVE_VERSION; 2) registre em MIGRACOES a função (versão anterior → nova);
  * 3) acrescente um teste com um save antigo real em save.test.ts.
  */
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 export interface SaveEnvelope {
   jogo: 'rota-brasil';
@@ -16,7 +17,14 @@ export interface SaveEnvelope {
 
 /** MIGRACOES[n] transforma um estado da versão n na versão n + 1. */
 export type Migracao = (estado: Record<string, unknown>) => Record<string, unknown>;
-export const MIGRACOES: Readonly<Record<number, Migracao>> = {};
+export const MIGRACOES: Readonly<Record<number, Migracao>> = {
+  /** v1 → v2 (etapa 2): entra a frota, os lançamentos e o histórico; a empresa recebe o conjunto inicial. */
+  1: (e) => {
+    const estado = { ...e, frota: [], proximoId: 1, lancamentosPendentes: [], historico: [] } as unknown as GameState;
+    adicionarFrotaInicial(estado);
+    return estado as unknown as Record<string, unknown>;
+  },
+};
 
 export class ErroSave extends Error {}
 
@@ -49,7 +57,11 @@ function validarEstado(e: Record<string, unknown>): GameState {
     typeof e.semana === 'number' &&
     typeof e.caixa === 'number' &&
     typeof e.empresa === 'object' && e.empresa !== null &&
-    Array.isArray(e.filiais);
+    Array.isArray(e.filiais) &&
+    Array.isArray(e.frota) &&
+    typeof e.proximoId === 'number' &&
+    Array.isArray(e.lancamentosPendentes) &&
+    Array.isArray(e.historico);
   if (!ok) throw new ErroSave('Save corrompido: campos obrigatórios ausentes.');
   return e as unknown as GameState;
 }

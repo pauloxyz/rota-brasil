@@ -1,4 +1,5 @@
-import { DIFICULDADES, OPCOES_INICIAIS } from './balance';
+import { DESGASTE, DIFICULDADES, FROTA_INICIAL, OPCOES_INICIAIS } from './balance';
+import { criarVeiculo } from './frota';
 import type { ConfigNovaPartida, GameState } from './tipos';
 
 export const NOME_EMPRESA_MAX = 40; // fixo: limite de interface, não afeta o jogo
@@ -17,12 +18,26 @@ export function criarPartida(config: ConfigNovaPartida): GameState {
   if (!opcao) throw new Error(`Filial inicial desconhecida: ${config.opcaoInicial}`);
   const dif = DIFICULDADES[opcao.dificuldade];
   const semente = config.semente >>> 0;
-  return {
+  const estado: GameState = {
     semente,
     rng: semente,
     semana: 0,
     empresa: { nome: config.nomeEmpresa.trim(), opcaoInicial: opcao.id, dificuldade: opcao.dificuldade },
     caixa: dif.caixaInicial,
     filiais: [{ cidadeId: opcao.cidadeId, abertaEm: 0, sede: true }],
+    frota: [],
+    proximoId: 1,
+    lancamentosPendentes: [],
+    historico: [],
   };
+  adicionarFrotaInicial(estado);
+  return estado;
+}
+
+/** Entrega o conjunto usado e quitado com que toda empresa começa. Usado também pela migração v1 → v2. */
+export function adicionarFrotaInicial(estado: GameState) {
+  for (const f of FROTA_INICIAL) {
+    const v = criarVeiculo(estado, f.tipo, estado.semana - f.idadeSemanas, f.km, { tipo: 'proprio' });
+    v.condicao = 1 - f.km / (f.km + DESGASTE.referenciaKm);
+  }
 }

@@ -1,0 +1,182 @@
+import { ARRENDAMENTO, CALENDARIO, FINANCIAMENTO, MERCADO_USADO, VEICULOS, type TipoImplemento, type TipoVeiculo } from './balance';
+import { cotarArrendamento, cotarFinanciamento } from './financas-calc';
+import type { GameState, Lancamento, Resultado, Veiculo } from './tipos';
+
+export const ehCavalo = (v: Veiculo) => v.tipo === 'cavalo';
+
+export function idadeSemanas(v: Veiculo, semana: number): number {
+  return Math.max(0, semana - v.fabricadoEm);
+}
+
+/** Valor de mercado do veículo usado (antes do deságio de revenda). */
+export function valorMercado(v: Veiculo, semana: number): number {
+  const e = VEICULOS[v.tipo];
+  const anos = idadeSemanas(v, semana) / CALENDARIO.semanasPorAno;
+  const porIdade = e.precoNovo * (1 - e.depreciacaoAnual) ** anos;
+  const fatorKm = Math.max(MERCADO_USADO.pisoKm, 1 - v.km * e.depreciacaoPorKm);
+  return Math.round(porIdade * fatorKm);
+}
+
+/** Quanto o revendedor paga pelo veículo. */
+export function precoRevenda(v: Veiculo, semana: number): number {
+  return Math.round(valorMercado(v, semana) * (1 - MERCADO_USADO.desagioVenda));
+}
+
+export interface Conjunto {
+  cavalo: Veiculo;
+  implemento: Veiculo;
+}
+
+/** Conjuntos completos (cavalo + implemento) e veículos parados sem par. */
+export function montarConjuntos(frota: readonly Veiculo[]): { conjuntos: Conjunto[]; avulsos: Veiculo[] } {
+  const porId = new Map(frota.map((v) => [v.id, v]));
+  const conjuntos: Conjunto[] = [];
+  const avulsos: Veiculo[] = [];
+  for (const v of frota) {
+    const par = v.acopladoA ? porId.get(v.acopladoA) : undefined;
+    if (!par) avulsos.push(v);
+    else if (ehCavalo(v)) conjuntos.push({ cavalo: v, implemento: par });
+  }
+  return { conjuntos, avulsos };
+}
+
+export type ModalidadeCompra =
+  | { tipo: 'avista' }
+  | { tipo: 'financiamento'; entradaPct: number; prazoSemanas: number }
+  | { tipo: 'arrendamento' };
+
+function clonar(estado: GameState): GameState {
+  return {
+    ...estado,
+    frota: estado.frota.map((v) => ({ ...v, aquisicao: { ...v.aquisicao } })),
+    lancamentosPendentes: [...estado.lancamentosPendentes],
+  };
+}
+
+function novoId(estado: GameState, prefixo: string): string {
+  const id = `${prefixo}${estado.proximoId}`;
+  estado.proximoId += 1;
+  return id;
+}
+
+function registrar(estado: GameState, l: Lancamento) {
+  if (l.caixa) estado.caixa += l.valor;
+  estado.lancamentosPendentes.push(l);
+}
+
+/** Acopla o veículo recém-chegado ao primeiro par livre compatível. */
+function acoplarAutomatico(estado: GameState, v: Veiculo) {
+  const par = estado.frota.find((o) => o.id !== v.id && o.acopladoA === null && ehCavalo(o) !== ehCavalo(v));
+  if (par) {
+    par.acopladoA = v.id;
+    v.acopladoA = par.id;
+  }
+}
+
+export function criarVeiculo(estado: GameState, tipo: TipoVeiculo, fabricadoEm: number, km: number, aquisicao: Veiculo['aquisicao']): Veiculo {
+  const v: Veiculo = { id: novoId(estado, 'v'), tipo, fabricadoEm, km, condicao: 1, aquisicao, acopladoA: null };
+  estado.frota.push(v);
+  acoplarAutomatico(estado, v);
+  return v;
+}
+
+export function comprarVeiculo(estado: GameState, tipo: TipoVeiculo, modalidade: ModalidadeCompra): Resultado {
+  const espec = VEICULOS[tipo];
+  const e = clonar(estado);
+  const nome = espec.nome.toLowerCase();
+  if (modalidade.tipo === 'avista') {
+    if (e.caixa < espec.precoNovo) return { ok: false, erro: `Caixa insuficiente para comprar ${nome} à vista.` };
+    criarVeiculo(e, tipo, e.semana, 0, { tipo: 'proprio' });
+    registrar(e, { categoria: 'compra-veiculo', descricao: `Compra à vista: ${nome}`, valor: -espec.precoNovo, caixa: true, resultado: false });
+  } else if (modalidade.tipo === 'financiamento') {
+    if (!FINANCIAMENTO.prazoOpcoesSemanas.includes(modalidade.prazoSemanas)) return { ok: false, erro: 'Prazo de financiamento inválido.' };
+    if (modalidade.entradaPct < FINANCIAMENTO.entradaMinima || modalidade.entradaPct >= 1) return { ok: false, erro: 'Entrada inválida.' };
+    const c = cotarFinanciamento(tipo, e.empresa.dificuldade, modalidade.entradaPct, modalidade.prazoSemanas);
+    if (e.caixa < c.entrada) return { ok: false, erro: `Caixa insuficiente para a entrada do ${nome}.` };
+    criarVeiculo(e, tipo, e.semana, 0, {
+      tipo: 'financiado',
+      saldo: c.financiado,
+      parcela: c.parcela,
+      jurosSemanal: c.jurosSemanal,
+      semanasRestantes: c.prazoSemanas,
+    });
+    registrar(e, { categoria: 'compra-veiculo', descricao: `Entrada do financiamento: ${nome}`, valor: -c.entrada, caixa: true, resultado: false });
+  } else {
+    const c = cotarArrendamento(tipo);
+    criarVeiculo(e, tipo, e.semana, 0, { tipo: 'arrendado', parcela: c.parcela, semanasRestantes: c.prazoSemanas });
+  }
+  return { ok: true, estado: e };
+}
+
+function removerVeiculo(e: GameState, id: string) {
+  const v = e.frota.find((x) => x.id === id);
+  if (v?.acopladoA) {
+    const par = e.frota.find((x) => x.id === v.acopladoA);
+    if (par) par.acopladoA = null;
+  }
+  e.frota = e.frota.filter((x) => x.id !== id);
+}
+
+/** Vende um veículo próprio ou financiado (quitando o saldo devedor com o valor da venda). */
+export function venderVeiculo(estado: GameState, id: string): Resultado {
+  const v = estado.frota.find((x) => x.id === id);
+  if (!v) return { ok: false, erro: 'Veículo não encontrado.' };
+  if (v.aquisicao.tipo === 'arrendado') return { ok: false, erro: 'Veículo arrendado não pode ser vendido; use “Devolver”.' };
+  const e = clonar(estado);
+  const preco = precoRevenda(v, e.semana);
+  const mercado = valorMercado(v, e.semana);
+  const saldo = v.aquisicao.tipo === 'financiado' ? Math.round(v.aquisicao.saldo) : 0;
+  if (e.caixa + preco - saldo < 0) return { ok: false, erro: 'A venda não cobre o saldo do financiamento e falta caixa para a diferença.' };
+  const nome = VEICULOS[v.tipo].nome.toLowerCase();
+  registrar(e, { categoria: 'venda-veiculo', descricao: `Venda: ${nome}`, valor: preco, caixa: true, resultado: false });
+  registrar(e, { categoria: 'depreciacao', descricao: `Deságio na venda: ${nome}`, valor: preco - mercado, caixa: false, resultado: true });
+  if (saldo > 0) registrar(e, { categoria: 'amortizacao', descricao: `Quitação do financiamento: ${nome}`, valor: -saldo, caixa: true, resultado: false });
+  removerVeiculo(e, id);
+  return { ok: true, estado: e };
+}
+
+export function multaDevolucao(v: Veiculo): number {
+  if (v.aquisicao.tipo !== 'arrendado') return 0;
+  return v.aquisicao.parcela * Math.min(ARRENDAMENTO.multaParcelas, v.aquisicao.semanasRestantes);
+}
+
+/** Devolve um veículo arrendado antes do fim do contrato, pagando multa. */
+export function devolverArrendado(estado: GameState, id: string): Resultado {
+  const v = estado.frota.find((x) => x.id === id);
+  if (!v || v.aquisicao.tipo !== 'arrendado') return { ok: false, erro: 'Só veículos arrendados podem ser devolvidos.' };
+  const e = clonar(estado);
+  const multa = multaDevolucao(v);
+  registrar(e, { categoria: 'multa-contratual', descricao: `Multa de devolução antecipada: ${VEICULOS[v.tipo].nome.toLowerCase()}`, valor: -multa, caixa: true, resultado: true });
+  removerVeiculo(e, id);
+  return { ok: true, estado: e };
+}
+
+export function acoplar(estado: GameState, cavaloId: string, implementoId: string): Resultado {
+  const c = estado.frota.find((x) => x.id === cavaloId);
+  const i = estado.frota.find((x) => x.id === implementoId);
+  if (!c || !i || !ehCavalo(c) || ehCavalo(i)) return { ok: false, erro: 'Escolha um cavalo mecânico e um implemento.' };
+  const e = clonar(estado);
+  for (const id of [cavaloId, implementoId]) desacoplarEm(e, id);
+  const ce = e.frota.find((x) => x.id === cavaloId)!;
+  const ie = e.frota.find((x) => x.id === implementoId)!;
+  ce.acopladoA = ie.id;
+  ie.acopladoA = ce.id;
+  return { ok: true, estado: e };
+}
+
+function desacoplarEm(e: GameState, id: string) {
+  const v = e.frota.find((x) => x.id === id);
+  if (!v?.acopladoA) return;
+  const par = e.frota.find((x) => x.id === v.acopladoA);
+  if (par) par.acopladoA = null;
+  v.acopladoA = null;
+}
+
+export function desacoplar(estado: GameState, id: string): Resultado {
+  if (!estado.frota.some((x) => x.id === id)) return { ok: false, erro: 'Veículo não encontrado.' };
+  const e = clonar(estado);
+  desacoplarEm(e, id);
+  return { ok: true, estado: e };
+}
+
+export const ehImplemento = (t: TipoVeiculo): t is TipoImplemento => t !== 'cavalo';

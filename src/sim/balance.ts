@@ -72,3 +72,152 @@ export const OPCOES_INICIAIS = [
 ] as const;
 
 export type OpcaoInicialId = (typeof OPCOES_INICIAIS)[number]['id'];
+
+/* ───────────────────────────── FROTA ───────────────────────────── */
+
+export type TipoCarga = 'seca' | 'granel' | 'refrigerada';
+export type TipoVeiculo = 'cavalo' | 'carreta' | 'bitrem' | 'rodotrem' | 'bau-refrigerado';
+export type TipoImplemento = Exclude<TipoVeiculo, 'cavalo'>;
+
+export interface EspecVeiculo {
+  nome: string;
+  descricao: string;
+  precoNovo: number;
+  /** Perda de valor por ano de idade (composta). */
+  depreciacaoAnual: number;
+  /** Perda de valor por km rodado (linear), com piso em MERCADO_USADO.pisoKm. */
+  depreciacaoPorKm: number;
+  /** Manutenção preventiva e corretiva média, R$/km. */
+  manutencaoPorKm: number;
+  /** Desgaste de pneus, R$/km. */
+  pneusPorKm: number;
+  /** Seguro: fração do valor de mercado por ano. */
+  seguroAnual: number;
+  /** IPVA: fração do valor de mercado por ano, cobrado de uma vez na semana IPVA.semanaDoAno. */
+  ipvaAnual: number;
+  /** Só implementos: capacidade em toneladas. */
+  capacidadeT: number;
+  /** Só implementos: consumo do conjunto carregado (km por litro de diesel). */
+  kmPorLitro: number;
+  /** Só implementos: cargas que o implemento aceita. */
+  cargas: readonly TipoCarga[];
+}
+
+export const VEICULOS: Record<TipoVeiculo, EspecVeiculo> = {
+  cavalo: {
+    nome: 'Cavalo mecânico',
+    descricao: 'Trator 6x2 que puxa qualquer implemento. Sem ele, o implemento fica parado.',
+    precoNovo: 720_000,
+    depreciacaoAnual: 0.12,
+    depreciacaoPorKm: 0.0000006,
+    manutencaoPorKm: 0.42,
+    pneusPorKm: 0.12,
+    seguroAnual: 0.035,
+    ipvaAnual: 0.015,
+    capacidadeT: 0,
+    kmPorLitro: 0,
+    cargas: [],
+  },
+  carreta: {
+    nome: 'Carreta',
+    descricao: 'Graneleira/sider de 3 eixos. Versátil: carga seca e granel.',
+    precoNovo: 160_000,
+    depreciacaoAnual: 0.08,
+    depreciacaoPorKm: 0.0000003,
+    manutencaoPorKm: 0.07,
+    pneusPorKm: 0.1,
+    seguroAnual: 0.02,
+    ipvaAnual: 0.01,
+    capacidadeT: 32,
+    kmPorLitro: 2.45,
+    cargas: ['seca', 'granel'],
+  },
+  bitrem: {
+    nome: 'Bitrem',
+    descricao: 'Duas caçambas articuladas, 7 eixos. Mais carga por viagem, consumo maior.',
+    precoNovo: 290_000,
+    depreciacaoAnual: 0.08,
+    depreciacaoPorKm: 0.0000003,
+    manutencaoPorKm: 0.11,
+    pneusPorKm: 0.16,
+    seguroAnual: 0.02,
+    ipvaAnual: 0.01,
+    capacidadeT: 38,
+    kmPorLitro: 2.15,
+    cargas: ['granel', 'seca'],
+  },
+  rodotrem: {
+    nome: 'Rodotrem',
+    descricao: 'Composição de 9 eixos para granel. Imbatível por tonelada, mas só leva granel.',
+    precoNovo: 400_000,
+    depreciacaoAnual: 0.09,
+    depreciacaoPorKm: 0.0000003,
+    manutencaoPorKm: 0.15,
+    pneusPorKm: 0.22,
+    seguroAnual: 0.02,
+    ipvaAnual: 0.01,
+    capacidadeT: 50,
+    kmPorLitro: 1.85,
+    cargas: ['granel'],
+  },
+  'bau-refrigerado': {
+    nome: 'Baú refrigerado',
+    descricao: 'Baú com equipamento de frio. Única opção para carne, laticínios e frutas; aceita carga seca.',
+    precoNovo: 380_000,
+    depreciacaoAnual: 0.1,
+    depreciacaoPorKm: 0.0000004,
+    manutencaoPorKm: 0.19,
+    pneusPorKm: 0.1,
+    seguroAnual: 0.025,
+    ipvaAnual: 0.01,
+    capacidadeT: 27,
+    kmPorLitro: 2.2,
+    cargas: ['refrigerada', 'seca'],
+  },
+};
+
+export const MERCADO_USADO = {
+  /** Valor mínimo por km rodado, como fração do valor por idade. */
+  pisoKm: 0.45,
+  /** Deságio ao vender para revendedor (fração do valor de mercado). */
+  desagioVenda: 0.1,
+} as const;
+
+export const FINANCIAMENTO = {
+  /** Taxa básica anual (ex.: linha tipo FINAME). Soma-se o spread da dificuldade. */
+  taxaBaseAnual: 0.11,
+  entradaMinima: 0.2,
+  entradaOpcoes: [0.2, 0.3, 0.5] as readonly number[],
+  prazoOpcoesSemanas: [104, 156, 208] as readonly number[],
+} as const;
+
+export const ARRENDAMENTO = {
+  /** Parcela semanal como fração do preço novo (≈ 24,4% ao ano). */
+  parcelaSemanalSobrePreco: 0.0047,
+  prazoSemanas: 156,
+  /** Rescisão antecipada: multa em número de parcelas (limitada às restantes). */
+  multaParcelas: 12,
+  /** Arrendador cobre o seguro do bem. */
+  seguroIncluso: true,
+} as const;
+
+export const IPVA = {
+  /** Semana do ano (0 = 1ª de janeiro) em que o IPVA anual é cobrado. */
+  semanaDoAno: 5,
+} as const;
+
+/** Frota com que toda empresa começa: um conjunto usado, quitado. */
+export const FROTA_INICIAL: readonly { tipo: TipoVeiculo; idadeSemanas: number; km: number }[] = [
+  { tipo: 'cavalo', idadeSemanas: 156, km: 360_000 },
+  { tipo: 'carreta', idadeSemanas: 208, km: 380_000 },
+];
+
+export const HISTORICO = {
+  /** Quantas semanas de resumo ficam guardadas no save. */
+  semanasGuardadas: 156,
+} as const;
+
+export const DESGASTE = {
+  /** Km em que a condição de um veículo cai para 50% sem reformas. condição = 1 − km / (km + ref). */
+  referenciaKm: 600_000,
+} as const;

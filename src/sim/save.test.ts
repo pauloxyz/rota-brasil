@@ -45,3 +45,18 @@ describe('criarPartida', () => {
     expect(() => criarPartida({ nomeEmpresa: 'A', opcaoInicial: 'recife', semente: 1 })).toThrow();
   });
 });
+
+describe('migração v1 → v2', () => {
+  // Save real gravado pela versão da etapa 1.
+  const SAVE_V1 =
+    '{"jogo":"rota-brasil","versao":1,"salvoEm":"2026-12-06T23:18:00.000Z","estado":{"semente":2026,"rng":2026,"semana":0,"empresa":{"nome":"Transportes Serra Azul","opcaoInicial":"rio-verde","dificuldade":"dificil"},"caixa":260000,"filiais":[{"cidadeId":"rio-verde","abertaEm":0,"sede":true}]}}';
+
+  it('carrega o save antigo e entrega a frota inicial', () => {
+    const e = desserializar(SAVE_V1);
+    expect(e.empresa.nome).toBe('Transportes Serra Azul');
+    expect(e.caixa).toBe(260000);
+    expect(e.frota.map((v) => v.tipo)).toEqual(['cavalo', 'carreta']);
+    expect(e.historico).toEqual([]);
+    expect(desserializar(serializar(e))).toEqual(e);
+  });
+});
