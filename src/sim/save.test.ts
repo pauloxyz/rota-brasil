@@ -1,0 +1,47 @@
+import { criarPartida } from './criar';
+import { desserializar, ErroSave, migrar, SAVE_VERSION, serializar, type Migracao } from './save';
+
+const base = () => criarPartida({ nomeEmpresa: 'Transportes Teste', opcaoInicial: 'curitiba', semente: 1 });
+
+describe('save', () => {
+  it('ida e volta preserva o estado', () => {
+    const e = base();
+    expect(desserializar(serializar(e))).toEqual(e);
+  });
+
+  it('grava a versão atual no envelope', () => {
+    const env = JSON.parse(serializar(base()));
+    expect(env.versao).toBe(SAVE_VERSION);
+    expect(env.jogo).toBe('rota-brasil');
+  });
+
+  it('aplica migrações em cadeia', () => {
+    const migracoes: Record<number, Migracao> = {
+      1: (e) => ({ ...e, a: 1 }),
+      2: (e) => ({ ...e, b: (e.a as number) + 1 }),
+    };
+    expect(migrar(1, { x: 0 }, migracoes, 3)).toEqual({ x: 0, a: 1, b: 2 });
+  });
+
+  it('recusa versão futura, migração ausente e lixo', () => {
+    expect(() => migrar(SAVE_VERSION + 1, {})).toThrow(ErroSave);
+    expect(() => migrar(1, {}, {}, 2)).toThrow(/Não há migração/);
+    expect(() => desserializar('{')).toThrow(/JSON/);
+    expect(() => desserializar('{"jogo":"outro"}')).toThrow(/não é um save/);
+    expect(() => desserializar('{"jogo":"rota-brasil","versao":1,"estado":{}}')).toThrow(/corrompido/);
+  });
+});
+
+describe('criarPartida', () => {
+  it('usa o caixa da dificuldade e cria a sede', () => {
+    const e = criarPartida({ nomeEmpresa: '  Expresso Sul  ', opcaoInicial: 'sao-paulo', semente: 5 });
+    expect(e.empresa.nome).toBe('Expresso Sul');
+    expect(e.empresa.dificuldade).toBe('facil');
+    expect(e.caixa).toBeGreaterThan(0);
+    expect(e.filiais).toEqual([{ cidadeId: 'sao-paulo', abertaEm: 0, sede: true }]);
+  });
+
+  it('recusa nome curto', () => {
+    expect(() => criarPartida({ nomeEmpresa: 'A', opcaoInicial: 'recife', semente: 1 })).toThrow();
+  });
+});
