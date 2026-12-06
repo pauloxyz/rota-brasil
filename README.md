@@ -1,0 +1,35 @@
+# ROTA BRASIL
+
+Jogo de gestão de transportadora rodoviária de cargas. Você começa com 1 caminhão e um pouco de caixa e cresce até virar uma transportadora nacional.
+
+## Comandos
+
+```bash
+npm install
+npm run dev        # servidor de desenvolvimento
+npm test           # testes da simulação (Vitest)
+npm run e2e        # Playwright: fluxo, axe (zero violações) e capturas em docs/capturas
+```
+
+No ambiente de nuvem, o Chromium pré-instalado é usado com `PW_CHROMIUM=/opt/pw-browsers/chromium npm run e2e`.
+
+## Regras de arquitetura (verificadas por teste)
+
+- `src/sim` é a simulação pura: não importa React/Zustand/UI, não usa `Math.random` nem `Date.now`; é determinística pela semente (`Rng` com estado no save).
+- Todo número de balanceamento fica em `src/sim/balance.ts`. Fora dele, literais numéricos diferentes de 0, 1 e 2 exigem o comentário `// fixo: motivo`.
+- Saves têm envelope versionado (`SAVE_VERSION`) e migrações encadeadas em `src/sim/save.ts`.
+- Qualquer erro de console reprova os testes E2E.
+
+## Etapas
+
+1. **Fundação** — projeto, balance.ts, RNG, cidades reais, save versionado, criação da empresa. ✅
+2. Frota — cavalo mecânico + implementos (carreta, bitrem, rodotrem, baú refrigerado); comprar, financiar, arrendar, vender usado.
+3. Rotas, cargas e turno semanal — fretes entre cidades, sazonalidade, maturidade, contratos e spot; previsão de lucro.
+4. Pessoas — motoristas, lei do descanso, treinamento, rotatividade, terceirizados.
+5. Custos e eventos — diesel variável, pneus, seguro, IPVA, multas, filiais; greve, chuva, quebra, assalto, fiscalização.
+6. Finanças — crédito, recuperação judicial, falência, metas por nível.
+7. Concorrentes.
+8. Consultora.
+9. Mapa e resumo da semana.
+10. Robôs de balanceamento e `docs/BALANCE.md`.
+11. Campanha de 100 semanas pela interface e relatório.
