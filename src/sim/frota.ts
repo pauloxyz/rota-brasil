@@ -1,5 +1,5 @@
 import { ARRENDAMENTO, CALENDARIO, DESGASTE, FINANCIAMENTO, MERCADO_USADO, VEICULOS, type TipoImplemento, type TipoVeiculo } from './balance';
-import { cotarArrendamento, cotarFinanciamento } from './financas-calc';
+import { cotarArrendamento, cotarFinanciamento, motivoCreditoBloqueado } from './financas-calc';
 import { alocarMotoristasEm } from './pessoas';
 import type { GameState, Lancamento, Resultado, Veiculo } from './tipos';
 
@@ -96,10 +96,13 @@ export function comprarVeiculo(estado: GameState, tipo: TipoVeiculo, modalidade:
   const espec = VEICULOS[tipo];
   const e = clonar(estado);
   const nome = espec.nome.toLowerCase();
+  const bloqueio = motivoCreditoBloqueado(e);
   if (modalidade.tipo === 'avista') {
     if (e.caixa < espec.precoNovo) return { ok: false, erro: `Caixa insuficiente para comprar ${nome} à vista.` };
     criarVeiculo(e, tipo, e.semana, 0, { tipo: 'proprio' });
     registrar(e, { categoria: 'compra-veiculo', descricao: `Compra à vista: ${nome}`, valor: -espec.precoNovo, caixa: true, resultado: false });
+  } else if (bloqueio) {
+    return { ok: false, erro: bloqueio };
   } else if (modalidade.tipo === 'financiamento') {
     if (!FINANCIAMENTO.prazoOpcoesSemanas.includes(modalidade.prazoSemanas)) return { ok: false, erro: 'Prazo de financiamento inválido.' };
     if (modalidade.entradaPct < FINANCIAMENTO.entradaMinima || modalidade.entradaPct >= 1) return { ok: false, erro: 'Entrada inválida.' };

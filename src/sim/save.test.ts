@@ -101,3 +101,16 @@ describe('migração v4 → v5', () => {
     expect(m.rotas[0]!.sobrepeso).toBe(false);
   });
 });
+
+describe('migração v5 → v6', () => {
+  it('acrescenta empréstimos, nível e situação financeira', () => {
+    const e = criarPartida({ nomeEmpresa: 'V5', opcaoInicial: 'curitiba', semente: 8 });
+    const { emprestimos: _a, nivel: _b, crise: _c, recuperacao: _d, encerrada: _f, ...v5 } = e;
+    const m = desserializar(JSON.stringify({ jogo: 'rota-brasil', versao: 5, salvoEm: '2026-12-07T12:00:00.000Z', estado: v5 }));
+    expect(m.emprestimos).toEqual([]);
+    expect(m.nivel).toBe('regional');
+    expect(m.crise).toBeNull();
+    expect(m.recuperacao).toBeNull();
+    expect(m.encerrada).toBeNull();
+  });
+});

@@ -1,4 +1,17 @@
-import { ARRENDAMENTO, CALENDARIO, DIFICULDADES, FINANCIAMENTO, VEICULOS, type DificuldadeId, type TipoVeiculo } from './balance';
+import { ARRENDAMENTO, CALENDARIO, DIFICULDADES, FINANCIAMENTO, INSOLVENCIA, VEICULOS, type DificuldadeId, type TipoVeiculo } from './balance';
+import type { GameState } from './tipos';
+
+/** Plano de recuperação judicial em vigor? */
+export function emRecuperacao(e: Pick<GameState, 'recuperacao' | 'semana'>): boolean {
+  return e.recuperacao !== null && e.semana < e.recuperacao.ate;
+}
+
+/** Motivo pelo qual bancos e arrendadores recusam crédito novo, ou null. */
+export function motivoCreditoBloqueado(e: Pick<GameState, 'recuperacao' | 'semana' | 'crise'>): string | null {
+  if (emRecuperacao(e)) return 'Empresa em recuperação judicial: bancos e arrendadores não liberam crédito novo.';
+  if (e.crise) return `Caixa além do limite do cheque especial: crédito suspenso até regularizar (prazo de ${INSOLVENCIA.semanasTolerancia} semanas).`;
+  return null;
+}
 
 /** Converte taxa anual em taxa semanal equivalente (juros compostos). */
 export function taxaSemanal(anual: number): number {

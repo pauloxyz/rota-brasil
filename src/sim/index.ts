@@ -16,3 +16,4 @@ export { CLIENTES } from './data/clientes';
 export * from './pessoas';
 export * from './eventos';
 export * from './filiais';
+export * from './financas';

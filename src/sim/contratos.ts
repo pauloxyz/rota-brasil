@@ -1,4 +1,5 @@
-import { CONTRATOS, VEICULOS, type TipoCarga } from './balance';
+import { CONTRATOS, RECUPERACAO, VEICULOS, type TipoCarga } from './balance';
+import { emRecuperacao } from './financas-calc';
 import { montarConjuntos } from './frota';
 import { CIDADES } from './data/cidades';
 import { CLIENTES } from './data/clientes';
@@ -11,7 +12,8 @@ import type { Contrato, GameState, OfertaContrato, Resultado } from './tipos';
 /** Gera novas ofertas de contrato perto das filiais (muta o estado clonado). */
 export function gerarOfertas(e: GameState, rng: Rng) {
   const origens = CIDADES.filter((c) => pertoDeFilial(e, c.id));
-  for (let i = 0; i < CONTRATOS.ofertasPorRodada; i++) {
+  const quantas = CONTRATOS.ofertasPorRodada - (emRecuperacao(e) ? RECUPERACAO.ofertasMenos : 0);
+  for (let i = 0; i < quantas; i++) {
     const origem = rng.pick(origens);
     const cargas = CARGAS.filter((c) => origemGera(origem.id, c));
     if (cargas.length === 0) continue;

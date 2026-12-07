@@ -56,7 +56,7 @@ describe('compra', () => {
   });
 
   it('financiamento: paga a entrada e quita no prazo', () => {
-    let e = novo();
+    let e = { ...novo(), caixa: 20_000_000 }; // parado por anos sem falir
     const prazo = FINANCIAMENTO.prazoOpcoesSemanas[0]!;
     const c = cotarFinanciamento('cavalo', e.empresa.dificuldade, 0.2, prazo);
     const caixa = e.caixa;
@@ -73,7 +73,7 @@ describe('compra', () => {
   });
 
   it('arrendamento: parcela semanal e devolução automática no fim', () => {
-    let e = novo();
+    let e = { ...novo(), caixa: 20_000_000 }; // parado por anos sem falir
     e = ok(comprarVeiculo(e, 'rodotrem', { tipo: 'arrendamento' }));
     const c = cotarArrendamento('rodotrem');
     e = avancarSemana(e);

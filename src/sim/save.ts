@@ -8,7 +8,7 @@ import type { GameState } from './tipos';
  * 1) incremente SAVE_VERSION; 2) registre em MIGRACOES a função (versão anterior → nova);
  * 3) acrescente um teste com um save antigo real em save.test.ts.
  */
-export const SAVE_VERSION = 5; // fixo: versão do formato, não é balanceamento
+export const SAVE_VERSION = 6; // fixo: versão do formato, não é balanceamento
 
 export interface SaveEnvelope {
   jogo: 'rota-brasil';
@@ -54,6 +54,8 @@ export const MIGRACOES: Readonly<Record<number, Migracao>> = {
     eventos: [],
     rotas: (e.rotas as Record<string, unknown>[]).map((r) => ({ ...r, sobrepeso: false })),
   }),
+  /** v5 → v6 (etapa 6): empréstimos, nível, crise, recuperação judicial e falência. */
+  5: (e) => ({ ...e, emprestimos: [], nivel: 'regional', crise: null, recuperacao: null, encerrada: null }), // fixo: número de versão
 };
 
 export class ErroSave extends Error {}
@@ -101,7 +103,9 @@ function validarEstado(e: Record<string, unknown>): GameState {
     Array.isArray(e.desligamentos) &&
     Array.isArray(e.noticias) &&
     typeof e.diesel === 'number' &&
-    Array.isArray(e.eventos);
+    Array.isArray(e.eventos) &&
+    Array.isArray(e.emprestimos) &&
+    typeof e.nivel === 'string';
   if (!ok) throw new ErroSave('Save corrompido: campos obrigatórios ausentes.');
   return e as unknown as GameState;
 }

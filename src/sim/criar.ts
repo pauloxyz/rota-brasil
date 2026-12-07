@@ -42,6 +42,11 @@ export function criarPartida(config: ConfigNovaPartida): GameState {
     noticias: [],
     diesel: DIESEL.precoBase,
     eventos: [],
+    emprestimos: [],
+    nivel: 'regional',
+    crise: null,
+    recuperacao: null,
+    encerrada: null,
   };
   adicionarFrotaInicial(estado);
   const rng = new Rng(estado.rng);

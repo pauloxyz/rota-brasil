@@ -6,6 +6,7 @@
 
 export const CALENDARIO = {
   semanasPorAno: 52,
+  mesesPorAno: 12,
   /** Semana do ano em que a campanha começa (0 = primeira semana de janeiro). */
   semanaInicial: 0,
 } as const;
@@ -552,3 +553,74 @@ export const FILIAIS = {
   /** Ocupação extra do frete de retorno quando há filial no destino (equipe comercial local). */
   bonusRetornoComFilial: 0.25,
 } as const;
+
+/* ───────────────────────────── CRÉDITO ───────────────────────────── */
+
+export const CREDITO = {
+  /** Capital de giro: taxa anual antes do spread da dificuldade e do desconto do nível. */
+  taxaCapitalGiroAnual: 0.19,
+  prazosSemanas: [26, 52, 104] as readonly number[],
+  valorMinimo: 20_000,
+  /** Limite: fração do patrimônio em veículos (valor menos dívida) mais semanas de receita média. */
+  fatorPatrimonio: 0.4,
+  semanasDeReceita: 4,
+  /** Semanas usadas na receita média que embasa os limites. */
+  janelaReceitaSemanas: 12,
+  /** Cheque especial: aceita caixa negativo até o limite, com juros altos. */
+  chequeEspecialBase: 30_000,
+  chequeEspecialSemanasReceita: 1.5,
+  chequeEspecialTaxaMensal: 0.08,
+} as const;
+
+/** Semanas que a empresa aguenta além do limite do cheque especial antes de os credores pedirem falência. */
+export const INSOLVENCIA = { semanasTolerancia: 4 } as const;
+
+export const RECUPERACAO = {
+  /** Só um pedido a cada 5 anos; fora disso, falência. */
+  intervaloMinimoSemanas: 260,
+  /** Sem pagar dívidas nas primeiras semanas do plano. */
+  carenciaSemanas: 12,
+  /** Desconto que os credores aceitam sobre a dívida total. */
+  descontoDivida: 0.3,
+  prazoSemanas: 208,
+  taxaAnual: 0.12,
+  /** Honorários do administrador judicial enquanto o plano vigora. */
+  administradorSemana: 3500,
+  /** Duração do plano: crédito novo bloqueado e clientes desconfiados. */
+  duracaoSemanas: 104,
+  /** Ofertas de contrato a menos enquanto o plano vigora. */
+  ofertasMenos: 2,
+} as const;
+
+/* ───────────────────────────── NÍVEIS ───────────────────────────── */
+
+export type NivelId = 'regional' | 'estadual' | 'nacional';
+
+export interface MetaNivel {
+  conjuntos: number;
+  /** Receita somada das últimas `janelaSemanas`. */
+  receita: number;
+  patrimonioLiquido: number;
+  /** Regiões do país com unidade (sede ou filial). */
+  regioes: number;
+  margemMinima: number;
+}
+
+export const NIVEIS: Record<NivelId, { rotulo: string; descricao: string; meta: MetaNivel | null; descontoJurosAnual: number }> = {
+  regional: { rotulo: 'Regional', descricao: 'Transportadora de uma região, conhecida pelos clientes da sede.', meta: null, descontoJurosAnual: 0 },
+  estadual: {
+    rotulo: 'Estadual',
+    descricao: 'Referência no estado: bancos cobram menos e clientes maiores aparecem.',
+    meta: { conjuntos: 6, receita: 1_100_000, patrimonioLiquido: 1_500_000, regioes: 1, margemMinima: 0.03 },
+    descontoJurosAnual: 0.02,
+  },
+  nacional: {
+    rotulo: 'Nacional',
+    descricao: 'Transportadora de alcance nacional. Objetivo do jogo alcançado.',
+    meta: { conjuntos: 20, receita: 4_000_000, patrimonioLiquido: 5_000_000, regioes: 3, margemMinima: 0.04 },
+    descontoJurosAnual: 0.04,
+  },
+};
+
+export const ORDEM_NIVEIS: readonly NivelId[] = ['regional', 'estadual', 'nacional'];
+export const METAS = { janelaSemanas: 12 } as const;

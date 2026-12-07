@@ -23,13 +23,16 @@ export const ROTULO_CATEGORIA: Record<CategoriaLancamento, string> = {
   'multa-peso': 'Multas de excesso de peso',
   'venda-veiculo': 'Venda de veículos',
   'compra-veiculo': 'Compra de veículos',
-  juros: 'Juros de financiamento',
-  amortizacao: 'Amortização de financiamento',
+  juros: 'Juros',
+  amortizacao: 'Amortização de dívidas',
   arrendamento: 'Arrendamento',
   'multa-contratual': 'Multas contratuais',
   seguro: 'Seguro',
   ipva: 'IPVA',
   depreciacao: 'Depreciação',
+  emprestimo: 'Empréstimos recebidos',
+  'administrador-judicial': 'Administrador judicial',
+  'desconto-recuperacao': 'Desconto dos credores',
 };
 
 export const nomeCarga = (c: TipoCarga) => FRETE[c].nome;

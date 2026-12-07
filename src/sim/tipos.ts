@@ -1,4 +1,4 @@
-import type { DificuldadeId, Jornada, OpcaoInicialId, TipoCarga, TipoVeiculo } from './balance';
+import type { DificuldadeId, Jornada, NivelId, OpcaoInicialId, TipoCarga, TipoVeiculo } from './balance';
 import type { Regiao } from './data/cidades';
 
 export interface Filial {
@@ -63,7 +63,10 @@ export type CategoriaLancamento =
   | 'multa-contratual'
   | 'seguro'
   | 'ipva'
-  | 'depreciacao';
+  | 'depreciacao'
+  | 'emprestimo'
+  | 'administrador-judicial'
+  | 'desconto-recuperacao';
 
 export interface Lancamento {
   categoria: CategoriaLancamento;
@@ -169,6 +172,25 @@ export interface Noticia {
 }
 
 /** Estado completo da partida. Tudo aqui é serializável em JSON. */
+export interface Emprestimo {
+  id: string;
+  tipo: 'capital-giro' | 'recuperacao';
+  tomadoEm: number;
+  principal: number;
+  saldo: number;
+  parcela: number;
+  jurosSemanal: number;
+  semanasRestantes: number;
+  /** Sem parcelas até esta semana (exclusive). */
+  carenciaAte: number;
+}
+
+export interface Recuperacao {
+  pedidaEm: number;
+  /** Plano vigora até esta semana (exclusive). */
+  ate: number;
+}
+
 export interface GameState {
   semente: number;
   /** Estado do gerador pseudoaleatório (uint32). */
@@ -200,6 +222,14 @@ export interface GameState {
   diesel: number;
   /** Eventos em curso (greve, chuva); cada um vale até a semana `ate`, inclusive. */
   eventos: EventoAtivo[];
+  emprestimos: Emprestimo[];
+  nivel: NivelId;
+  /** Caixa além do limite do cheque especial desde esta semana; null se em dia. */
+  crise: { desde: number } | null;
+  /** Último pedido de recuperação judicial (fica guardado após o plano). */
+  recuperacao: Recuperacao | null;
+  /** Fim de jogo por falência. */
+  encerrada: { semana: number; motivo: string } | null;
 }
 
 export interface ConfigNovaPartida {

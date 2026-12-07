@@ -1,6 +1,7 @@
 import { ARRENDAMENTO, ASSALTO, CALENDARIO, CONTRATOS, CUSTOS_FIXOS, DESGASTE, FISCALIZACAO, HISTORICO, IPVA, JORNADAS, MERCADO, QUEBRA, SOBREPESO, VEICULOS } from './balance';
 import { chanceAssalto, chanceQuebra, multaSeFiscalizado, processarEventosGlobais } from './eventos';
 import { custoSemanalFiliais } from './filiais';
+import { processarFinancas, verificarSolvencia } from './financas';
 import { gerarOfertas } from './contratos';
 import { ehCavalo, valorMercado } from './frota';
 import { maturidade } from './mercado';
@@ -218,6 +219,7 @@ function noticiarOcorrencias(e: GameState, oc: Ocorrencias) {
 
 /** Fecha a semana corrente e avança para a próxima. Não altera o estado recebido. */
 export function avancarSemana(estado: GameState): GameState {
+  if (estado.encerrada) return estado;
   const e: GameState = {
     ...estado,
     frota: estado.frota.map((v): Veiculo => ({ ...v, aquisicao: { ...v.aquisicao } })),
@@ -229,6 +231,7 @@ export function avancarSemana(estado: GameState): GameState {
     eventos: [...estado.eventos],
     contratos: [...estado.contratos],
     ofertas: [...estado.ofertas],
+    emprestimos: estado.emprestimos.map((x) => ({ ...x })),
     lancamentosPendentes: [],
   };
   const rng = new Rng(estado.rng);
@@ -247,6 +250,7 @@ export function avancarSemana(estado: GameState): GameState {
   processarFrota(e, valorInicio, acc);
   processarContratos(e, rng);
   processarPessoas(e, rng);
+  processarFinancas(e, (base, valor) => acc.somar(base, valor));
 
   for (const l of novos) {
     l.valor = Math.round(l.valor);
@@ -257,6 +261,7 @@ export function avancarSemana(estado: GameState): GameState {
   const corte = hist.length - HISTORICO.semanasDetalhadas - 1;
   if (corte >= 0) hist[corte] = compactar(hist[corte]!);
   e.historico = hist.length > HISTORICO.semanasGuardadas ? hist.slice(-HISTORICO.semanasGuardadas) : hist;
+  verificarSolvencia(e);
   e.rng = rng.state;
   e.semana += 1;
   return e;
