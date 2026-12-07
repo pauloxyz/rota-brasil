@@ -1,4 +1,4 @@
-import { ATAQUE_RIVAL, HISTORICO } from './balance';
+import { ATAQUE_RIVAL, CONTRATO_INICIAL, HISTORICO } from './balance';
 import { aceitarOferta } from './contratos';
 import { criarPartida } from './criar';
 import { comprarVeiculo, montarConjuntos, venderVeiculo } from './frota';
@@ -185,7 +185,7 @@ describe('turno com rotas', () => {
   it('novas ofertas chegam periodicamente e expiram', () => {
     let e = novo();
     const primeiras = e.ofertas.map((o) => o.id);
-    e = semanas(e, 8);
+    e = semanas(e, CONTRATO_INICIAL.validadeSemanas + 1);
     expect(e.ofertas.some((o) => primeiras.includes(o.id))).toBe(false);
     expect(e.ofertas.length).toBeGreaterThan(0);
   });
@@ -198,5 +198,23 @@ describe('turno com rotas', () => {
 
   it('é determinístico pela semente', () => {
     expect(serializar(semanas(comRota(), 40), new Date(0))).toBe(serializar(semanas(comRota(), 40), new Date(0)));
+  });
+});
+
+describe('contrato de partida', () => {
+  it('toda empresa nova recebe uma oferta na sede que cabe em um conjunto', () => {
+    for (const opcao of ['curitiba', 'sao-paulo'] as const) {
+      const e = criarPartida({ nomeEmpresa: 'Partida', opcaoInicial: opcao, semente: 9 });
+      const o = e.ofertas[0]!;
+      expect(o.origemId).toBe(e.filiais[0]!.cidadeId);
+      expect(o.duracaoSemanas).toBe(CONTRATO_INICIAL.duracaoSemanas);
+      expect(o.expiraEm).toBe(CONTRATO_INICIAL.validadeSemanas);
+      const r = ok(aceitarOferta(e, o.id));
+      const rota = r.rotas.find((x) => x.id === r.contratos[0]!.rotaId)!;
+      const c = montarConjuntos(r.frota).conjuntos[0]!;
+      const comConjunto = ok(atribuirConjunto(r, rota.id, c.cavalo.id));
+      const depois = avancarSemana(comConjunto);
+      expect(depois.rotas.find((x) => x.id === rota.id)!.ultima!.contratoFaltaT).toBe(0);
+    }
   });
 });

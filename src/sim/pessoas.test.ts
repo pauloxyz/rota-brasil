@@ -65,7 +65,7 @@ describe('equipe inicial e alocação', () => {
     expect(e.motoristas).toHaveLength(1);
     expect(e.motoristas[0]!.cavaloId).toBe(e.frota[0]!.id);
     expect(e.candidatos.length).toBe(PESSOAS.candidatosPorRodada);
-    expect(e.noticias.length).toBe(1);
+    expect(e.noticias.length).toBe(2); // abertura e contrato de partida
   });
 
   it('contratar cobra e coloca o motorista no cavalo novo sem motorista', () => {

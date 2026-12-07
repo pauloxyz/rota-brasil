@@ -194,8 +194,8 @@ export const MERCADO_USADO = {
 export const FINANCIAMENTO = {
   /** Taxa básica anual (ex.: linha tipo FINAME). Soma-se o spread da dificuldade. */
   taxaBaseAnual: 0.11,
-  entradaMinima: 0.2,
-  entradaOpcoes: [0.2, 0.3, 0.5] as readonly number[],
+  entradaMinima: 0.1,
+  entradaOpcoes: [0.1, 0.2, 0.3, 0.5] as readonly number[],
   prazoOpcoesSemanas: [104, 156, 208] as readonly number[],
 } as const;
 
@@ -521,6 +521,20 @@ export const CONTRATOS = {
   /** Distâncias aceitas para gerar ofertas. */
   distanciaMinKm: 250,
   distanciaMaxKm: 2600,
+} as const;
+
+/** Contrato de partida: toda empresa nova recebe uma oferta na sede, do tamanho de um conjunto. */
+export const CONTRATO_INICIAL = {
+  distanciaMinKm: 350,
+  distanciaMaxKm: 900,
+  /** Fração da capacidade semanal de um conjunto padrão na rota. */
+  ocupacao: 0.8,
+  /** Preço sobre o frete base (sem o desconto dos contratos comuns). */
+  precoSobreBase: 1.0,
+  duracaoSemanas: 26,
+  validadeSemanas: 8,
+  /** Mistura na semente para não mudar o sorteio do resto da partida. */
+  sal: 0x5eed,
 } as const;
 
 /* ───────────────────────────── EVENTOS ───────────────────────────── */

@@ -1,4 +1,4 @@
-import { CONTRATOS, RECUPERACAO, VEICULOS, type TipoCarga } from './balance';
+import { CONTRATO_INICIAL, CONTRATOS, IMPLEMENTO_PADRAO, RECUPERACAO, VEICULOS, type TipoCarga } from './balance';
 import { emRecuperacao } from './financas-calc';
 import { limiteChequeEspecial } from './financas';
 import { montarConjuntos } from './frota';
@@ -6,7 +6,7 @@ import { CIDADES } from './data/cidades';
 import { CLIENTES } from './data/clientes';
 import { distanciaKm } from './geo';
 import { afinidadeDestino, CARGAS, origemGera, precoBaseTonelada } from './mercado';
-import type { Rng } from './rng';
+import { Rng } from './rng';
 import { sortearDisputa } from './rivais';
 import { novaRotaEm, pertoDeFilial, viagensMaximas } from './rotas';
 import type { Contrato, GameState, OfertaContrato, Resultado } from './tipos';
@@ -50,6 +50,40 @@ export function gerarOfertas(e: GameState, rng: Rng) {
     e.proximoId += 1;
     e.ofertas.push(oferta);
   }
+}
+
+/** Oferta de partida na sede, do tamanho de um conjunto, com preço cheio. Usa um sorteio à parte. */
+export function gerarOfertaInicial(e: GameState): OfertaContrato | null {
+  const sede = e.filiais.find((f) => f.sede);
+  if (!sede) return null;
+  const rng = new Rng((e.semente ^ CONTRATO_INICIAL.sal) >>> 0);
+  const cargas = CARGAS.filter((c) => origemGera(sede.cidadeId, c));
+  const carga: TipoCarga | undefined = cargas.includes('seca') ? 'seca' : cargas[0];
+  if (!carga) return null;
+  const destinos = CIDADES.filter((d) => {
+    const km = distanciaKm(sede.cidadeId, d.id);
+    return km >= CONTRATO_INICIAL.distanciaMinKm && km <= CONTRATO_INICIAL.distanciaMaxKm && afinidadeDestino(d.id, carga) >= 0.5; // fixo: destinos que recebem a carga
+  });
+  if (destinos.length === 0) return null;
+  const destino = rng.pick(destinos);
+  const km = distanciaKm(sede.cidadeId, destino.id);
+  const passo = 10; // fixo: volumes redondos
+  const capacidade = viagensMaximas(km, 0) * VEICULOS[IMPLEMENTO_PADRAO[carga]].capacidadeT;
+  const preco = precoBaseTonelada(sede.cidadeId, destino.id, carga) * CONTRATO_INICIAL.precoSobreBase;
+  return {
+    id: `o${e.proximoId}`,
+    cliente: rng.pick(CLIENTES[carga]),
+    origemId: sede.cidadeId,
+    destinoId: destino.id,
+    carga,
+    toneladasSemana: Math.max(passo, Math.floor((capacidade * CONTRATO_INICIAL.ocupacao) / passo) * passo),
+    precoTonelada: Math.round(preco * 100) / 100, // fixo: centavos
+    duracaoSemanas: CONTRATO_INICIAL.duracaoSemanas,
+    multaPorTonelada: Math.round(preco * CONTRATOS.multaSobrePreco * 100) / 100, // fixo: centavos
+    expiraEm: e.semana + CONTRATO_INICIAL.validadeSemanas,
+    disputadaPor: null,
+    renovacao: false,
+  };
 }
 
 /** Aceita a oferta; se ainda não existe a rota correspondente, ela é aberta. */

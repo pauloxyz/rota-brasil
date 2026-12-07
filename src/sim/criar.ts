@@ -1,6 +1,6 @@
 import { DESGASTE, DIESEL, DIFICULDADES, EQUIPE_INICIAL, FROTA_INICIAL, OPCOES_INICIAIS, PESSOAS } from './balance';
 import { gerarCandidatos, nomeAleatorio, noticiar } from './pessoas';
-import { gerarOfertas } from './contratos';
+import { gerarOfertaInicial, gerarOfertas } from './contratos';
 import { criarVeiculo } from './frota';
 import { Rng } from './rng';
 import type { ConfigNovaPartida, GameState } from './tipos';
@@ -57,6 +57,12 @@ export function criarPartida(config: ConfigNovaPartida): GameState {
   gerarCandidatos(estado, rng);
   estado.rng = rng.state;
   noticiar(estado, 'info', `${estado.empresa.nome} abre as portas com um caminhão e ${estado.motoristas[0]?.nome ?? 'um motorista'} ao volante.`);
+  const inicial = gerarOfertaInicial(estado);
+  if (inicial) {
+    estado.ofertas.unshift(inicial);
+    estado.proximoId += 1;
+    noticiar(estado, 'boa', `${inicial.cliente} quer um parceiro de confiança na região e oferece um contrato de partida de ${inicial.duracaoSemanas} semanas, do tamanho de um caminhão. Veja em Rotas.`);
+  }
   return estado;
 }
 

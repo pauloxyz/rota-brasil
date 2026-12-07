@@ -2,17 +2,17 @@
 
 > Gerado por `src/sim/balanceamento.test.ts` (`npm test`). Não edite à mão: mude os números em `src/sim/balance.ts` e rode os testes.
 
-Três robôs jogam 182 semanas (3,5 anos) a partir de Curitiba, com 8 sementes cada. As campanhas são determinísticas: mesma semente, mesmo resultado. Tempo total: 18,1 s.
+Três robôs jogam 182 semanas (3,5 anos) a partir de Curitiba, com 8 sementes cada. As campanhas são determinísticas: mesma semente, mesmo resultado. Tempo total: 17,2 s.
 
 ## Metas
 
 | Meta | Medido | |
 |---|---|:-:|
-| Sensato chega a Nacional por volta do ano 3 (mediana entre as semanas 104 e 182) | semana 143 | ✅ |
+| Sensato chega a Nacional por volta do ano 3 (mediana entre as semanas 104 e 182) | semana 147 | ✅ |
 | Pelo menos 50,0% das campanhas do sensato chegam a Nacional | 87,5% | ✅ |
 | Sensato nunca vai à falência | 0 falências | ✅ |
-| Margem mediana do sensato entre 5,0% e 8,0% | 6,7% | ✅ |
-| Imprudente quebra entre as semanas 65 e 124 (mediana) | semana 99 | ✅ |
+| Margem mediana do sensato entre 5,0% e 8,0% | 6,6% | ✅ |
+| Imprudente quebra entre as semanas 65 e 124 (mediana) | semana 77 | ✅ |
 | Imprudente quebra em todas as campanhas | 8 de 8 | ✅ |
 | Passivo estagna: não quebra, não cresce, fica Regional | estagnado | ✅ |
 
@@ -33,27 +33,27 @@ Três robôs jogam 182 semanas (3,5 anos) a partir de Curitiba, com 8 sementes c
 
 | Semente | Estadual | Nacional | Recuperação | Falência | Margem | Margem por ano | Conjuntos no fim | Patrimônio líquido no fim |
 |---:|---:|---:|---:|---:|---:|---|---:|---:|
-| 1 | 48 | 122 | — | — | 6,7% | 10,4% · 3,5% · 9,8% | 80 | R$ 8.700.516 |
-| 2 | 65 | 145 | — | — | 7,7% | 5,1% · 7,3% · 7,6% | 64 | R$ 7.044.444 |
-| 3 | 50 | 119 | — | — | 7,3% | 8,4% · 8,5% · 9,9% | 97 | R$ 10.321.617 |
-| 4 | 99 | 178 | — | — | 4,7% | -2,6% · 5,9% · 7,9% | 25 | R$ 2.570.243 |
-| 5 | 116 | — | — | — | 5,7% | -2,8% · 3,6% · 4,5% | 18 | R$ 2.352.424 |
-| 6 | 32 | 101 | — | — | 6,6% | 6,1% · 6,8% · 6,4% | 72 | R$ 8.756.542 |
-| 7 | 69 | 141 | — | — | 6,3% | 3,1% · 6,7% · 7,4% | 59 | R$ 5.808.883 |
-| 8 | 96 | 149 | — | — | 8,0% | 0,3% · 6,7% · 10,0% | 53 | R$ 6.015.534 |
+| 1 | 64 | 144 | — | — | 7,0% | 4,1% · 5,5% · 9,1% | 54 | R$ 6.017.194 |
+| 2 | 65 | 121 | — | — | 8,0% | 6,1% · 12,1% · 8,0% | 93 | R$ 10.837.183 |
+| 3 | 89 | 148 | — | — | 7,4% | 4,5% · 6,8% · 9,1% | 55 | R$ 5.782.816 |
+| 4 | 65 | 146 | — | — | 6,3% | 5,0% · 4,6% · 7,8% | 47 | R$ 5.104.377 |
+| 5 | 87 | 174 | — | — | 6,0% | 5,2% · 1,8% · 7,2% | 28 | R$ 3.492.262 |
+| 6 | 71 | — | — | — | 3,6% | 4,7% · 2,5% · 6,0% | 21 | R$ 2.307.749 |
+| 7 | 47 | 143 | — | — | 5,1% | 6,7% · 3,5% · 7,8% | 37 | R$ 4.058.470 |
+| 8 | 99 | 152 | — | — | 7,0% | -4,2% · 6,0% · 10,8% | 47 | R$ 4.713.800 |
 
 ## Imprudente
 
 | Semente | Estadual | Nacional | Recuperação | Falência | Margem | Margem por ano | Conjuntos no fim | Patrimônio líquido no fim |
 |---:|---:|---:|---:|---:|---:|---|---:|---:|
-| 1 | — | — | 105 | 121 | -24,2% | -15,0% · -26,7% | 2 | R$ 42.286 |
-| 2 | — | — | 81 | 91 | -29,9% | -18,4% | 2 | R$ 120.983 |
-| 3 | — | — | 32 | 43 | -53,4% | — | 2 | R$ 254.718 |
-| 4 | — | — | 160 | 170 | -21,4% | -12,7% · -7,8% · -38,1% | 1 | R$ -64.208 |
-| 5 | — | — | 60 | 78 | -27,5% | -26,1% | 2 | R$ 71.719 |
-| 6 | — | — | 89 | 106 | -25,5% | -18,2% · -27,2% | 2 | R$ 98.915 |
-| 7 | — | — | 31 | 39 | -66,0% | — | 2 | R$ 240.841 |
-| 8 | — | — | 149 | 180 | -16,5% | -11,8% · -16,5% · -15,6% | 2 | R$ 19.387 |
+| 1 | — | — | 43 | 64 | -24,5% | -22,1% | 3 | R$ 257.729 |
+| 2 | — | — | 88 | 100 | -30,3% | -18,4% | 2 | R$ 201.212 |
+| 3 | — | — | 34 | 58 | -29,1% | -25,8% | 3 | R$ 163.311 |
+| 4 | — | — | 71 | 90 | -25,7% | -24,5% | 2 | R$ 101.229 |
+| 5 | — | — | 117 | 132 | -20,3% | -14,8% · -11,7% | 2 | R$ 109.855 |
+| 6 | — | — | 32 | 43 | -46,2% | — | 2 | R$ 211.317 |
+| 7 | — | — | 41 | 55 | -39,3% | -38,0% | 2 | R$ 147.294 |
+| 8 | — | — | 109 | 126 | -27,4% | -9,6% · -31,1% | 2 | R$ 81.502 |
 
 ## Passivo
 
