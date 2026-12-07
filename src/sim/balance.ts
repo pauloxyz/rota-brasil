@@ -232,6 +232,14 @@ export const FROTA_INICIAL: readonly { tipo: TipoVeiculo; idadeSemanas: number; 
   { tipo: 'carreta', idadeSemanas: 208, km: 380_000 },
 ];
 
+/** Limites do começo personalizado (tela de criação). */
+export const PERSONALIZACAO = {
+  caixaMin: 50_000,
+  caixaMax: 5_000_000,
+  conjuntosMin: 1,
+  conjuntosMax: 10,
+} as const;
+
 export const HISTORICO = {
   /** Quantas semanas de resumo ficam guardadas no save. */
   semanasGuardadas: 156,

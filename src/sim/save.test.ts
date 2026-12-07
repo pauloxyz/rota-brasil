@@ -137,3 +137,13 @@ describe('migração v7 → v8', () => {
     expect(m.ignorados).toEqual({});
   });
 });
+
+describe('migração v8 → v9', () => {
+  it('marca partidas antigas como começo padrão', () => {
+    const e = criarPartida({ nomeEmpresa: 'V8', opcaoInicial: 'curitiba', semente: 8 });
+    const { inicio: _i, ...empresaV8 } = e.empresa;
+    const m = desserializar(JSON.stringify({ jogo: 'rota-brasil', versao: 8, salvoEm: '2026-12-07T12:00:00.000Z', estado: { ...e, empresa: empresaV8 } }));
+    expect(m.empresa.inicio).toBeNull();
+    expect(m.empresa.nome).toBe('V8');
+  });
+});

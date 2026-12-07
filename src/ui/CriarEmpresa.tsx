@@ -1,8 +1,24 @@
 import { useId, useState, type FormEvent } from 'react';
-import { cidade, DIFICULDADES, OPCOES_INICIAIS, seedFromText, validarNomeEmpresa, NOME_EMPRESA_MAX, type OpcaoInicialId } from '../sim';
+import {
+  cidade,
+  DIFICULDADES,
+  OPCOES_INICIAIS,
+  PERSONALIZACAO,
+  seedFromText,
+  validarInicio,
+  validarNomeEmpresa,
+  NOME_EMPRESA_MAX,
+  type InicioPersonalizado,
+  type OpcaoInicialId,
+} from '../sim';
 import { useJogo } from '../store';
 import { formatarMoeda } from './formato';
 import { MapaBrasil } from './MapaBrasil';
+
+function lerReais(texto: string): number {
+  const digitos = texto.replace(/\D/g, '');
+  return digitos === '' ? Number.NaN : Number(digitos);
+}
 
 function sementeAleatoria(): number {
   const buf = new Uint32Array(1);
@@ -20,10 +36,21 @@ export function CriarEmpresa() {
   const idNome = useId();
   const idErro = useId();
   const idSemente = useId();
+  const idCaixa = useId();
+  const idConjuntos = useId();
+  const [personalizar, setPersonalizar] = useState(false);
+  const [caixaTexto, setCaixaTexto] = useState('');
+  const [conjuntosTexto, setConjuntosTexto] = useState('1');
+  const [frotaNova, setFrotaNova] = useState(false);
 
   const erroNome = validarNomeEmpresa(nome);
   const cidadeEscolhida = cidade(OPCOES_INICIAIS.find((o) => o.id === opcao)?.cidadeId ?? 'curitiba');
   const mostrarErro = tocado && erroNome;
+  const difEscolhida = DIFICULDADES[OPCOES_INICIAIS.find((o) => o.id === opcao)?.dificuldade ?? 'normal'];
+  const inicio: InicioPersonalizado | null = personalizar
+    ? { caixa: caixaTexto.trim() === '' ? difEscolhida.caixaInicial : lerReais(caixaTexto), conjuntos: Number(conjuntosTexto), frotaNova }
+    : null;
+  const errosInicio = inicio ? validarInicio(inicio) : {};
 
   function enviar(e: FormEvent) {
     e.preventDefault();
@@ -32,11 +59,16 @@ export function CriarEmpresa() {
       document.getElementById(idNome)?.focus();
       return;
     }
+    if (errosInicio.caixa || errosInicio.conjuntos) {
+      document.getElementById(errosInicio.caixa ? idCaixa : idConjuntos)?.focus();
+      return;
+    }
     const s = semente.trim();
     novaPartida({
       nomeEmpresa: nome,
       opcaoInicial: opcao,
       semente: s === '' ? sementeAleatoria() : /^\d+$/.test(s) ? Number(s) >>> 0 : seedFromText(s),
+      inicio,
     });
   }
 
@@ -102,6 +134,88 @@ export function CriarEmpresa() {
                   </label>
                 );
               })}
+            </fieldset>
+
+            <fieldset className="opcoes inicio">
+              <legend>Valores iniciais</legend>
+              <label className={`opcao ${!personalizar ? 'marcada' : ''}`}>
+                <input type="radio" name="inicio" checked={!personalizar} onChange={() => setPersonalizar(false)} />
+                <span className="opcao-corpo">
+                  <span className="opcao-titulo">
+                    <strong>Padrão da filial</strong>
+                  </span>
+                  <span className="opcao-resumo">
+                    {formatarMoeda(difEscolhida.caixaInicial)} em caixa e um conjunto usado, já quitado.
+                  </span>
+                </span>
+              </label>
+              <label className={`opcao ${personalizar ? 'marcada' : ''}`}>
+                <input type="radio" name="inicio" checked={personalizar} onChange={() => setPersonalizar(true)} />
+                <span className="opcao-corpo">
+                  <span className="opcao-titulo">
+                    <strong>Personalizado</strong>
+                  </span>
+                  <span className="opcao-resumo">Escolha o caixa, quantos conjuntos e se a frota é nova ou usada.</span>
+                </span>
+              </label>
+              {personalizar && (
+                <div className="inicio-campos">
+                  <div className="campo">
+                    <label htmlFor={idCaixa}>Caixa inicial (R$)</label>
+                    <input
+                      id={idCaixa}
+                      inputMode="numeric"
+                      value={caixaTexto}
+                      placeholder={difEscolhida.caixaInicial.toLocaleString('pt-BR')}
+                      aria-invalid={tocado && errosInicio.caixa ? true : undefined}
+                      aria-describedby={`${idCaixa}-dica`}
+                      onChange={(e) => setCaixaTexto(e.target.value)}
+                      onBlur={() => {
+                        const v = lerReais(caixaTexto);
+                        if (Number.isFinite(v)) setCaixaTexto(v.toLocaleString('pt-BR'));
+                      }}
+                    />
+                    <p id={`${idCaixa}-dica`} className={tocado && errosInicio.caixa ? 'erro-campo' : 'dica'}>
+                      {tocado && errosInicio.caixa
+                        ? errosInicio.caixa
+                        : `De ${formatarMoeda(PERSONALIZACAO.caixaMin)} a ${formatarMoeda(PERSONALIZACAO.caixaMax)}. Vazio usa o padrão da filial.`}
+                    </p>
+                  </div>
+                  <div className="campo">
+                    <label htmlFor={idConjuntos}>Conjuntos iniciais</label>
+                    <input
+                      id={idConjuntos}
+                      type="number"
+                      min={PERSONALIZACAO.conjuntosMin}
+                      max={PERSONALIZACAO.conjuntosMax}
+                      step={1}
+                      value={conjuntosTexto}
+                      aria-invalid={tocado && errosInicio.conjuntos ? true : undefined}
+                      aria-describedby={`${idConjuntos}-dica`}
+                      onChange={(e) => setConjuntosTexto(e.target.value)}
+                    />
+                    <p id={`${idConjuntos}-dica`} className={tocado && errosInicio.conjuntos ? 'erro-campo' : 'dica'}>
+                      {tocado && errosInicio.conjuntos
+                        ? errosInicio.conjuntos
+                        : 'Cavalo + carreta, quitados, cada um com um motorista experiente.'}
+                    </p>
+                  </div>
+                  <div className="campo">
+                    <span className="rotulo-grupo" id={`${idConjuntos}-frota`}>
+                      Estado da frota
+                    </span>
+                    <div className="segmentado" role="radiogroup" aria-labelledby={`${idConjuntos}-frota`}>
+                      <label>
+                        <input type="radio" name="frota" checked={!frotaNova} onChange={() => setFrotaNova(false)} /> Usada (3–4 anos)
+                      </label>
+                      <label>
+                        <input type="radio" name="frota" checked={frotaNova} onChange={() => setFrotaNova(true)} /> Nova (0 km)
+                      </label>
+                    </div>
+                  </div>
+                  <p className="dica">A dificuldade da filial (demanda, rivais e juros) continua valendo. O Painel mostra que o começo foi personalizado.</p>
+                </div>
+              )}
             </fieldset>
 
             <details className="avancado">

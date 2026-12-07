@@ -12,6 +12,16 @@ export interface Empresa {
   nome: string;
   opcaoInicial: OpcaoInicialId;
   dificuldade: DificuldadeId;
+  /** Valores escolhidos no começo personalizado; null no começo padrão da filial. */
+  inicio: InicioPersonalizado | null;
+}
+
+export interface InicioPersonalizado {
+  caixa: number;
+  /** Conjuntos (cavalo + carreta) quitados, cada um com um motorista. */
+  conjuntos: number;
+  /** true: frota 0 km; false: usada, como no começo padrão. */
+  frotaNova: boolean;
 }
 
 export type Aquisicao =
@@ -256,6 +266,7 @@ export interface ConfigNovaPartida {
   nomeEmpresa: string;
   opcaoInicial: OpcaoInicialId;
   semente: number;
+  inicio?: InicioPersonalizado | null;
 }
 
 export type Resultado<T = GameState> = { ok: true; estado: T } | { ok: false; erro: string };

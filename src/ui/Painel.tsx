@@ -31,6 +31,14 @@ export function Painel({ jogo }: { jogo: GameState }) {
           </li>
           <li>
             Dificuldade: <strong>{DIFICULDADES[jogo.empresa.dificuldade].rotulo}</strong>
+            {jogo.empresa.inicio && (
+              <>
+                {' '}
+                · começo personalizado: <strong>{formatarMoeda(jogo.empresa.inicio.caixa)}</strong>,{' '}
+                {jogo.empresa.inicio.conjuntos} {jogo.empresa.inicio.conjuntos === 1 ? 'conjunto' : 'conjuntos'}{' '}
+                {jogo.empresa.inicio.frotaNova ? '0 km' : 'usados'}
+              </>
+            )}
           </li>
           <li>
             Conjuntos prontos para rodar: <strong>{conjuntos.length}</strong>

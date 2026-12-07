@@ -8,7 +8,7 @@ import type { GameState } from './tipos';
  * 1) incremente SAVE_VERSION; 2) registre em MIGRACOES a função (versão anterior → nova);
  * 3) acrescente um teste com um save antigo real em save.test.ts.
  */
-export const SAVE_VERSION = 8; // fixo: versão do formato, não é balanceamento
+export const SAVE_VERSION = 9; // fixo: versão do formato, não é balanceamento
 
 export interface SaveEnvelope {
   jogo: 'rota-brasil';
@@ -65,6 +65,8 @@ export const MIGRACOES: Readonly<Record<number, Migracao>> = {
   }),
   /** v7 → v8 (etapa 8): alertas ignorados da consultora. */
   7: (e) => ({ ...e, ignorados: {} }), // fixo: número de versão
+  /** v8 → v9: começo personalizado; partidas antigas tiveram o começo padrão. */
+  8: (e) => ({ ...e, empresa: { ...(e.empresa as Record<string, unknown>), inicio: null } }), // fixo: número de versão
 };
 
 export class ErroSave extends Error {}
