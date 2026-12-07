@@ -108,6 +108,10 @@ export interface Rota {
   jornada: Jornada;
   /** Carrega acima do limite legal de peso. */
   sobrepeso: boolean;
+  /** Política diante de ataque de rival: responder baixando o preço. */
+  defesaPreco: boolean;
+  /** Rivais não atacam a rota antes desta semana (trégua depois de um ataque). */
+  protegidaAte: number;
   ultima: ResumoRota | null;
 }
 
@@ -123,9 +127,13 @@ export interface OfertaContrato {
   multaPorTonelada: number;
   /** Última semana em que a oferta pode ser aceita. */
   expiraEm: number;
+  /** Rival que disputa a oferta (pode fechar antes de você), ou null. */
+  disputadaPor: string | null;
+  /** Renovação de um contrato que terminou. */
+  renovacao: boolean;
 }
 
-export interface Contrato extends Omit<OfertaContrato, 'expiraEm'> {
+export interface Contrato extends Omit<OfertaContrato, 'expiraEm' | 'disputadaPor' | 'renovacao'> {
   rotaId: string;
   inicioEm: number;
   semanasRestantes: number;
@@ -191,6 +199,14 @@ export interface Recuperacao {
   ate: number;
 }
 
+export interface Ataque {
+  rivalId: string;
+  rotaId: string;
+  inicio: number;
+  /** Última semana do ataque, inclusive. */
+  ate: number;
+}
+
 export interface GameState {
   semente: number;
   /** Estado do gerador pseudoaleatório (uint32). */
@@ -223,6 +239,8 @@ export interface GameState {
   /** Eventos em curso (greve, chuva); cada um vale até a semana `ate`, inclusive. */
   eventos: EventoAtivo[];
   emprestimos: Emprestimo[];
+  /** Ataques de rivais em curso. */
+  ataques: Ataque[];
   nivel: NivelId;
   /** Caixa além do limite do cheque especial desde esta semana; null se em dia. */
   crise: { desde: number } | null;

@@ -43,6 +43,7 @@ export function criarPartida(config: ConfigNovaPartida): GameState {
     diesel: DIESEL.precoBase,
     eventos: [],
     emprestimos: [],
+    ataques: [],
     nivel: 'regional',
     crise: null,
     recuperacao: null,

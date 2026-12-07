@@ -6,6 +6,7 @@ import { CLIENTES } from './data/clientes';
 import { distanciaKm } from './geo';
 import { afinidadeDestino, CARGAS, origemGera, precoBaseTonelada } from './mercado';
 import type { Rng } from './rng';
+import { sortearDisputa } from './rivais';
 import { novaRotaEm, pertoDeFilial, viagensMaximas } from './rotas';
 import type { Contrato, GameState, OfertaContrato, Resultado } from './tipos';
 
@@ -42,6 +43,8 @@ export function gerarOfertas(e: GameState, rng: Rng) {
       duracaoSemanas: rng.pick(CONTRATOS.duracoesSemanas),
       multaPorTonelada: Math.round(preco * CONTRATOS.multaSobrePreco * 100) / 100, // fixo: centavos
       expiraEm: e.semana + CONTRATOS.validadeOfertaSemanas,
+      disputadaPor: sortearDisputa(rng, origem.id, destino.id, e.semana),
+      renovacao: false,
     };
     e.proximoId += 1;
     e.ofertas.push(oferta);

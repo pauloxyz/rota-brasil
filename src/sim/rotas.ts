@@ -25,6 +25,8 @@ export interface ParametrosRota {
   /** Ruído de preço (1 = esperado). */
   fatorPreco?: number;
   rivalAtaca?: boolean;
+  /** Responde ao ataque baixando o preço. */
+  defesaPreco?: boolean;
   precoDiesel?: number;
   jornada?: Jornada;
   /** Equipe de cada conjunto (por id do cavalo). Sem equipe, assume motoristas novos contratados. */
@@ -85,7 +87,8 @@ export function equipeDe(p: Pick<ParametrosRota, 'equipes' | 'jornada'>, cavaloI
 export function simularRota(p: ParametrosRota): SimulacaoRota {
   const km = distanciaKm(p.origemId, p.destinoId);
   const fatorDemanda = p.fatorDemanda ?? 1;
-  const fatorPreco = (p.fatorPreco ?? 1) * (p.rivalAtaca ? 1 - ATAQUE_RIVAL.quedaPreco : 1);
+  const quedaPreco = p.defesaPreco ? ATAQUE_RIVAL.quedaPrecoDefendida : ATAQUE_RIVAL.quedaPreco;
+  const fatorPreco = (p.fatorPreco ?? 1) * (p.rivalAtaca ? 1 - quedaPreco : 1);
   const diesel = p.precoDiesel ?? DIESEL.precoBase;
   const ocupMax = Math.min(1, OPERACAO.ocupacaoRetorno + (p.bonusRetorno ?? 0));
   const ocupRetBase = ocupMax * (0.5 + 0.5 * p.maturidade); // fixo: metade vem com a maturidade
@@ -105,7 +108,7 @@ export function simularRota(p: ParametrosRota): SimulacaoRota {
   const capacidadeT = linhas.reduce((s, l) => s + l.cap, 0);
 
   let demandaSpotT = demandaMercado(p.origemId, p.destinoId, p.carga, p.semana, p.dificuldade) * fatiaMercado(p.maturidade) * fatorDemanda;
-  if (p.rivalAtaca) demandaSpotT *= 1 - ATAQUE_RIVAL.quedaVolume;
+  if (p.rivalAtaca) demandaSpotT *= 1 - (p.defesaPreco ? ATAQUE_RIVAL.quedaVolumeDefendida : ATAQUE_RIVAL.quedaVolume);
   const contratoPedidoT = p.contratoT ?? 0;
   const contratoT = Math.min(capacidadeT, contratoPedidoT);
   const spotT = Math.min(capacidadeT - contratoT, demandaSpotT);
@@ -227,10 +230,10 @@ export function contextoRota(e: GameState, origemId: string, destinoId: string) 
 }
 
 /** Previsão semanal esperada (sem ruído) nos cenários: agora, rota madura e “se um rival atacar”. */
-export function preverRota(base: Omit<ParametrosRota, 'fatorDemanda' | 'fatorPreco' | 'rivalAtaca'>): Previsao {
+export function preverRota(base: Omit<ParametrosRota, 'fatorDemanda' | 'fatorPreco'>): Previsao {
   return {
     agora: cenario(base),
-    madura: cenario({ ...base, maturidade: Math.max(base.maturidade, 1 - Math.exp(-4)) }), // fixo: ~4 constantes de tempo ≈ 98%
+    madura: cenario({ ...base, rivalAtaca: false, maturidade: Math.max(base.maturidade, 1 - Math.exp(-4)) }), // fixo: ~4 constantes de tempo ≈ 98%
     ataque: cenario({ ...base, rivalAtaca: true }),
   };
 }
@@ -263,6 +266,8 @@ export function preverRotaExistente(e: GameState, rota: Rota, conjuntos: readonl
   return preverRota({
     ...contextoRota(e, rota.origemId, rota.destinoId),
     sobrepeso: rota.sobrepeso,
+    rivalAtaca: e.ataques.some((a) => a.rotaId === rota.id),
+    defesaPreco: rota.defesaPreco,
     jornada,
     equipes: equipesDe(e, conjuntos, jornada),
     origemId: rota.origemId,
@@ -300,7 +305,7 @@ export function validarNovaRota(e: GameState, origemId: string, destinoId: strin
 }
 
 export function novaRotaEm(e: GameState, origemId: string, destinoId: string, carga: TipoCarga): Rota {
-  const rota: Rota = { id: `r${e.proximoId}`, origemId, destinoId, carga, criadaEm: e.semana, semanasOperacao: 0, conjuntos: [], jornada: 'padrao', sobrepeso: false, ultima: null };
+  const rota: Rota = { id: `r${e.proximoId}`, origemId, destinoId, carga, criadaEm: e.semana, semanasOperacao: 0, conjuntos: [], jornada: 'padrao', sobrepeso: false, defesaPreco: false, protegidaAte: 0, ultima: null };
   e.proximoId += 1;
   e.rotas.push(rota);
   return rota;
@@ -320,6 +325,7 @@ export function excluirRota(estado: GameState, rotaId: string): Resultado {
   if (estado.contratos.some((c) => c.rotaId === rotaId)) return { ok: false, erro: 'A rota tem contrato ativo; só pode ser fechada quando ele terminar.' };
   const e = clonarRotas(estado);
   e.rotas = e.rotas.filter((r) => r.id !== rotaId);
+  e.ataques = e.ataques.filter((a) => a.rotaId !== rotaId);
   alocarMotoristasEm(e);
   return { ok: true, estado: e };
 }

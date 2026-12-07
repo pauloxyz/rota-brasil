@@ -114,3 +114,18 @@ describe('migração v5 → v6', () => {
     expect(m.encerrada).toBeNull();
   });
 });
+
+describe('migração v6 → v7', () => {
+  it('acrescenta ataques, defesa por rota e disputa nas ofertas', () => {
+    const e = criarPartida({ nomeEmpresa: 'V6', opcaoInicial: 'curitiba', semente: 8 });
+    const { ataques: _a, ...v6 } = {
+      ...e,
+      rotas: [{ id: 'r9', origemId: 'curitiba', destinoId: 'sao-paulo', carga: 'seca', criadaEm: 0, semanasOperacao: 3, conjuntos: [], jornada: 'padrao', sobrepeso: false, ultima: null }],
+      ofertas: e.ofertas.map(({ disputadaPor: _d, renovacao: _r, ...o }) => o),
+    };
+    const m = desserializar(JSON.stringify({ jogo: 'rota-brasil', versao: 6, salvoEm: '2026-12-07T12:00:00.000Z', estado: v6 }));
+    expect(m.ataques).toEqual([]);
+    expect(m.rotas[0]).toMatchObject({ defesaPreco: false, protegidaAte: 0 });
+    expect(m.ofertas.every((o) => o.disputadaPor === null && !o.renovacao)).toBe(true);
+  });
+});

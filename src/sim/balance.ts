@@ -311,10 +311,44 @@ export const MERCADO = {
   },
 } as const;
 
-/** Cenário "se um rival atacar" (usado na previsão; os rivais de verdade chegam na etapa 7). */
+/** Rival atacando uma rota: tira volume do spot e derruba o preço. Contratos não são afetados. */
 export const ATAQUE_RIVAL = {
   quedaVolume: 0.35,
   quedaPreco: 0.1,
+  /** Respondendo com preço: perde menos volume, mas o preço cai mais. */
+  quedaVolumeDefendida: 0.12,
+  quedaPrecoDefendida: 0.17,
+  /** Chance semanal de ataque numa rota típica, antes dos fatores abaixo. */
+  chanceBaseSemana: 0.005,
+  /** Alcance dos rivais: a presença cai pela metade a cada ~0,7 × este valor. */
+  alcanceKm: 1200,
+  duracaoMinSemanas: 8,
+  duracaoMaxSemanas: 20,
+  /** Chance semanal de o rival desistir quando a resposta é com preço. */
+  desistenciaComDefesa: 0.12,
+  /** Semanas de trégua depois de um ataque terminar. */
+  tregua: 12,
+  /** Rota com contrato é menos visada (cliente fidelizado). */
+  fatorContrato: 0.5,
+  fatorLucrativa: 1.6,
+  fatorPrejuizo: 0.6,
+  /** Maturidade perdida por semana sob ataque sem resposta (clientes migram). */
+  perdaMaturidadeSemResposta: 0.03,
+  /** Rivais crescem com o tempo. */
+  crescimentoAnualForca: 0.15,
+  /** Empresa maior chama mais atenção: + este fator por conjunto, até o teto. */
+  atencaoPorConjunto: 0.04,
+  atencaoMaxima: 2,
+} as const;
+
+/** Rivais disputando ofertas de contrato. */
+export const DISPUTA_CONTRATO = {
+  /** Chance de uma oferta nova já chegar disputada. */
+  chanceDisputa: 0.45,
+  /** Chance semanal de o rival fechar uma oferta disputada antes de você. */
+  chanceRivalFecha: 0.22,
+  /** Chance de o cliente oferecer renovação quando o contrato termina. */
+  chanceRenovacao: 0.7,
 } as const;
 
 /** Multiplicador mensal de demanda por carga (jan..dez). */

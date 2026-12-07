@@ -1,8 +1,9 @@
-import { ARRENDAMENTO, ASSALTO, CALENDARIO, CONTRATOS, CUSTOS_FIXOS, DESGASTE, FISCALIZACAO, HISTORICO, IPVA, JORNADAS, MERCADO, QUEBRA, SOBREPESO, VEICULOS } from './balance';
+import { ARRENDAMENTO, ASSALTO, ATAQUE_RIVAL, CALENDARIO, CONTRATOS, CUSTOS_FIXOS, DESGASTE, FISCALIZACAO, HISTORICO, IPVA, JORNADAS, MERCADO, QUEBRA, SOBREPESO, VEICULOS } from './balance';
 import { chanceAssalto, chanceQuebra, multaSeFiscalizado, processarEventosGlobais } from './eventos';
 import { custoSemanalFiliais } from './filiais';
 import { processarFinancas, verificarSolvencia } from './financas';
 import { gerarOfertas } from './contratos';
+import { processarRivais, talvezRenovar } from './rivais';
 import { ehCavalo, valorMercado } from './frota';
 import { maturidade } from './mercado';
 import { Rng } from './rng';
@@ -73,8 +74,11 @@ function operarRotas(e: GameState, rng: Rng, acc: Acumulador, oc: Ocorrencias) {
       disponibilidade[c.cavalo.id] = disp;
     }
 
+    const atacada = e.ataques.some((a) => a.rotaId === rota.id);
     const sim = simularRota({
       ...contextoRota(e, rota.origemId, rota.destinoId),
+      rivalAtaca: atacada,
+      defesaPreco: rota.defesaPreco,
       disponibilidade,
       sobrepeso: rota.sobrepeso,
       jornada: rota.jornada,
@@ -119,7 +123,9 @@ function operarRotas(e: GameState, rng: Rng, acc: Acumulador, oc: Ocorrencias) {
       }
     }
     const rodou = sim.spotT + sim.contratoT > 0;
-    rota.semanasOperacao = rodou ? rota.semanasOperacao + 1 : rota.semanasOperacao * (1 - MERCADO.perdaMaturidadeParada);
+    if (!rodou) rota.semanasOperacao *= 1 - MERCADO.perdaMaturidadeParada;
+    else if (atacada && !rota.defesaPreco) rota.semanasOperacao *= 1 - ATAQUE_RIVAL.perdaMaturidadeSemResposta;
+    else rota.semanasOperacao += 1;
     rota.ultima = {
       semana: e.semana,
       capacidadeT: sim.capacidadeT,
@@ -187,7 +193,15 @@ function custosFixos(e: GameState, acc: Acumulador) {
 
 function processarContratos(e: GameState, rng: Rng) {
   e.contratos = e.contratos.map((c) => ({ ...c, semanasRestantes: c.semanasRestantes - 1 }));
-  for (const c of e.contratos) if (c.semanasRestantes <= 0) noticiar(e, 'info', `Terminou o contrato com ${c.cliente}. A rota segue no spot.`);
+  for (const c of e.contratos)
+    if (c.semanasRestantes <= 0)
+      noticiar(
+        e,
+        'info',
+        talvezRenovar(e, c, rng)
+          ? `Terminou o contrato com ${c.cliente}. O cliente propõe renovar: veja as ofertas.`
+          : `Terminou o contrato com ${c.cliente}, que não quis renovar. A rota segue no spot.`,
+      );
   e.contratos = e.contratos.filter((c) => c.semanasRestantes > 0);
   e.ofertas = e.ofertas.filter((o) => o.expiraEm > e.semana);
   if ((e.semana + 1) % CONTRATOS.intervaloOfertasSemanas === 0) gerarOfertas(e, rng);
@@ -231,6 +245,7 @@ export function avancarSemana(estado: GameState): GameState {
     eventos: [...estado.eventos],
     contratos: [...estado.contratos],
     ofertas: [...estado.ofertas],
+    ataques: [...estado.ataques],
     emprestimos: estado.emprestimos.map((x) => ({ ...x })),
     lancamentosPendentes: [],
   };
@@ -243,6 +258,7 @@ export function avancarSemana(estado: GameState): GameState {
 
   alocarMotoristasEm(e);
   processarEventosGlobais(e, rng, (tipo, texto) => noticiar(e, tipo, texto));
+  processarRivais(e, rng);
   const oc: Ocorrencias = { quebras: 0, assaltos: 0, multasJornada: 0, multasPeso: 0 };
   operarRotas(e, rng, acc, oc);
   noticiarOcorrencias(e, oc);
