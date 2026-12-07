@@ -129,3 +129,11 @@ describe('migração v6 → v7', () => {
     expect(m.ofertas.every((o) => o.disputadaPor === null && !o.renovacao)).toBe(true);
   });
 });
+
+describe('migração v7 → v8', () => {
+  it('acrescenta alertas ignorados da consultora', () => {
+    const { ignorados: _i, ...v7 } = criarPartida({ nomeEmpresa: 'V7', opcaoInicial: 'curitiba', semente: 8 });
+    const m = desserializar(JSON.stringify({ jogo: 'rota-brasil', versao: 7, salvoEm: '2026-12-07T12:00:00.000Z', estado: v7 }));
+    expect(m.ignorados).toEqual({});
+  });
+});

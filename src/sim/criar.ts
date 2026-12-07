@@ -44,6 +44,7 @@ export function criarPartida(config: ConfigNovaPartida): GameState {
     eventos: [],
     emprestimos: [],
     ataques: [],
+    ignorados: {},
     nivel: 'regional',
     crise: null,
     recuperacao: null,

@@ -239,6 +239,8 @@ export interface GameState {
   /** Eventos em curso (greve, chuva); cada um vale até a semana `ate`, inclusive. */
   eventos: EventoAtivo[];
   emprestimos: Emprestimo[];
+  /** Alertas da consultora ignorados: chave → semana até a qual ficam escondidos. */
+  ignorados: Record<string, number>;
   /** Ataques de rivais em curso. */
   ataques: Ataque[];
   nivel: NivelId;

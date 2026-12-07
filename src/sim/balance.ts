@@ -658,3 +658,23 @@ export const NIVEIS: Record<NivelId, { rotulo: string; descricao: string; meta: 
 
 export const ORDEM_NIVEIS: readonly NivelId[] = ['regional', 'estadual', 'nacional'];
 export const METAS = { janelaSemanas: 12 } as const;
+
+/* ───────────────────────────── CONSULTORA ───────────────────────────── */
+
+export const CONSULTORA = {
+  /** Ganho semanal mínimo para uma sugestão valer o aviso. */
+  ganhoMinimoSemanal: 300,
+  /** Risco semanal de quebra a partir do qual a revisão é sugerida. */
+  chanceQuebraAlerta: 0.03,
+  /** Alerta de caixa quando ele acaba em menos semanas que isto, no ritmo das últimas 4. */
+  semanasCaixaAlerta: 10,
+  janelaQueimaSemanas: 4,
+  /** Fração da capacidade sem carga que já é "ociosidade alta". */
+  ociosidadeAlta: 0.3,
+  /** Abaixo desta maturidade a rota ainda é "nova". */
+  maturidadeNova: 0.4,
+  /** Por quantas semanas um alerta ignorado fica escondido. */
+  ignorarSemanas: 8,
+  /** Quantos alertas aparecem no painel. */
+  noPainel: 3,
+} as const;
