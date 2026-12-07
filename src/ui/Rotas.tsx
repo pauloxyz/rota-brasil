@@ -307,6 +307,9 @@ function CartaoRota({ jogo, rota, ociosos }: { jogo: GameState; rota: Rota; ocio
 
 function Ofertas({ jogo }: { jogo: GameState }) {
   const agir = useJogo((s) => s.agir);
+  const [semCaminhao, setSemCaminhao] = useState<OfertaContrato | null>(null);
+  const ociosos = conjuntosOciosos(jogo);
+  const aceitar = (o: OfertaContrato) => agir((e) => aceitarOferta(e, o.id), `Contrato fechado com ${o.cliente}.`);
   return (
     <section className="cartao" aria-labelledby="t-ofertas">
       <h2 id="t-ofertas">Ofertas de contrato ({jogo.ofertas.length})</h2>
@@ -318,9 +321,35 @@ function Ofertas({ jogo }: { jogo: GameState }) {
       ) : (
         <ul className="lista-cartoes">
           {jogo.ofertas.map((o) => (
-            <CartaoOferta key={o.id} jogo={jogo} oferta={o} ociosos={conjuntosOciosos(jogo)} onAceitar={() => agir((e) => aceitarOferta(e, o.id), `Contrato fechado com ${o.cliente}.`)} onRecusar={() => agir((e) => recusarOferta(e, o.id), 'Oferta recusada.')} />
+            <CartaoOferta
+              key={o.id}
+              jogo={jogo}
+              oferta={o}
+              ociosos={ociosos}
+              onAceitar={() => (conjuntosFaltando(o, ociosos) > 0 ? setSemCaminhao(o) : aceitar(o))}
+              onRecusar={() => agir((e) => recusarOferta(e, o.id), 'Oferta recusada.')}
+            />
           ))}
         </ul>
+      )}
+      {semCaminhao && (
+        <Confirmar
+          aberto
+          titulo={`Aceitar sem caminhão livre?`}
+          texto={
+            <p>
+              Você não tem conjuntos ociosos suficientes para o contrato com {semCaminhao.cliente}. Até colocar caminhão na rota, a multa chega a{' '}
+              {formatarMoeda(semCaminhao.toneladasSemana * semCaminhao.multaPorTonelada)} por semana. Rescindir depois custa até {formatarMoeda(custoRescisao({ ...semCaminhao, semanasRestantes: semCaminhao.duracaoSemanas }))}.
+            </p>
+          }
+          confirmar="Aceitar mesmo assim"
+          perigo
+          onFechar={() => setSemCaminhao(null)}
+          onConfirmar={() => {
+            aceitar(semCaminhao);
+            setSemCaminhao(null);
+          }}
+        />
       )}
     </section>
   );
@@ -341,6 +370,12 @@ function SituacaoRival({ jogo, rota }: { jogo: GameState; rota: Rota }) {
   }
   if (rota.protegidaAte > jogo.semana) return <p className="dica">Trégua dos rivais até {rotuloData(rota.protegidaAte)}.</p>;
   return null;
+}
+
+function conjuntosFaltando(o: OfertaContrato, ociosos: Conjunto[]): number {
+  const porConjunto = viagensMaximas(distanciaKm(o.origemId, o.destinoId), 0) * VEICULOS[IMPLEMENTO_PADRAO[o.carga]].capacidadeT;
+  const livres = ociosos.filter((c) => aceitaCarga(c.implemento, o.carga)).length;
+  return Math.ceil(o.toneladasSemana / porConjunto) - livres;
 }
 
 function CartaoOferta({

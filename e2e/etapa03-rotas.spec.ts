@@ -43,6 +43,8 @@ for (const tela of LARGURAS) {
       const oferta = page.locator('li.oferta').first();
       const cliente = (await oferta.getByRole('heading', { level: 3 }).textContent()) ?? '';
       await oferta.getByRole('button', { name: /^Aceitar/ }).click();
+      // O único conjunto já roda: o jogo pede confirmação
+      await page.getByRole('dialog', { name: 'Aceitar sem caminhão livre?' }).getByRole('button', { name: 'Aceitar mesmo assim' }).click();
       await expect(page.getByRole('status')).toContainText(`Contrato fechado com ${cliente}.`);
       await expect(page.getByText(`Contrato com ${cliente}`)).toBeVisible();
       await semViolacoesAxe(page, `rotas com contrato ${tela.nome}`);

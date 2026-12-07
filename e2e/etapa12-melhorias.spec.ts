@@ -23,6 +23,10 @@ for (const tela of LARGURAS) {
       // Contrato de partida aceito sem caminhão livre: a consultora alerta e oferece rescindir
       const ofertas = page.locator('li.oferta');
       await ofertas.first().getByRole('button', { name: /^Aceitar/ }).click();
+      const aviso = page.getByRole('dialog', { name: 'Aceitar sem caminhão livre?' });
+      await expect(aviso).toContainText('a multa chega a');
+      await semViolacoesAxe(page, `aceitar sem caminhão ${tela.nome}`);
+      await aviso.getByRole('button', { name: 'Aceitar mesmo assim' }).click();
       await irPara(page, 'Consultora');
       const alerta = page.getByRole('list', { name: 'Diagnósticos' }).getByRole('listitem').filter({ hasText: 'sem caminhão' });
       await expect(alerta.getByRole('button', { name: /^Rescindir o contrato \(multa de R\$/ })).toBeVisible();

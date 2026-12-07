@@ -128,7 +128,11 @@ export function Painel({ jogo }: { jogo: GameState }) {
       <section className="cartao largura-total" aria-labelledby="t-mapa">
         <h2 id="t-mapa">Sua base</h2>
         <div className="mapa-pequeno">
-          <MapaBrasil titulo={`Mapa do Brasil com a sede em ${cidadeSede?.nome ?? '—'}`} selecionada={sede?.cidadeId} />
+          <MapaBrasil
+            titulo={`Mapa do Brasil com a sede em ${cidadeSede?.nome ?? '—'}${jogo.filiais.length > 1 ? ` e ${jogo.filiais.length - 1} ${jogo.filiais.length === 2 ? 'filial' : 'filiais'}` : ''}`}
+            selecionada={sede?.cidadeId}
+            destaques={jogo.filiais.filter((f) => !f.sede).map((f) => f.cidadeId)}
+          />
         </div>
       </section>
 
