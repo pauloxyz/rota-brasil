@@ -1,0 +1,162 @@
+{
+ "semana": 83,
+ "caixa": -100229,
+ "nivel": "regional",
+ "encerrada": {
+  "semana": 83,
+  "motivo": "O caixa ficou 4 semanas além do limite do cheque especial e os credores pediram a falência."
+ },
+ "recuperacao": null,
+ "noticias": [
+  {
+   "semana": 3,
+   "tipo": "alerta",
+   "texto": "Chuva forte e estradas interditadas no Centro-Oeste: rotas da região rodam com menos viagens nesta semana."
+  },
+  {
+   "semana": 9,
+   "tipo": "alerta",
+   "texto": "Chuva forte e estradas interditadas no Centro-Oeste: rotas da região rodam com menos viagens nesta semana."
+  },
+  {
+   "semana": 10,
+   "tipo": "alerta",
+   "texto": "Chuva forte e estradas interditadas no Sudeste: rotas da região rodam com menos viagens nesta semana."
+  },
+  {
+   "semana": 12,
+   "tipo": "ruim",
+   "texto": "Alta do diesel: a Petrobras reajustou o preço nas refinarias. O litro sobe 10%."
+  },
+  {
+   "semana": 14,
+   "tipo": "ruim",
+   "texto": "Cerrado Express entrou em Santos → Uberlândia com frete mais barato. Sem resposta, você perde clientes do spot."
+  },
+  {
+   "semana": 19,
+   "tipo": "alerta",
+   "texto": "Chuva forte e estradas interditadas no Nordeste: rotas da região rodam com menos viagens nesta semana."
+  },
+  {
+   "semana": 22,
+   "tipo": "boa",
+   "texto": "Cerrado Express recuou em Santos → Uberlândia. O preço volta ao normal."
+  },
+  {
+   "semana": 24,
+   "tipo": "alerta",
+   "texto": "Chuva forte e estradas interditadas no Nordeste: rotas da região rodam com menos viagens nesta semana."
+  },
+  {
+   "semana": 25,
+   "tipo": "info",
+   "texto": "Terminou o contrato com Distribuidora Rota Certa. O cliente propõe renovar: veja as ofertas."
+  },
+  {
+   "semana": 27,
+   "tipo": "alerta",
+   "texto": "Chuva forte e estradas interditadas no Sul: rotas da região rodam com menos viagens nesta semana."
+  },
+  {
+   "semana": 33,
+   "tipo": "info",
+   "texto": "Terminou o contrato com Distribuidora Rota Certa. O cliente propõe renovar: veja as ofertas."
+  },
+  {
+   "semana": 39,
+   "tipo": "alerta",
+   "texto": "Chuva forte e estradas interditadas no Sul: rotas da região rodam com menos viagens nesta semana."
+  },
+  {
+   "semana": 41,
+   "tipo": "alerta",
+   "texto": "Chuva forte e estradas interditadas no Sul: rotas da região rodam com menos viagens nesta semana."
+  },
+  {
+   "semana": 42,
+   "tipo": "ruim",
+   "texto": "Transvale Cargas entrou em Santos → Uberlândia com frete mais barato. Sem resposta, você perde clientes do spot."
+  },
+  {
+   "semana": 43,
+   "tipo": "alerta",
+   "texto": "Chuva forte e estradas interditadas no Sul: rotas da região rodam com menos viagens nesta semana."
+  },
+  {
+   "semana": 44,
+   "tipo": "ruim",
+   "texto": "Assalto de carga! O seguro cobre a mercadoria, mas a franquia é sua."
+  },
+  {
+   "semana": 45,
+   "tipo": "alerta",
+   "texto": "Chuva forte e estradas interditadas no Centro-Oeste: rotas da região rodam com menos viagens nesta semana."
+  },
+  {
+   "semana": 49,
+   "tipo": "alerta",
+   "texto": "Chuva forte e estradas interditadas no Sudeste: rotas da região rodam com menos viagens nesta semana."
+  },
+  {
+   "semana": 55,
+   "tipo": "ruim",
+   "texto": "Um caminhão quebrou na estrada: guincho, reparo e dias parado."
+  },
+  {
+   "semana": 58,
+   "tipo": "alerta",
+   "texto": "Chuva forte e estradas interditadas no Sul: rotas da região rodam com menos viagens nesta semana."
+  },
+  {
+   "semana": 59,
+   "tipo": "boa",
+   "texto": "Transvale Cargas recuou em Santos → Uberlândia. O preço volta ao normal."
+  },
+  {
+   "semana": 59,
+   "tipo": "info",
+   "texto": "Terminou o contrato com Bebidas Fonte Clara. O cliente propõe renovar: veja as ofertas."
+  },
+  {
+   "semana": 64,
+   "tipo": "alerta",
+   "texto": "Chuva forte e estradas interditadas no Norte: rotas da região rodam com menos viagens nesta semana."
+  },
+  {
+   "semana": 65,
+   "tipo": "alerta",
+   "texto": "Chuva forte e estradas interditadas no Sul: rotas da região rodam com menos viagens nesta semana."
+  },
+  {
+   "semana": 71,
+   "tipo": "alerta",
+   "texto": "Chuva forte e estradas interditadas no Norte: rotas da região rodam com menos viagens nesta semana."
+  },
+  {
+   "semana": 75,
+   "tipo": "alerta",
+   "texto": "Chuva forte e estradas interditadas no Nordeste: rotas da região rodam com menos viagens nesta semana."
+  },
+  {
+   "semana": 77,
+   "tipo": "alerta",
+   "texto": "Chuva forte e estradas interditadas no Norte: rotas da região rodam com menos viagens nesta semana."
+  },
+  {
+   "semana": 78,
+   "tipo": "ruim",
+   "texto": "O caixa passou do limite do cheque especial. Você tem 4 semanas para regularizar (venda ativos, corte custos) ou peça recuperação judicial."
+  },
+  {
+   "semana": 79,
+   "tipo": "alerta",
+   "texto": "Chuva forte e estradas interditadas no Nordeste: rotas da região rodam com menos viagens nesta semana."
+  },
+  {
+   "semana": 82,
+   "tipo": "ruim",
+   "texto": "Falência decretada."
+  }
+ ]
+}

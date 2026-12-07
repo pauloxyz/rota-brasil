@@ -1,0 +1,276 @@
+import { writeFileSync, mkdirSync } from 'node:fs';
+import { expect, type Page } from '@playwright/test';
+import { capturar, fundarEmpresa, irPara, semViolacoesAxe, test } from '../e2e/apoio';
+
+/**
+ * Joga 100 semanas pela interface como um jogador cuidadoso. Todas as decisões vêm do que a tela mostra
+ * (previsões, ofertas, recomendações). O save só é lido para registrar a evolução no diário.
+ */
+
+const SEMANAS = 100;
+const ETAPA = `etapa-11/${process.env.PERFIL === 'ousado' ? 'ousado' : 'cauteloso'}`;
+const PERFIL = process.env.PERFIL === 'ousado' ? 'ousado' : 'cauteloso';
+/** Cauteloso: só financia com folga grande. Ousado: reserva menor e arrenda quando não dá para financiar. */
+const RESERVA = PERFIL === 'ousado' ? 60_000 : 180_000;
+const FOLGA_COMPRA = PERFIL === 'ousado' ? 0 : 70_000;
+const INTERVALO_COMPRA = PERFIL === 'ousado' ? 2 : 3;
+
+const moeda = (t: string) => {
+  const neg = /-|−/.test(t);
+  const n = Number(t.replace(/[^\d]/g, ''));
+  return neg ? -n : n;
+};
+
+interface Diario {
+  semana: number;
+  caixa: number;
+  nivel: string;
+  conjuntos: number;
+  rotas: number;
+  filiais: number;
+  motoristas: number;
+  resultado: number;
+  aviso: string;
+  msTurno: number;
+  acoes: string[];
+  piores?: string;
+  diagnosticos?: string;
+}
+
+async function estado(page: Page) {
+  return page.evaluate(() => JSON.parse(localStorage.getItem('rota-brasil:save')!).estado);
+}
+
+async function caixa(page: Page) {
+  return moeda(await page.locator('.topo-status div', { hasText: 'Caixa' }).locator('dd').innerText());
+}
+
+async function aviso(page: Page) {
+  const s = page.getByRole('status');
+  return (await s.count()) ? (await s.first().innerText()).trim() : '';
+}
+
+/** Segue a consultora: executa a ação principal do primeiro alerta que faça sentido. */
+async function seguirConsultora(page: Page, semana: number, acoes: string[]) {
+  await irPara(page, 'Consultora');
+  for (let i = 0; i < 4; i++) {
+    const itens = page.getByRole('list', { name: 'Diagnósticos' }).getByRole('listitem');
+    const n = await itens.count();
+    let feito = false;
+    for (let k = 0; k < n; k++) {
+      const item = itens.nth(k);
+      const titulo = (await item.getByRole('heading').first().innerText()).trim();
+      const botao = item.locator('button.botao-principal');
+      if (!(await botao.count())) continue;
+      const rotulo = (await botao.innerText()).trim();
+      // Rota nova perde dinheiro enquanto amadurece: não fecha nem retira nas primeiras semanas.
+      if (/Fechar a rota|Retirar/i.test(rotulo) && semana < 20) continue;
+      if (/^(Ver|Ir|Abrir a aba|Colocar em uma rota)/i.test(rotulo)) continue;
+      await botao.click();
+      acoes.push(`consultora: ${titulo} → ${rotulo} (${await aviso(page)})`);
+      if (!(await page.getByRole('heading', { name: 'Consultora', level: 1 }).count())) await irPara(page, 'Consultora');
+      feito = true;
+      break;
+    }
+    if (!feito) break;
+  }
+}
+
+/** Procura, pela tabela de previsão, a melhor rota nova para o conjunto ocioso. */
+async function abrirMelhorRota(page: Page, origens: string[], acoes: string[]): Promise<boolean> {
+  await irPara(page, 'Rotas');
+  const form = page.locator('section', { has: page.getByRole('heading', { name: 'Abrir nova rota' }) });
+  let melhor: { o: string; d: string; c: string; lucro: number } | null = null;
+  for (const o of origens) {
+    await form.getByLabel('Origem').selectOption(o);
+    const cargas = await form.getByLabel('Carga').locator('option').evaluateAll((os) => os.map((x) => (x as HTMLOptionElement).value));
+    const destinos = await form.getByLabel('Destino').locator('option').evaluateAll((os) => os.map((x) => (x as HTMLOptionElement).value).filter(Boolean));
+    for (const c of cargas) {
+      await form.getByLabel('Carga').selectOption(c);
+      for (const d of destinos) {
+        await form.getByLabel('Destino').selectOption(d);
+        if (!(await form.getByText('seu conjunto ocioso').count())) continue;
+        const linha = form.getByRole('row', { name: /Lucro semanal/ });
+        const madura = moeda(await linha.getByRole('cell').nth(1).innerText());
+        const agora = moeda(await linha.getByRole('cell').nth(0).innerText());
+        const nota = 0.3 * agora + 0.7 * madura;
+        if (!melhor || nota > melhor.lucro) melhor = { o, d, c, lucro: nota };
+      }
+    }
+  }
+  if (!melhor || melhor.lucro < (PERFIL === 'ousado' ? 0 : 800)) return false;
+  await form.getByLabel('Origem').selectOption(melhor.o);
+  await form.getByLabel('Carga').selectOption(melhor.c);
+  await form.getByLabel('Destino').selectOption(melhor.d);
+  await form.getByRole('button', { name: 'Abrir rota' }).click();
+  acoes.push(`rota: ${await aviso(page)} (nota prevista ${Math.round(melhor.lucro)}/sem)`);
+  return true;
+}
+
+async function comprarConjunto(page: Page, implemento: string, acoes: string[], arrendar: boolean) {
+  await irPara(page, 'Frota');
+  for (const [botao, dialogo] of [
+    ['Comprar Cavalo mecânico', 'Comprar cavalo mecânico'],
+    [`Comprar ${implemento}`, `Comprar ${implemento.toLowerCase()}`],
+  ]) {
+    await page.getByRole('button', { name: botao, exact: true }).click();
+    const dlg = page.getByRole('dialog', { name: dialogo });
+    if (arrendar) await dlg.getByRole('radio', { name: /Arrendar/ }).check();
+    else {
+      await dlg.getByRole('radio', { name: /Financiar/ }).check();
+      await dlg.getByLabel('Prazo').selectOption('208');
+    }
+    const confirmar = dlg.getByRole('button', { name: 'Confirmar' });
+    if (await confirmar.isDisabled()) {
+      await dlg.getByRole('button', { name: 'Cancelar' }).click();
+      acoes.push(`compra recusada: ${dialogo}`);
+      return;
+    }
+    await confirmar.click();
+  }
+  acoes.push(`compra: ${await aviso(page)}`);
+}
+
+/** Aceita ofertas que pagam pelo menos o spot e cabem num conjunto. */
+async function avaliarOfertas(page: Page, acoes: string[]): Promise<number> {
+  await irPara(page, 'Rotas');
+  let aceitas = 0;
+  const ofertas = page.locator('li.oferta');
+  for (let k = (await ofertas.count()) - 1; k >= 0; k--) {
+    const o = ofertas.nth(k);
+    const preco = (await o.locator('dt:has-text("Preço") + dd').innerText()).split('(spot hoje:');
+    const precisa = await o.locator('dt:has-text("Precisa de") + dd').innerText();
+    const nome = (await o.getByRole('heading').innerText()).trim();
+    const ok = moeda(preco[0]!) >= moeda(preco[1]!) && /~1 conjunto com carreta/.test(precisa);
+    await o.getByRole('button', { name: ok ? /^Aceitar/ : /^Recusar/ }).click();
+    acoes.push(`${ok ? 'aceitou' : 'recusou'} contrato: ${nome} (${preco.join(' vs spot ').replace(/\s+/g, ' ')}, ${precisa})`);
+    if (ok) aceitas++;
+  }
+  return aceitas;
+}
+
+/** Coloca conjuntos ociosos nas rotas paradas (contratos). */
+async function ocuparRotasParadas(page: Page, acoes: string[]) {
+  await irPara(page, 'Rotas');
+  const paradas = page.locator('section.cartao-rota', { hasText: 'Rota parada' });
+  for (let k = 0; k < (await paradas.count()); k++) {
+    const b = paradas.nth(k).getByRole('button', { name: /^Colocar/ });
+    if (await b.count()) {
+      await b.click();
+      acoes.push(`ocupou rota parada: ${await aviso(page)}`);
+    }
+  }
+}
+
+test(`campanha de 100 semanas pela interface (${PERFIL})`, async ({ page }) => {
+  test.setTimeout(60 * 60_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  mkdirSync(`docs/capturas/${ETAPA}`, { recursive: true });
+  await fundarEmpresa(page, 'Curitiba', 'Transportes Araucária');
+  const diario: Diario[] = [];
+  let ultimaCompra = -10;
+
+  for (let s = 0; s < SEMANAS; s++) {
+    const acoes: string[] = [];
+    let e = await estado(page);
+    if (e.encerrada) break;
+
+    if (s > 0) await seguirConsultora(page, s, acoes);
+    if (e.ofertas.length) await avaliarOfertas(page, acoes);
+
+    e = await estado(page);
+    const origens: string[] = e.filiais.map((f: { cidadeId: string }) => f.cidadeId);
+    const emRota = new Set(e.rotas.flatMap((r: { conjuntos: string[] }) => r.conjuntos));
+    const ociosos = e.frota.filter((v: { tipo: string; id: string; acopladoA: string | null }) => v.tipo === 'cavalo' && v.acopladoA && !emRota.has(v.id)).length;
+    const paradas = e.rotas.filter((r: { conjuntos: string[] }) => r.conjuntos.length === 0).length;
+
+    // Compra quando sobra caixa além da reserva e a última compra já começou a render
+    const cx = await caixa(page);
+    const entrada = 200_000; // ~20% de cavalo + implemento
+    const financia = cx > RESERVA + FOLGA_COMPRA + entrada;
+    const arrenda = PERFIL === 'ousado' && !financia && cx > RESERVA;
+    if (!e.crise && (financia || arrenda) && s - ultimaCompra >= INTERVALO_COMPRA && ociosos === 0) {
+      await comprarConjunto(page, paradas > 0 ? 'Carreta' : s % 3 === 2 ? 'Bitrem' : 'Carreta', acoes, arrenda);
+      ultimaCompra = s;
+    }
+    if (paradas > 0) await ocuparRotasParadas(page, acoes);
+    e = await estado(page);
+    const emRota2 = new Set(e.rotas.flatMap((r: { conjuntos: string[] }) => r.conjuntos));
+    if (e.frota.some((v: { tipo: string; id: string; acopladoA: string | null }) => v.tipo === 'cavalo' && v.acopladoA && !emRota2.has(v.id))) await abrirMelhorRota(page, origens, acoes);
+
+    // Segunda filial quando a frota passa de 6 conjuntos
+    const conj = e.frota.filter((v: { tipo: string; acopladoA: string | null }) => v.tipo === 'cavalo' && v.acopladoA).length;
+    if (conj >= 6 * e.filiais.length && (await caixa(page)) > RESERVA + 150_000) {
+      await irPara(page, 'Mapa');
+      const alvo = e.filiais.length === 1 ? 'sao-paulo' : e.filiais.length === 2 ? 'goiania' : 'recife';
+      await page.getByLabel('Cidade', { exact: true }).selectOption(alvo);
+      await page.getByRole('button', { name: 'Abrir filial' }).click();
+      acoes.push(`filial: ${await aviso(page)}`);
+    }
+
+    // Fecha a semana
+    const data = await page.locator('.topo-status div', { hasText: 'Data' }).locator('dd').innerText();
+    const t0 = Date.now();
+    await page.getByRole('button', { name: 'Avançar semana' }).click();
+    const falenciaTela = page.locator('#t-falencia');
+    await expect(page.locator('.topo-status div', { hasText: 'Data' }).locator('dd').filter({ hasNotText: data }).or(falenciaTela)).toBeVisible();
+    const msTurno = Date.now() - t0;
+    if (await falenciaTela.count()) {
+      e = await estado(page);
+      diario.push({ semana: e.semana, caixa: Math.round(e.caixa), nivel: e.nivel, conjuntos: 0, rotas: e.rotas.length, filiais: e.filiais.length, motoristas: e.motoristas.length, resultado: 0, aviso: `FALÊNCIA: ${e.encerrada?.motivo}`, msTurno, acoes });
+      await semViolacoesAxe(page, 'tela de falência');
+      await capturar(page, ETAPA, 'falencia-1440');
+      break;
+    }
+    const txt = await aviso(page);
+    e = await estado(page);
+    const h = e.historico.at(-1);
+    diario.push({
+      semana: e.semana,
+      caixa: Math.round(e.caixa),
+      nivel: e.nivel,
+      conjuntos: e.frota.filter((v: { tipo: string; acopladoA: string | null }) => v.tipo === 'cavalo' && v.acopladoA).length,
+      rotas: e.rotas.length,
+      filiais: e.filiais.length,
+      motoristas: e.motoristas.length,
+      resultado: Math.round(h ? h.lancamentos.reduce((t: number, l: { resultado: boolean; valor: number }) => t + (l.resultado ? l.valor : 0), 0) : 0),
+      aviso: txt,
+      msTurno,
+      acoes,
+      piores: h
+        ? Object.entries(
+            (h.lancamentos as { categoria: string; valor: number; resultado: boolean }[]).reduce<Record<string, number>>((m, l) => {
+              if (l.resultado) m[l.categoria] = (m[l.categoria] ?? 0) + l.valor;
+              return m;
+            }, {}),
+          )
+            .sort((a, b) => a[1] - b[1])
+            .slice(0, 4)
+            .map(([k, v]) => `${k} ${Math.round(v)}`)
+            .join(', ')
+        : '',
+      diagnosticos: await page.locator('.lista-diagnosticos h3, .lista-diagnosticos h4').allInnerTexts().then((t) => t.slice(0, 3).join(' / ')),
+    });
+
+    if ([1, 25, 50, 75, 100].includes(e.semana)) {
+      for (const aba of ['Painel', 'Semana', 'Rotas', 'Finanças', 'Mapa', 'Consultora']) {
+        await irPara(page, aba);
+        if (e.semana === 50 || e.semana === 100) await semViolacoesAxe(page, `${aba} na semana ${e.semana}`);
+        if (e.semana % 50 === 0 || aba === 'Painel') await capturar(page, ETAPA, `s${String(e.semana).padStart(3, '0')}-${aba.toLowerCase().replace('ç', 'c').replace('ã', 'a')}`);
+      }
+    }
+  }
+  mkdirSync('docs/campanha', { recursive: true });
+  writeFileSync(`docs/campanha/diario-${PERFIL}.json`, JSON.stringify(diario, null, 1));
+  const fim = await estado(page);
+  writeFileSync(`docs/campanha/estado-final-${PERFIL}.json`, JSON.stringify({ semana: fim.semana, caixa: fim.caixa, nivel: fim.nivel, encerrada: fim.encerrada, recuperacao: fim.recuperacao, noticias: fim.noticias.slice(-30) }, null, 1));
+
+  if (fim.encerrada) return;
+  // Celular no fim
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const aba of ['Painel', 'Rotas', 'Finanças']) {
+    await irPara(page, aba);
+    await semViolacoesAxe(page, `${aba} no celular, fim da campanha`);
+    await capturar(page, ETAPA, `fim-${aba.toLowerCase().replace('ç', 'c').replace('ã', 'a')}-390`);
+  }
+});
