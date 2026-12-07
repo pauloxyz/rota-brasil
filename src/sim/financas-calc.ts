@@ -1,4 +1,4 @@
-import { ARRENDAMENTO, CALENDARIO, CREDITO, DIFICULDADES, FINANCIAMENTO, INSOLVENCIA, VEICULOS, type DificuldadeId, type TipoVeiculo } from './balance';
+import { ARRENDAMENTO, CALENDARIO, CREDITO, IPVA, DIFICULDADES, FINANCIAMENTO, INSOLVENCIA, VEICULOS, type DificuldadeId, type TipoVeiculo } from './balance';
 import type { GameState } from './tipos';
 
 /** Plano de recuperação judicial em vigor? */
@@ -79,4 +79,9 @@ export function receitaMediaSemanal(e: Pick<GameState, 'historico'>): number {
 export function folgaArrendamento(e: Pick<GameState, 'historico' | 'frota'>): number {
   const usado = e.frota.reduce((s, v) => s + (v.aquisicao.tipo === 'arrendado' ? v.aquisicao.parcela : 0), 0);
   return ARRENDAMENTO.limiteBaseSemanal + ARRENDAMENTO.limiteSobreReceita * receitaMediaSemanal(e) - usado;
+}
+
+/** Índice da parcela do IPVA cobrada nesta semana (0, 1, 2…), ou −1 se não há parcela. */
+export function parcelaIpva(semana: number): number {
+  return IPVA.semanasDoAno.indexOf((semana + CALENDARIO.semanaInicial) % CALENDARIO.semanasPorAno);
 }

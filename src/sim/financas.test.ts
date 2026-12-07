@@ -1,4 +1,4 @@
-import { CREDITO, INSOLVENCIA, NIVEIS, RECUPERACAO } from './balance';
+import { CREDITO, INSOLVENCIA, IPVA, NIVEIS, RECUPERACAO } from './balance';
 import { criarPartida } from './criar';
 import {
   limiteChequeEspecial,
@@ -6,6 +6,7 @@ import {
   metasDoProximoNivel,
   patrimonio,
   pedirRecuperacao,
+  proximasDespesas,
   quitarEmprestimo,
   semanasAteFalencia,
   situacaoRecuperacao,
@@ -190,5 +191,24 @@ describe('níveis', () => {
     verificarSolvencia(f);
     expect(f.nivel).toBe('estadual');
     expect(f.noticias.at(-1)!.tipo).toBe('boa');
+  });
+});
+
+describe('agenda de despesas e IPVA parcelado', () => {
+  it('IPVA sai em três parcelas iguais e aparece antes na agenda', () => {
+    let e = criarPartida({ nomeEmpresa: 'Agenda', opcaoInicial: 'curitiba', semente: 2 });
+    e = { ...e, caixa: 5_000_000 };
+    const primeira = IPVA.semanasDoAno[0]!;
+    const agenda = proximasDespesas(e, primeira + 1).filter((x) => x.tipo === 'ipva');
+    expect(agenda).toHaveLength(1);
+    expect(agenda[0]!.semana).toBe(primeira);
+    const cobrancas: number[] = [];
+    while (e.semana <= IPVA.semanasDoAno.at(-1)!) {
+      e = avancarSemana(e);
+      const ipva = e.historico.at(-1)!.lancamentos.filter((l) => l.categoria === 'ipva').reduce((s, l) => s + l.valor, 0);
+      if (ipva) cobrancas.push(ipva);
+    }
+    expect(cobrancas).toHaveLength(IPVA.semanasDoAno.length);
+    expect(cobrancas[0]).toBeCloseTo(agenda[0]!.valor, -2);
   });
 });

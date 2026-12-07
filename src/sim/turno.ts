@@ -1,6 +1,7 @@
 import { ARRENDAMENTO, ASSALTO, ATAQUE_RIVAL, CALENDARIO, CONTRATOS, CUSTOS_FIXOS, DESGASTE, FISCALIZACAO, HISTORICO, IPVA, JORNADAS, MERCADO, QUEBRA, SOBREPESO, VEICULOS } from './balance';
 import { chanceAssalto, chanceQuebra, multaSeFiscalizado, processarEventosGlobais } from './eventos';
 import { custoSemanalFiliais } from './filiais';
+import { parcelaIpva } from './financas-calc';
 import { processarFinancas, verificarSolvencia } from './financas';
 import { gerarOfertas } from './contratos';
 import { processarRivais, talvezRenovar } from './rivais';
@@ -141,7 +142,6 @@ function operarRotas(e: GameState, rng: Rng, acc: Acumulador, oc: Ocorrencias) {
 }
 
 function processarFrota(e: GameState, valorInicio: Map<string, number>, acc: Acumulador) {
-  const semanaDoAno = e.semana % CALENDARIO.semanasPorAno;
   const devolvidos: string[] = [];
   for (const v of e.frota) {
     const espec = VEICULOS[v.tipo];
@@ -167,8 +167,9 @@ function processarFrota(e: GameState, valorInicio: Map<string, number>, acc: Acu
         valorMercado(v, e.semana + 1) - valorAntes,
       );
     }
-    if (semanaDoAno === IPVA.semanaDoAno) {
-      acc.somar({ categoria: 'ipva', descricao: 'IPVA anual da frota', ...DESPESA }, -valorAntes * espec.ipvaAnual);
+    const parcela = parcelaIpva(e.semana);
+    if (parcela >= 0) {
+      acc.somar({ categoria: 'ipva', descricao: `IPVA da frota (parcela ${parcela + 1} de ${IPVA.semanasDoAno.length})`, ...DESPESA }, (-valorAntes * espec.ipvaAnual) / IPVA.semanasDoAno.length);
     }
   }
   for (const v of e.frota) {

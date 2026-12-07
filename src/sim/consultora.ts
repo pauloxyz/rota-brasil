@@ -1,8 +1,8 @@
-import { CONSULTORA, FILIAIS, JORNADAS, OPERACAO, PESSOAS, QUEBRA, type Jornada } from './balance';
+import { AGENDA, CONSULTORA, FILIAIS, JORNADAS, OPERACAO, PESSOAS, QUEBRA, type Jornada } from './balance';
 import { cidade } from './data/cidades';
 import { rival } from './data/rivais';
 import { chanceQuebra } from './eventos';
-import { semanasAteFalencia, situacaoRecuperacao } from './financas';
+import { proximasDespesas, semanasAteFalencia, situacaoRecuperacao } from './financas';
 import { emRecuperacao } from './financas-calc';
 import { fecharFilial } from './filiais';
 import { custoRescisao, rescindirContrato } from './contratos';
@@ -295,6 +295,24 @@ export function diagnosticar(e: GameState): Diagnostico[] {
         acao: { tipo: 'ir', tela: 'financas' },
         rotuloAcao: 'Ver finanças',
       });
+  }
+
+  // IPVA chegando
+  const ipva = proximasDespesas(e, AGENDA.avisoIpvaSemanas).filter((x) => x.tipo === 'ipva');
+  if (ipva.length > 0) {
+    const total = -ipva.reduce((t, x) => t + x.valor, 0);
+    const curto = e.caixa < total;
+    d.push({
+      chave: 'ipva',
+      gravidade: curto ? 'alta' : 'baixa',
+      titulo: `IPVA de ${brl(total)} nas próximas ${AGENDA.avisoIpvaSemanas} semanas`,
+      causa: curto
+        ? 'O caixa atual não cobre as parcelas do IPVA da frota. Segure compras e reforce o caixa antes do vencimento.'
+        : 'As parcelas do IPVA da frota vencem em breve. Conte com essa saída antes de comprar ou abrir filial.',
+      ganhoSemanal: 0,
+      acao: { tipo: 'ir', tela: 'financas' },
+      rotuloAcao: 'Ver a agenda de despesas',
+    });
   }
 
   // Rotas com prejuízo

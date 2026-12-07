@@ -215,8 +215,15 @@ export const ARRENDAMENTO = {
 } as const;
 
 export const IPVA = {
-  /** Semana do ano (0 = 1ª de janeiro) em que o IPVA anual é cobrado. */
-  semanaDoAno: 5,
+  /** Semanas do ano (0 = 1ª de janeiro) das parcelas do IPVA anual: três parcelas mensais, como na maioria dos estados. */
+  semanasDoAno: [5, 9, 13] as readonly number[],
+} as const;
+
+/** Calendário de despesas (aba Finanças) e aviso da consultora. */
+export const AGENDA = {
+  horizonteSemanas: 12,
+  /** A consultora avisa do IPVA com esta antecedência. */
+  avisoIpvaSemanas: 4,
 } as const;
 
 /** Frota com que toda empresa começa: um conjunto usado, quitado. */

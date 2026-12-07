@@ -1,6 +1,6 @@
-import { CALENDARIO, CREDITO, DIFICULDADES, INSOLVENCIA, METAS, NIVEIS, ORDEM_NIVEIS, RECUPERACAO, type MetaNivel, type NivelId } from './balance';
+import { AGENDA, CALENDARIO, CREDITO, DIFICULDADES, IPVA, VEICULOS, INSOLVENCIA, METAS, NIVEIS, ORDEM_NIVEIS, RECUPERACAO, type MetaNivel, type NivelId } from './balance';
 import { cidade, type Regiao } from './data/cidades';
-import { emRecuperacao, motivoCreditoBloqueado, parcelaPrice, receitaMediaSemanal, receitaRecente, taxaSemanal } from './financas-calc';
+import { emRecuperacao, motivoCreditoBloqueado, parcelaIpva, parcelaPrice, receitaMediaSemanal, receitaRecente, taxaSemanal } from './financas-calc';
 import { montarConjuntos, valorMercado } from './frota';
 import { noticiar } from './pessoas';
 import type { GameState, Lancamento, Resultado } from './tipos';
@@ -282,3 +282,40 @@ export function verificarSolvencia(e: GameState) {
   }
 }
 
+
+/* ───────────────────────── Agenda ───────────────────────── */
+
+export interface DespesaPrevista {
+  semana: number;
+  tipo: 'ipva' | 'contrato' | 'arrendamento' | 'emprestimo';
+  descricao: string;
+  /** Saída de caixa prevista (negativa); 0 quando é só um aviso. */
+  valor: number;
+}
+
+/** O que vem pela frente: parcelas de IPVA, fim de contratos e de arrendamentos, fim de carência de empréstimos. */
+export function proximasDespesas(e: GameState, horizonte: number = AGENDA.horizonteSemanas): DespesaPrevista[] {
+  const fim = e.semana + horizonte;
+  const r: DespesaPrevista[] = [];
+  const n = IPVA.semanasDoAno.length;
+  for (let w = e.semana; w < fim; w++) {
+    const k = parcelaIpva(w);
+    if (k < 0) continue;
+    const valor = e.frota.reduce((s, v) => s + (valorMercado(v, w) * VEICULOS[v.tipo].ipvaAnual) / n, 0);
+    if (valor > 0) r.push({ semana: w, tipo: 'ipva', descricao: `IPVA da frota, parcela ${k + 1} de ${n}`, valor: -valor });
+  }
+  for (const c of e.contratos) {
+    const w = e.semana + c.semanasRestantes - 1;
+    if (w < fim) r.push({ semana: w, tipo: 'contrato', descricao: `Última semana do contrato com ${c.cliente}: sai uma receita de R$ ${Math.round(c.toneladasSemana * c.precoTonelada).toLocaleString('pt-BR')} por semana`, valor: 0 });
+  }
+  for (const v of e.frota) {
+    if (v.aquisicao.tipo !== 'arrendado') continue;
+    const w = e.semana + v.aquisicao.semanasRestantes - 1;
+    if (w < fim) r.push({ semana: w, tipo: 'arrendamento', descricao: `Fim do arrendamento: ${VEICULOS[v.tipo].nome.toLowerCase()} volta ao arrendador`, valor: 0 });
+  }
+  for (const x of e.emprestimos) {
+    if (x.carenciaAte > e.semana && x.carenciaAte < fim)
+      r.push({ semana: x.carenciaAte, tipo: 'emprestimo', descricao: `Fim da carência: começam as parcelas de R$ ${Math.round(x.parcela).toLocaleString('pt-BR')} por semana`, valor: -x.parcela });
+  }
+  return r.sort((a, b) => a.semana - b.semana);
+}

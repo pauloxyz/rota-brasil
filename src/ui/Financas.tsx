@@ -23,6 +23,8 @@ import {
   type CategoriaLancamento,
   type GameState,
   type ItemMeta,
+  AGENDA,
+  proximasDespesas,
 } from '../sim';
 import { useJogo } from '../store';
 import { Confirmar } from './Dialogo';
@@ -81,6 +83,7 @@ export function Financas({ jogo }: { jogo: GameState }) {
 
       <Situacao jogo={jogo} />
       <Resultados jogo={jogo} />
+      <Agenda jogo={jogo} />
 
       <section className="cartao" aria-labelledby="t-metas">
         <h2 id="t-metas">{prox ? `Metas para virar ${NIVEIS[prox].rotulo}` : 'Transportadora nacional'}</h2>
@@ -402,6 +405,32 @@ function Dividas({ jogo }: { jogo: GameState }) {
             );
           })}
         </ul>
+      )}
+    </section>
+  );
+}
+
+function Agenda({ jogo }: { jogo: GameState }) {
+  const itens = proximasDespesas(jogo);
+  const total = itens.reduce((s, x) => s + x.valor, 0);
+  return (
+    <section className="cartao largura-total" aria-labelledby="t-agenda">
+      <h2 id="t-agenda">Agenda das próximas {AGENDA.horizonteSemanas} semanas</h2>
+      {itens.length === 0 ? (
+        <p>Nenhuma despesa extra ou fim de contrato previsto.</p>
+      ) : (
+        <>
+          <ul className="lista-agenda">
+            {itens.map((x, i) => (
+              <li key={i}>
+                <span className="agenda-data">{x.semana === jogo.semana ? 'Nesta semana' : rotuloData(x.semana)}</span>
+                <span>{x.descricao}</span>
+                <strong className={x.valor < 0 ? 'negativo' : ''}>{x.valor < 0 ? formatarMoeda(x.valor) : 'aviso'}</strong>
+              </li>
+            ))}
+          </ul>
+          {total < 0 && <p className="dica">Saídas previstas além dos custos de toda semana: {formatarMoeda(total)}.</p>}
+        </>
       )}
     </section>
   );

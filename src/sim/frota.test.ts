@@ -1,4 +1,4 @@
-import { ARRENDAMENTO, FINANCIAMENTO, VEICULOS } from './balance';
+import { ARRENDAMENTO, FINANCIAMENTO, IPVA, VEICULOS } from './balance';
 import { criarPartida } from './criar';
 import { cotarArrendamento, cotarFinanciamento, folgaArrendamento } from './financas-calc';
 import { acoplar, comprarConjunto, comprarVeiculo, saidaCompra, desacoplar, devolverArrendado, montarConjuntos, precoRevenda, valorMercado, venderVeiculo } from './frota';
@@ -143,11 +143,11 @@ describe('turno', () => {
     expect(JSON.stringify(semanas(novo(), 60))).toBe(JSON.stringify(a));
   });
 
-  it('cobra seguro toda semana e IPVA uma vez por ano', () => {
+  it('cobra seguro toda semana e IPVA em parcelas no começo do ano', () => {
     const e = semanas(novo(), 52);
     const lanc = e.historico.flatMap((h) => h.lancamentos);
     expect(lanc.filter((l) => l.categoria === 'seguro')).toHaveLength(52);
-    expect(lanc.filter((l) => l.categoria === 'ipva')).toHaveLength(1);
+    expect(lanc.filter((l) => l.categoria === 'ipva')).toHaveLength(IPVA.semanasDoAno.length);
     expect(resultadoDaSemana(e.historico[0]!.lancamentos)).toBeLessThan(0);
   });
 
