@@ -48,3 +48,4 @@ semente, para comparar campanhas entre si.
 13. ✅ Começo personalizado — caixa, número de conjuntos e frota nova ou usada na criação da empresa (save v9).
 14. ✅ Repaginada visual — tema "estrada à noite": asfalto azulado, faixa amarela de rodovia, tipografia Barlow (letra de placa de estrada) servida pelo próprio site, mapa iluminado e painel reorganizado.
 15. ✅ Planejador de rotas e entrada de mercado — estudo em `docs/ESTUDO-ROTAS.md`: nenhuma rota nova dava lucro na primeira semana em nenhuma cidade; a fatia inicial de mercado subiu de 8% para 14% e a aba Rotas ganhou o planejador, que simula 26 semanas de maturação e ordena pelo resultado acumulado.
+16. ✅ Distribuir os conjuntos ociosos — um clique abre a melhor rota livre para cada caminhão parado, com a conta inteira antes de confirmar: quanto as rampas consomem de caixa, o que acumulam em 26 semanas e quanto os mesmos conjuntos custariam parados na garagem no mesmo período.

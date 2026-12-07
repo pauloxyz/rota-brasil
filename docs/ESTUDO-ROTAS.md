@@ -114,7 +114,9 @@ semanas."*
   Recife, jogada pela interface com perfil cauteloso, termina viva (R$ 272 mil em caixa, 3 conjuntos)
   mas ainda Regional. O caminho para crescer no Nordeste existe — a melhor rota rende R$ 2.906/semana
   madura —, só exige aceitar contratos longos e comprar mais cedo.
-- **Otimizar a frota inteira de uma vez.** Hoje o planejador trabalha por conjunto. Com muitos
-  caminhões, falta um "distribua os ociosos pelas melhores rotas".
+- ~~**Otimizar a frota inteira de uma vez.**~~ Feito na etapa 16: o botão "Distribuir os N
+  conjuntos" abre a melhor rota livre para cada caminhão parado de uma vez. A regra de corte é a
+  mesma régua do planejador: entra a rota que rende mais do que a garagem, e o diálogo mostra os dois
+  números lado a lado (em Recife, com seis conjuntos: R$ 16.672 de rampa contra R$ 687.030 parados).
 - **Rotas já abertas não entram no planejador.** Ele só compara rotas novas; comparar uma rota aberta
   com a alternativa de trocar de trecho ainda é trabalho manual.

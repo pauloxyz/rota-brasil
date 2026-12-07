@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PLANEJADOR } from './balance';
 import { criarPartida } from './criar';
 import { montarConjuntos } from './frota';
-import { curvaRota, custoParado, planejarRotas } from './planejador';
+import { curvaRota, custoParado, distribuirOciosos, planejarFrota, planejarRotas } from './planejador';
 import { contextoRota } from './rotas';
 
 function partida(opcao: 'curitiba' | 'recife' = 'curitiba') {
@@ -128,5 +128,69 @@ describe('custo do conjunto parado', () => {
     // A melhor rota, mesmo na primeira semana, perde menos do que o conjunto parado.
     const melhor = planejarRotas(e, c).melhores[0]!;
     expect(melhor.previsao.agora.lucro).toBeGreaterThan(-parado);
+  });
+});
+
+describe('distribuir os conjuntos ociosos', () => {
+  function frota(conjuntos: number, caixa = 1_500_000) {
+    const e = criarPartida({ nomeEmpresa: 'Frota Ociosa', opcaoInicial: 'curitiba', semente: 7, inicio: { caixa, conjuntos, frotaNova: true } });
+    return e;
+  }
+
+  it('dá uma rota diferente para cada conjunto ocioso', () => {
+    const e = frota(4);
+    const plano = planejarFrota(e);
+    expect(plano.ociosos).toHaveLength(4);
+    expect(plano.alocacoes).toHaveLength(4);
+    expect(plano.semRota).toHaveLength(0);
+    const chaves = plano.alocacoes.map((a) => `${a.rota.origemId}|${a.rota.destinoId}|${a.rota.carga}`);
+    expect(new Set(chaves).size).toBe(4);
+    expect(new Set(plano.alocacoes.map((a) => a.conjunto.cavalo.id)).size).toBe(4);
+    // Cada conjunto fica com a melhor rota que sobrou, então a soma é positiva e grande.
+    expect(plano.acumulado).toBeGreaterThan(0);
+  });
+
+  it('aplica o plano: todo conjunto ocioso acaba rodando', () => {
+    const e = frota(3);
+    const plano = planejarFrota(e);
+    const r = distribuirOciosos(e);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.estado.rotas).toHaveLength(plano.alocacoes.length);
+    const rodando = new Set(r.estado.rotas.flatMap((x) => x.conjuntos));
+    for (const a of plano.alocacoes) expect(rodando.has(a.conjunto.cavalo.id)).toBe(true);
+    expect(planejarFrota(r.estado).ociosos).toHaveLength(0);
+  });
+
+  it('com caixa curto, ainda põe o caminhão na rua: a garagem custa mais que a rampa', () => {
+    const e = frota(6, 50_000);
+    const plano = planejarFrota(e);
+    expect(plano.ociosos).toHaveLength(6);
+    expect(plano.alocacoes).toHaveLength(6);
+    expect(plano.semRota).toHaveLength(0);
+    // O buraco somado das rampas é uma fração do que custaria deixar os seis parados.
+    const horizonte = plano.alocacoes[0]!.rota.curva.horizonteSemanas;
+    expect(-plano.buraco).toBeLessThan(plano.custoParados * horizonte);
+    expect(plano.acumulado).toBeGreaterThan(-plano.custoParados * horizonte);
+  });
+
+  it('deixa de fora o conjunto cuja melhor rota rende menos que a garagem', () => {
+    const e = frota(3);
+    const parado = custoParado(e, montarConjuntos(e.frota).conjuntos[0]!);
+    const plano = planejarFrota(e);
+    for (const a of plano.alocacoes) {
+      expect(a.rota.curva.acumulado).toBeGreaterThan(-parado * a.rota.curva.horizonteSemanas);
+    }
+    expect(plano.semRota.length + plano.alocacoes.length).toBe(plano.ociosos.length);
+  });
+
+  it('é determinístico e recusa quando não há ocioso', () => {
+    const a = planejarFrota(frota(3));
+    const b = planejarFrota(frota(3));
+    expect(a.alocacoes.map((x) => x.rota.origemId)).toEqual(b.alocacoes.map((x) => x.rota.origemId));
+    const cheio = distribuirOciosos(frota(2));
+    expect(cheio.ok).toBe(true);
+    if (!cheio.ok) return;
+    expect(distribuirOciosos(cheio.estado)).toEqual({ ok: false, erro: 'Nenhum conjunto ocioso para distribuir.' });
   });
 });

@@ -43,13 +43,16 @@ import {
   custoRescisao,
   rescindirContrato,
   planejarRotas,
+  planejarFrota,
+  distribuirOciosos,
+  type PlanoFrota,
   curvaRota,
   custoParado,
   CARGAS,
   type TipoImplemento,
 } from '../sim';
 import { useJogo } from '../store';
-import { Confirmar } from './Dialogo';
+import { Confirmar, Dialogo } from './Dialogo';
 import { formatarKm, formatarMoeda, formatarNumero, formatarPct, rotuloVeiculo } from './formato';
 import { TabelaPrevisao } from './Previsao';
 import { nomeCarga, nomeCidade, nomeRota } from './rotulos';
@@ -463,6 +466,7 @@ function MelhoresRotas({ jogo, ociosos }: { jogo: GameState; ociosos: Conjunto[]
   ];
   const [escolha, setEscolha] = useState('');
   const [filtroCarga, setFiltroCarga] = useState('');
+  const [distribuindo, setDistribuindo] = useState(false);
   const atual = opcoes.find((o) => o.valor === escolha) ?? opcoes[0]!;
   const cargasDoConjunto = CARGAS.filter((c) => aceitaCarga(atual.impl, c));
   const carga = cargasDoConjunto.includes(filtroCarga as TipoCarga) ? (filtroCarga as TipoCarga) : undefined;
@@ -520,6 +524,16 @@ function MelhoresRotas({ jogo, ociosos }: { jogo: GameState; ociosos: Conjunto[]
         {plano.possiveis} {plano.possiveis === 1 ? 'rota possível' : 'rotas possíveis'}{carga ? ` de ${nomeCarga(carga).toLowerCase()}` : ''} a partir das suas
         filiais; {plano.promissoras} {plano.promissoras === 1 ? 'dá' : 'dão'} lucro com a rota madura.
       </p>
+      {ociosos.length >= 2 && (
+        <p className="nota-parado">
+          <strong>{ociosos.length} conjuntos parados, queimando caixa na garagem.</strong>{' '}
+          Em vez de escolher a rota de cada um à mão, o planejador abre a melhor rota livre para cada conjunto de uma vez.{' '}
+          <button type="button" className="botao-secundario pequeno" onClick={() => setDistribuindo(true)}>
+            Distribuir os {ociosos.length} conjuntos
+          </button>
+        </p>
+      )}
+      {ociosos.length >= 2 && <DialogoDistribuir jogo={jogo} aberto={distribuindo} onFechar={() => setDistribuindo(false)} />}
       <p className="nota-parado">
         Parado, este conjunto custa <strong>{formatarMoeda(parado)}</strong> por semana em salário, estrutura, seguro e depreciação. O lucro abaixo já
         desconta esse custo: rota que perde menos que isso ainda é melhor do que deixar o caminhão na garagem.
@@ -574,6 +588,97 @@ function MelhoresRotas({ jogo, ociosos }: { jogo: GameState; ociosos: Conjunto[]
       )}
       {!atual.ocioso && <p className="dica">Para abrir uma destas rotas, compre o conjunto na aba Frota.</p>}
     </section>
+  );
+}
+
+/** Uma rota nova para cada conjunto ocioso, de uma vez, com a conta inteira antes de confirmar. */
+function DialogoDistribuir({ jogo, aberto, onFechar }: { jogo: GameState; aberto: boolean; onFechar: () => void }) {
+  // Só calcula com o diálogo aberto: o plano roda um planejador por conjunto ocioso.
+  const plano = useMemo(() => (aberto ? planejarFrota(jogo) : null), [jogo, aberto]);
+  return (
+    <Dialogo aberto={aberto} largo titulo={plano ? `Distribuir ${plano.ociosos.length} conjuntos ociosos` : ''} onFechar={onFechar}>
+      {plano && <CorpoDistribuir plano={plano} onFechar={onFechar} />}
+    </Dialogo>
+  );
+}
+
+function CorpoDistribuir({ plano, onFechar }: { plano: PlanoFrota; onFechar: () => void }) {
+  const agir = useJogo((s) => s.agir);
+  const idTabela = useId();
+  const horizonte = plano.alocacoes[0]?.rota.curva.horizonteSemanas ?? 0;
+  const quantas = plano.alocacoes.length;
+  return (
+    <>
+      <div className="dialogo-corpo">
+        {quantas === 0 ? (
+          <p>
+            Nenhuma rota nova livre rende mais do que deixar estes conjuntos parados, e parados eles custam{' '}
+            <strong>{formatarMoeda(plano.custoParados)}</strong> por semana. Abrir uma filial em outra região põe rotas novas ao alcance.
+          </p>
+        ) : (
+          <>
+            <p>
+              Abre <strong>{quantas === 1 ? 'uma rota' : `${quantas} rotas`}</strong>, a melhor livre para cada conjunto, e põe cada um a rodar na
+              sua.
+            </p>
+            <div className="rolagem" tabIndex={0} role="region" aria-labelledby={idTabela}>
+              <table className="tabela-previsao tabela-melhores">
+                <caption id={idTabela}>Distribuição proposta</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Conjunto</th>
+                    <th scope="col">Rota</th>
+                    <th scope="col">Fica positiva em</th>
+                    <th scope="col">Acumulado em {horizonte} semanas</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {plano.alocacoes.map((a) => (
+                    <tr key={a.conjunto.cavalo.id}>
+                      <th scope="row">{rotuloVeiculo(a.conjunto.cavalo)}</th>
+                      <td>
+                        {nomeRota(a.rota)} <span className="discreto">({nomeCarga(a.rota.carga).toLowerCase()})</span>
+                      </td>
+                      <td>{rotuloSemanasAteLucro(a.rota.curva.semanasAteLucro, horizonte)}</td>
+                      <td className={a.rota.curva.acumulado < 0 ? 'negativo' : 'positivo'}>
+                        <strong>{formatarMoeda(a.rota.curva.acumulado)}</strong>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className={`resumo-maturacao${plano.acumulado < 0 ? ' alerta-suave' : ''}`}>
+              Juntas, as rotas consomem até <strong>{formatarMoeda(-plano.buraco)}</strong> de caixa no caminho e acumulam{' '}
+              <strong className={plano.acumulado < 0 ? 'negativo' : 'positivo'}>{formatarMoeda(plano.acumulado)}</strong> em {horizonte} semanas.
+              Parados na garagem, estes conjuntos custariam <strong>{formatarMoeda(plano.custoParados * horizonte)}</strong> no mesmo período.
+            </p>
+          </>
+        )}
+        {plano.semRota.length > 0 && (
+          <p className="alerta-suave">
+            {plano.semRota.length === 1 ? 'Um conjunto fica' : `${plano.semRota.length} conjuntos ficam`} de fora: não sobrou rota nova livre que
+            renda mais do que a garagem. Abrir filial em outra região põe rotas novas ao alcance.
+          </p>
+        )}
+      </div>
+      <div className="dialogo-acoes">
+        <button type="button" className="botao-secundario" onClick={onFechar}>
+          Cancelar
+        </button>
+        <button
+          type="button"
+          className="botao-principal"
+          disabled={quantas === 0}
+          onClick={() => {
+            agir(distribuirOciosos, `${quantas === 1 ? 'Uma rota aberta' : `${quantas} rotas abertas`}, uma para cada conjunto ocioso.`);
+            onFechar();
+          }}
+        >
+          {quantas === 1 ? 'Abrir a rota' : `Abrir as ${quantas} rotas`}
+        </button>
+      </div>
+    </>
   );
 }
 

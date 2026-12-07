@@ -1,10 +1,10 @@
 import { PLANEJADOR, type TipoCarga } from './balance';
-import type { Conjunto } from './frota';
+import { montarConjuntos, type Conjunto } from './frota';
 import { maturidade } from './mercado';
 import { distanciaKm } from './geo';
-import { cenario, contextoRota, custosFixosConjuntos, equipesDe, type ParametrosRota } from './rotas';
+import { atribuirConjunto, cenario, contextoRota, criarRota, custosFixosConjuntos, equipesDe, rotaDoCavalo, type ParametrosRota } from './rotas';
 import { rotasNovasPossiveis, type RotaSugerida } from './sugestoes';
-import type { GameState } from './tipos';
+import type { GameState, Resultado } from './tipos';
 
 /**
  * Como a rota se comporta ao longo das primeiras semanas de operação: a carga cresce com a
@@ -136,4 +136,78 @@ function semIdaEVolta(e: GameState, rotas: readonly RotaPlanejada[]): RotaPlanej
 
 function distanciaDaFilial(e: GameState, cidadeId: string): number {
   return Math.min(...e.filiais.map((f) => distanciaKm(f.cidadeId, cidadeId)));
+}
+
+/* ─────────────────────── Distribuir os conjuntos ociosos ─────────────────────── */
+
+export interface AlocacaoFrota {
+  conjunto: Conjunto;
+  rota: RotaPlanejada;
+}
+
+export interface PlanoFrota {
+  /** Conjuntos completos que não estão em nenhuma rota. */
+  ociosos: readonly Conjunto[];
+  /** Conjunto → rota nova, uma rota diferente para cada um. */
+  alocacoes: readonly AlocacaoFrota[];
+  /** Ociosos que ficaram de fora: nenhuma rota livre que renda mais do que a garagem. */
+  semRota: readonly Conjunto[];
+  /** Soma dos resultados acumulados no horizonte. */
+  acumulado: number;
+  /** Caixa que as rampas somadas consomem no pior ponto. */
+  buraco: number;
+  /** O que os conjuntos ociosos custam por semana parados, que é a alternativa ao plano. */
+  custoParados: number;
+}
+
+const chaveRota = (r: Pick<RotaPlanejada, 'origemId' | 'destinoId' | 'carga'>) => `${r.origemId}|${r.destinoId}|${r.carga}`;
+
+/**
+ * Uma rota nova para cada conjunto ocioso, da melhor para a pior, sem repetir rota e sem passar do
+ * caixa disponível (guardada a reserva). É o "distribua os ociosos" que, conjunto por conjunto,
+ * ninguém faz à mão quando a frota cresce.
+ */
+export function planejarFrota(e: GameState): PlanoFrota {
+  const { conjuntos } = montarConjuntos(e.frota);
+  const emRota = rotaDoCavalo(e);
+  const ociosos = conjuntos.filter((c) => !emRota.has(c.cavalo.id));
+  const tomadas = new Set<string>();
+  const alocacoes: AlocacaoFrota[] = [];
+  const semRota: Conjunto[] = [];
+  let buraco = 0;
+  let acumulado = 0;
+  let custoParados = 0;
+  for (const conjunto of ociosos) {
+    const parado = custoParado(e, conjunto);
+    custoParados += parado;
+    const candidatas = planejarRotas(e, conjunto, { quantas: PLANEJADOR.candidatos }).melhores;
+    // A alternativa não é zero, é a garagem: parado, o conjunto já perde `parado` por semana.
+    // Guardar caixa deixando o caminhão parado custa mais do que a rampa de qualquer rota decente.
+    const escolhida = candidatas.find((r) => !tomadas.has(chaveRota(r)) && r.curva.acumulado > -parado * r.curva.horizonteSemanas);
+    if (!escolhida) {
+      semRota.push(conjunto);
+      continue;
+    }
+    tomadas.add(chaveRota(escolhida));
+    alocacoes.push({ conjunto, rota: escolhida });
+    buraco += escolhida.curva.buraco;
+    acumulado += escolhida.curva.acumulado;
+  }
+  return { ociosos, alocacoes, semRota, acumulado, buraco, custoParados };
+}
+
+/** Abre as rotas do plano da frota e põe cada conjunto ocioso na sua. */
+export function distribuirOciosos(estado: GameState): Resultado {
+  const plano = planejarFrota(estado);
+  if (plano.ociosos.length === 0) return { ok: false, erro: 'Nenhum conjunto ocioso para distribuir.' };
+  if (plano.alocacoes.length === 0) return { ok: false, erro: 'Nenhuma rota nova livre rende mais do que deixar estes conjuntos parados.' };
+  let e = estado;
+  for (const a of plano.alocacoes) {
+    const criada = criarRota(e, a.rota.origemId, a.rota.destinoId, a.rota.carga);
+    if (!criada.ok) return criada;
+    const posta = atribuirConjunto(criada.estado, criada.estado.rotas.at(-1)!.id, a.conjunto.cavalo.id);
+    if (!posta.ok) return posta;
+    e = posta.estado;
+  }
+  return { ok: true, estado: e };
 }

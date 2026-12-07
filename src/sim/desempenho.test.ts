@@ -2,7 +2,8 @@ import { criarPartida } from './criar';
 import { CIDADES } from './data/cidades';
 import { comprarVeiculo, montarConjuntos } from './frota';
 import { CARGAS } from './mercado';
-import { atribuirConjunto, criarRota, aceitaCarga } from './rotas';
+import { planejarFrota } from './planejador';
+import { atribuirConjunto, criarRota, aceitaCarga, retirarConjunto } from './rotas';
 import { serializar } from './save';
 import { avancarSemana } from './turno';
 import type { GameState } from './tipos';
@@ -69,6 +70,22 @@ describe('desempenho', () => {
     for (let i = 0; i < N; i++) e = avancarSemana(e);
     const porTurno = (performance.now() - t0) / N;
     expect(porTurno).toBeLessThan(100);
+  });
+
+  it('distribuir 20 conjuntos ociosos de uma frota grande < 2 s', () => {
+    const grande = estadoGrande();
+    // Tira 20 conjuntos das rotas: é o pior caso do planejador de frota (um plano por conjunto).
+    let e = grande;
+    for (const c of montarConjuntos(e.frota).conjuntos.slice(0, 20)) {
+      const r = retirarConjunto(e, c.cavalo.id);
+      if (r.ok) e = r.estado;
+    }
+    expect(planejarFrota(e).ociosos).toHaveLength(20);
+    const t0 = performance.now();
+    const plano = planejarFrota(e);
+    const ms = performance.now() - t0;
+    expect(plano.alocacoes.length).toBeGreaterThan(0);
+    expect(ms).toBeLessThan(2000);
   });
 
   it('save da partida grande cabe com folga no localStorage (< 1 MB)', () => {

@@ -5,10 +5,12 @@ interface Props {
   titulo: string;
   onFechar: () => void;
   children: ReactNode;
+  /** Diálogo com tabela: mais largo, para as colunas caberem sem rolagem lateral. */
+  largo?: boolean;
 }
 
 /** Diálogo modal nativo (<dialog>): foco preso, Esc fecha, fundo inerte. */
-export function Dialogo({ aberto, titulo, onFechar, children }: Props) {
+export function Dialogo({ aberto, titulo, onFechar, children, largo }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const idTitulo = useId();
 
@@ -22,7 +24,7 @@ export function Dialogo({ aberto, titulo, onFechar, children }: Props) {
   return (
     <dialog
       ref={ref}
-      className="dialogo"
+      className={largo ? 'dialogo largo' : 'dialogo'}
       aria-labelledby={idTitulo}
       onCancel={(e) => {
         e.preventDefault();
