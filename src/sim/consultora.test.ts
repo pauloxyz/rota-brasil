@@ -25,11 +25,32 @@ function comContrato(e: GameState): GameState {
 }
 
 describe('consultora', () => {
-  it('aponta conjunto parado e manda para as rotas', () => {
+  it('aponta conjunto parado, com o custo da garagem, e manda para o planejador', () => {
     const d = diagnosticar(novo());
     const x = achar(d, 'parados')!;
-    expect(x.causa).toMatch(/custam R\$ [\d.]+ por semana/);
+    expect(x.causa).toMatch(/R\$ [\d.]+ por semana com este conjunto parado/);
+    expect(x.ganhoSemanal).toBeGreaterThan(0);
     expect(x.acao).toEqual({ tipo: 'ir', tela: 'rotas' });
+    expect(x.rotuloAcao).toBe('Ver o planejador de rotas');
+  });
+
+  it('caixa parado: avisa quando a frota toda roda e o dinheiro dorme na conta', () => {
+    // Conjunto inicial na rua e caixa alto: nada a consertar, mas dinheiro sem trabalhar.
+    let e = novo();
+    e = ok(criarRota(e, 'curitiba', 'joinville', 'seca'));
+    e = ok(atribuirConjunto(e, e.rotas.at(-1)!.id, montarConjuntos(e.frota).conjuntos[0]!.cavalo.id));
+    const x = achar(diagnosticar(e), 'caixa-parado')!;
+    expect(x).toBeDefined();
+    expect(x.causa).toMatch(/semanas de custo fixo/);
+    expect(x.acao).toEqual({ tipo: 'ir', tela: 'frota' });
+
+    // Com conjunto parado, o alerta certo é o da garagem, não o do caixa.
+    const parado = ok(comprarVeiculo(ok(comprarVeiculo(e, 'cavalo', { tipo: 'avista' })), 'carreta', { tipo: 'avista' }));
+    expect(achar(diagnosticar(parado), 'caixa-parado')).toBeUndefined();
+    expect(achar(diagnosticar(parado), 'parados')).toBeDefined();
+
+    // Com pouco caixa, também não: o problema aí é outro.
+    expect(achar(diagnosticar({ ...e, caixa: 20_000 }), 'caixa-parado')).toBeUndefined();
   });
 
   it('rota com caminhão demais: sugere retirar um conjunto e a ação melhora a previsão', () => {
@@ -80,10 +101,35 @@ describe('consultora', () => {
   it('desgaste alto sugere revisão', () => {
     const e = novo();
     const gasto = { ...e, frota: e.frota.map((v) => ({ ...v, condicao: 0.4 })) };
-    const x = achar(diagnosticar(gasto), 'quebra:')!;
+    const x = achar(diagnosticar(gasto), 'quebra')!;
     const r = ok(executarAcao(gasto, x.acao!));
     expect(r.frota.every((v) => v.condicao > 0.4)).toBe(true);
-    expect(achar(diagnosticar(r), 'quebra:')).toBeUndefined();
+    expect(achar(diagnosticar(r), 'quebra')).toBeUndefined();
+  });
+
+  it('frota gasta vira um alerta só, com a conta somada, em vez de um por conjunto', () => {
+    let e = novo();
+    for (let i = 0; i < 2; i++) {
+      e = ok(comprarVeiculo(e, 'cavalo', { tipo: 'avista' }));
+      e = ok(comprarVeiculo(e, 'carreta', { tipo: 'avista' }));
+    }
+    const gasto = { ...e, frota: e.frota.map((v) => ({ ...v, condicao: 0.4 })) };
+    const quebras = diagnosticar(gasto).filter((x) => x.chave.startsWith('quebra'));
+    expect(quebras).toHaveLength(1);
+    expect(quebras[0]!.chave).toBe('quebra');
+    expect(quebras[0]!.titulo).toMatch(/3 conjuntos com risco alto de quebra/);
+    expect(quebras[0]!.rotuloAcao).toBe('Revisar os 3 conjuntos');
+    const r = ok(executarAcao(gasto, quebras[0]!.acao!));
+    expect(r.frota.every((v) => v.condicao > 0.4)).toBe(true);
+
+    // Com o caixa curto, a ação leva só os que cabem, do mais arriscado para o menos.
+    const custo = Math.round(gasto.caixa - r.caixa);
+    const curto = { ...gasto, caixa: Math.round(custo / 2) };
+    const parcial = diagnosticar(curto).find((x) => x.chave === 'quebra')!;
+    expect(parcial.rotuloAcao).toMatch(/^Revisar (o mais arriscado|os \d+ mais arriscados)$/);
+    expect(parcial.causa).toMatch(/O caixa cobre/);
+    expect(ok(executarAcao(curto, parcial.acao!)).caixa).toBeGreaterThanOrEqual(0);
+    expect(diagnosticar(r).filter((x) => x.chave.startsWith('quebra'))).toHaveLength(0);
   });
 
   it('caixa negativo além do limite vira alerta alto de crise; ordem por gravidade', () => {

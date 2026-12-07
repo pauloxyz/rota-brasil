@@ -709,6 +709,8 @@ export const CONSULTORA = {
   maturidadeNova: 0.4,
   /** Por quantas semanas um alerta ignorado fica escondido. */
   ignorarSemanas: 8,
+  /** Acima de quantas semanas de custo fixo o caixa parado vira alerta. */
+  semanasCaixaOcioso: 20,
   /** Quantos alertas aparecem no painel. */
   noPainel: 3,
 } as const;

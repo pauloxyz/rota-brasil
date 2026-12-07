@@ -9,14 +9,14 @@
   "motoristas": 1,
   "resultado": -4028,
   "aviso": "Semana 1 fechada: prejuízo de R$ 4.028. Detalhes na aba Semana.",
-  "msTurno": 71,
+  "msTurno": 76,
   "acoes": [
    "t-consultora 0ms",
    "aceitou contrato: DISTRIBUIDORA ROTA CERTA (R$ 212/t vs spot R$ 198/t), ~1 conjunto com carreta)",
    "recusou contrato: DISTRIBUIDORA ROTA CERTA (R$ 299/t vs spot R$ 291/t), ~2 conjuntos com carreta)",
    "recusou contrato: BEBIDAS FONTE CLARA (R$ 343/t vs spot R$ 337/t), ~2 conjuntos com carreta)",
    "aceitou contrato: MÓVEIS PINHO NOVO (R$ 142/t vs spot R$ 131/t), ~1 conjunto com carreta)",
-   "t-ofertas 432ms",
+   "t-ofertas 451ms",
    "ocupou rota parada: Conjunto colocado em Santos → Uberlândia."
   ],
   "piores": "diesel -6013, multa-contratual -2982, depreciacao -2006, motoristas -1667",
@@ -32,11 +32,11 @@
   "motoristas": 1,
   "resultado": -24887,
   "aviso": "Semana 2 fechada: prejuízo de R$ 24.887. Detalhes na aba Semana.",
-  "msTurno": 78,
+  "msTurno": 70,
   "acoes": [
    "consultora: Risco alto de quebra (5% por semana) → Revisar o conjunto (Feito: revisar o conjunto.)",
-   "t-consultora 136ms",
-   "t-ofertas 136ms",
+   "t-consultora 144ms",
+   "t-ofertas 144ms",
    "compra: Compra concluída: conjunto com carreta.",
    "ocupou rota parada: Conjunto colocado em Curitiba → Campinas."
   ],
@@ -53,12 +53,12 @@
   "motoristas": 2,
   "resultado": -6550,
   "aviso": "Semana 3 fechada: prejuízo de R$ 6.550. Detalhes na aba Semana.",
-  "msTurno": 49,
+  "msTurno": 57,
   "acoes": [
    "consultora: Curitiba → Campinas dá prejuízo → Mudar jornada para Estendida (acordo coletivo) (Feito: mudar jornada para estendida (acordo coletivo).)",
    "consultora: Uma vaga coberta por terceirizado → Contratar Patrícia Santos (Feito: contratar patrícia santos.)",
-   "t-consultora 232ms",
-   "t-ofertas 232ms"
+   "t-consultora 227ms",
+   "t-ofertas 227ms"
   ],
   "piores": "diesel -11911, depreciacao -5231, motoristas -3640, juros -2899",
   "diagnosticos": "O caixa acaba em ~4 semanas / Curitiba → Campinas não paga os custos fixos / IPVA de R$ 6.307 nas próximas 4 semanas"
@@ -73,10 +73,10 @@
   "motoristas": 2,
   "resultado": -10087,
   "aviso": "Semana 4 fechada: prejuízo de R$ 10.087. Detalhes na aba Semana.",
-  "msTurno": 67,
+  "msTurno": 56,
   "acoes": [
-   "t-consultora 81ms",
-   "t-ofertas 81ms",
+   "t-consultora 82ms",
+   "t-ofertas 82ms",
    "compra: Compra concluída: conjunto com carreta."
   ],
   "piores": "diesel -12199, depreciacao -7239, juros -5799, motoristas -3640",
@@ -92,13 +92,13 @@
   "motoristas": 2,
   "resultado": -9833,
   "aviso": "Semana 5 fechada: prejuízo de R$ 9.833. Detalhes na aba Semana.",
-  "msTurno": 72,
+  "msTurno": 57,
   "acoes": [
-   "t-consultora 92ms",
+   "t-consultora 93ms",
    "recusou contrato: DISTRIBUIDORA ROTA CERTA (R$ 618/t vs spot R$ 630/t), ~3 conjuntos com carreta)",
    "aceitou contrato: DISTRIBUIDORA ROTA CERTA (R$ 187/t vs spot R$ 182/t), ~1 conjunto com carreta)",
    "recusou contrato: DISTRIBUIDORA ROTA CERTA (R$ 406/t vs spot R$ 381/t), ~3 conjuntos com carreta)",
-   "t-ofertas 345ms",
+   "t-ofertas 387ms",
    "ocupou rota parada: Conjunto colocado em Campinas → Florianópolis."
   ],
   "piores": "diesel -18778, depreciacao -8430, juros -5780, manutencao -3841",
@@ -114,14 +114,14 @@
   "motoristas": 4,
   "resultado": -28012,
   "aviso": "Semana 6 fechada: prejuízo de R$ 28.012. Detalhes na aba Semana.",
-  "msTurno": 69,
+  "msTurno": 71,
   "acoes": [
    "consultora: Campinas → Florianópolis dá prejuízo → Mudar jornada para Estendida (acordo coletivo) (Feito: mudar jornada para estendida (acordo coletivo).)",
    "consultora: Curitiba → Campinas dá prejuízo → Mudar jornada para Dupla de motoristas (Feito: mudar jornada para dupla de motoristas.)",
    "consultora: 2 vagas cobertas por terceirizados → Contratar Valdir Dias (Feito: contratar valdir dias.)",
    "consultora: Uma vaga coberta por terceirizado → Contratar Adriano Mendes (Feito: contratar adriano mendes.)",
-   "t-consultora 329ms",
-   "t-ofertas 329ms",
+   "t-consultora 352ms",
+   "t-ofertas 352ms",
    "compra: Compra concluída: conjunto com bitrem.",
    "rota: Rota aberta: Joinville → Curitiba, com um conjunto rodando. (acumulado previsto 15796 em 26 semanas, consome 5930)"
   ],
@@ -138,11 +138,11 @@
   "motoristas": 5,
   "resultado": -9642,
   "aviso": "Semana 7 fechada: prejuízo de R$ 9.642. Detalhes na aba Semana.",
-  "msTurno": 51,
+  "msTurno": 49,
   "acoes": [
    "consultora: Uma vaga coberta por terceirizado → Contratar Antônio Lima (Feito: contratar antônio lima.)",
-   "t-consultora 182ms",
-   "t-ofertas 182ms"
+   "t-consultora 181ms",
+   "t-ofertas 181ms"
   ],
   "piores": "diesel -25792, motoristas -9367, depreciacao -9178, juros -5742",
   "diagnosticos": "O caixa acaba em ~1 semanas / Campinas → Florianópolis não paga os custos fixos / IPVA de R$ 14.779 nas próximas 4 semanas"
@@ -157,7 +157,7 @@
   "motoristas": 5,
   "resultado": -3231,
   "aviso": "Semana 8 fechada: prejuízo de R$ 3.231. Detalhes na aba Semana.",
-  "msTurno": 61,
+  "msTurno": 48,
   "acoes": [
    "t-consultora 86ms",
    "t-ofertas 86ms"
@@ -175,13 +175,13 @@
   "motoristas": 5,
   "resultado": -1584,
   "aviso": "Semana 9 fechada: prejuízo de R$ 1.584. Detalhes na aba Semana.",
-  "msTurno": 34,
+  "msTurno": 43,
   "acoes": [
    "t-consultora 77ms",
    "recusou contrato: SUPERMERCADOS BOM PREÇO (R$ 148/t vs spot R$ 152/t), ~3 conjuntos com carreta)",
    "recusou contrato: PEÇAS MOTORFORTE (R$ 146/t vs spot R$ 144/t), ~2 conjuntos com carreta)",
    "recusou contrato: SUPERMERCADOS BOM PREÇO (R$ 332/t vs spot R$ 355/t), ~2 conjuntos com carreta)",
-   "t-ofertas 375ms"
+   "t-ofertas 372ms"
   ],
   "piores": "diesel -25405, motoristas -9367, depreciacao -9116, juros -5704",
   "diagnosticos": ""
@@ -196,12 +196,12 @@
   "motoristas": 6,
   "resultado": -23050,
   "aviso": "Semana 10 fechada: prejuízo de R$ 23.050. Detalhes na aba Semana.",
-  "msTurno": 55,
+  "msTurno": 52,
   "acoes": [
    "consultora: Campinas → Florianópolis dá prejuízo → Mudar jornada para Dupla de motoristas (Feito: mudar jornada para dupla de motoristas.)",
    "consultora: Uma vaga coberta por terceirizado → Contratar Cláudia Machado (Feito: contratar cláudia machado.)",
-   "t-consultora 197ms",
-   "t-ofertas 197ms"
+   "t-consultora 214ms",
+   "t-ofertas 214ms"
   ],
   "piores": "diesel -19851, ipva -14734, motoristas -11277, depreciacao -8110",
   "diagnosticos": "O caixa acaba em ~6 semanas / IPVA de R$ 14.580 nas próximas 4 semanas"
@@ -216,10 +216,10 @@
   "motoristas": 6,
   "resultado": -7509,
   "aviso": "Semana 11 fechada: prejuízo de R$ 7.509. Detalhes na aba Semana.",
-  "msTurno": 50,
+  "msTurno": 53,
   "acoes": [
-   "t-consultora 48ms",
-   "t-ofertas 48ms"
+   "t-consultora 42ms",
+   "t-ofertas 42ms"
   ],
   "piores": "diesel -20247, motoristas -11277, depreciacao -8084, juros -5666",
   "diagnosticos": "O caixa acaba em ~5 semanas / IPVA de R$ 14.563 nas próximas 4 semanas"
@@ -236,8 +236,8 @@
   "aviso": "Semana 12 fechada: lucro de R$ 5.832. Detalhes na aba Semana.",
   "msTurno": 47,
   "acoes": [
-   "t-consultora 59ms",
-   "t-ofertas 59ms"
+   "t-consultora 68ms",
+   "t-ofertas 68ms"
   ],
   "piores": "diesel -29863, motoristas -11277, depreciacao -9724, manutencao -5987",
   "diagnosticos": "IPVA de R$ 14.537 nas próximas 4 semanas"
@@ -252,13 +252,13 @@
   "motoristas": 6,
   "resultado": 5219,
   "aviso": "Semana 13 fechada: lucro de R$ 5.219. Detalhes na aba Semana.",
-  "msTurno": 62,
+  "msTurno": 80,
   "acoes": [
-   "t-consultora 58ms",
+   "t-consultora 67ms",
    "recusou contrato: GRÃOS PLANALTO (R$ 135/t vs spot R$ 172/t), ~2 conjuntos com bitrem)",
    "recusou contrato: SUPERMERCADOS BOM PREÇO (R$ 293/t vs spot R$ 320/t), ~4 conjuntos com carreta)",
    "recusou contrato: SUPERMERCADOS BOM PREÇO (R$ 127/t vs spot R$ 145/t), ~3 conjuntos com carreta)",
-   "t-ofertas 354ms"
+   "t-ofertas 365ms"
   ],
   "piores": "diesel -30299, motoristas -11277, depreciacao -9688, manutencao -5987",
   "diagnosticos": ""
@@ -273,10 +273,10 @@
   "motoristas": 6,
   "resultado": -5649,
   "aviso": "Semana 14 fechada: prejuízo de R$ 5.649. Detalhes na aba Semana.",
-  "msTurno": 45,
+  "msTurno": 52,
   "acoes": [
-   "t-consultora 42ms",
-   "t-ofertas 42ms"
+   "t-consultora 54ms",
+   "t-ofertas 54ms"
   ],
   "piores": "diesel -30237, ipva -14511, motoristas -11277, depreciacao -9655",
   "diagnosticos": ""
@@ -291,10 +291,10 @@
   "motoristas": 6,
   "resultado": 4786,
   "aviso": "Semana 15 fechada: lucro de R$ 4.786. Detalhes na aba Semana.",
-  "msTurno": 51,
+  "msTurno": 48,
   "acoes": [
-   "t-consultora 46ms",
-   "t-ofertas 46ms"
+   "t-consultora 52ms",
+   "t-ofertas 52ms"
   ],
   "piores": "diesel -30712, motoristas -11277, depreciacao -9622, manutencao -5987",
   "diagnosticos": ""
@@ -309,10 +309,10 @@
   "motoristas": 6,
   "resultado": 4937,
   "aviso": "Semana 16 fechada: lucro de R$ 4.937. Detalhes na aba Semana.",
-  "msTurno": 40,
+  "msTurno": 57,
   "acoes": [
-   "t-consultora 48ms",
-   "t-ofertas 48ms"
+   "t-consultora 60ms",
+   "t-ofertas 60ms"
   ],
   "piores": "diesel -30783, motoristas -11277, depreciacao -9586, manutencao -5987",
   "diagnosticos": ""
@@ -327,9 +327,9 @@
   "motoristas": 6,
   "resultado": -22,
   "aviso": "Semana 17 fechada: prejuízo de R$ 22. Detalhes na aba Semana.",
-  "msTurno": 60,
+  "msTurno": 86,
   "acoes": [
-   "t-consultora 50ms",
+   "t-consultora 58ms",
    "recusou contrato: AGRO CERRADO ALTO (R$ 488/t vs spot R$ 633/t), ~4 conjuntos com bitrem)",
    "recusou contrato: DISTRIBUIDORA ROTA CERTA (R$ 397/t vs spot R$ 437/t), ~4 conjuntos com carreta)",
    "recusou contrato: SUPERMERCADOS BOM PREÇO (R$ 428/t vs spot R$ 432/t), ~3 conjuntos com carreta)",
@@ -349,10 +349,10 @@
   "motoristas": 5,
   "resultado": 1576,
   "aviso": "Semana 18 fechada: lucro de R$ 1.576. Detalhes na aba Semana.",
-  "msTurno": 71,
+  "msTurno": 76,
   "acoes": [
-   "t-consultora 69ms",
-   "t-ofertas 69ms"
+   "t-consultora 72ms",
+   "t-ofertas 72ms"
   ],
   "piores": "diesel -29780, motoristas -11277, depreciacao -9519, arrendamento -8883",
   "diagnosticos": ""
@@ -367,12 +367,12 @@
   "motoristas": 6,
   "resultado": -2451,
   "aviso": "Semana 19 fechada: prejuízo de R$ 2.451. Detalhes na aba Semana.",
-  "msTurno": 60,
+  "msTurno": 71,
   "acoes": [
    "consultora: Santos → Uberlândia dá prejuízo → Mudar jornada para Estendida (acordo coletivo) (Feito: mudar jornada para estendida (acordo coletivo).)",
    "consultora: Uma vaga coberta por terceirizado → Contratar Eduardo Cardoso (Feito: contratar eduardo cardoso.)",
-   "t-consultora 189ms",
-   "t-ofertas 189ms"
+   "t-consultora 227ms",
+   "t-ofertas 227ms"
   ],
   "piores": "diesel -30417, motoristas -11562, depreciacao -9628, arrendamento -8883",
   "diagnosticos": ""
@@ -387,10 +387,10 @@
   "motoristas": 6,
   "resultado": 2431,
   "aviso": "Semana 20 fechada: lucro de R$ 2.431. Detalhes na aba Semana.",
-  "msTurno": 51,
+  "msTurno": 60,
   "acoes": [
-   "t-consultora 57ms",
-   "t-ofertas 57ms"
+   "t-consultora 93ms",
+   "t-ofertas 93ms"
   ],
   "piores": "diesel -30244, motoristas -11562, depreciacao -9597, arrendamento -8883",
   "diagnosticos": ""
@@ -405,13 +405,13 @@
   "motoristas": 6,
   "resultado": 653,
   "aviso": "Semana 21 fechada: lucro de R$ 653. Detalhes na aba Semana.",
-  "msTurno": 67,
+  "msTurno": 59,
   "acoes": [
-   "t-consultora 62ms",
+   "t-consultora 59ms",
    "recusou contrato: PEÇAS MOTORFORTE (R$ 254/t vs spot R$ 262/t), ~3 conjuntos com carreta)",
    "recusou contrato: SUPERMERCADOS BOM PREÇO (R$ 271/t vs spot R$ 282/t), ~4 conjuntos com carreta)",
    "recusou contrato: FAZENDAS HORIZONTE (R$ 161/t vs spot R$ 180/t), ~2 conjuntos com bitrem)",
-   "t-ofertas 308ms"
+   "t-ofertas 329ms"
   ],
   "piores": "diesel -30070, motoristas -11562, depreciacao -9562, arrendamento -8883",
   "diagnosticos": ""
@@ -426,10 +426,10 @@
   "motoristas": 6,
   "resultado": 3849,
   "aviso": "Semana 22 fechada: lucro de R$ 3.849. Detalhes na aba Semana.",
-  "msTurno": 67,
+  "msTurno": 74,
   "acoes": [
-   "t-consultora 59ms",
-   "t-ofertas 59ms"
+   "t-consultora 72ms",
+   "t-ofertas 72ms"
   ],
   "piores": "diesel -30219, motoristas -11562, depreciacao -9528, arrendamento -8883",
   "diagnosticos": ""
@@ -444,10 +444,10 @@
   "motoristas": 6,
   "resultado": 1698,
   "aviso": "Semana 23 fechada: lucro de R$ 1.698. Detalhes na aba Semana.",
-  "msTurno": 74,
+  "msTurno": 65,
   "acoes": [
-   "t-consultora 60ms",
-   "t-ofertas 60ms"
+   "t-consultora 71ms",
+   "t-ofertas 71ms"
   ],
   "piores": "diesel -29756, motoristas -11562, depreciacao -9491, arrendamento -8883",
   "diagnosticos": ""
@@ -462,10 +462,10 @@
   "motoristas": 6,
   "resultado": 1808,
   "aviso": "Semana 24 fechada: lucro de R$ 1.808. Detalhes na aba Semana.",
-  "msTurno": 75,
+  "msTurno": 71,
   "acoes": [
-   "t-consultora 70ms",
-   "t-ofertas 70ms"
+   "t-consultora 77ms",
+   "t-ofertas 77ms"
   ],
   "piores": "diesel -29902, motoristas -11562, depreciacao -9461, arrendamento -8883",
   "diagnosticos": ""
@@ -480,13 +480,13 @@
   "motoristas": 6,
   "resultado": 2544,
   "aviso": "Semana 25 fechada: lucro de R$ 2.544. Detalhes na aba Semana.",
-  "msTurno": 54,
+  "msTurno": 80,
   "acoes": [
-   "t-consultora 61ms",
+   "t-consultora 64ms",
    "recusou contrato: MÓVEIS PINHO NOVO (R$ 431/t vs spot R$ 429/t), ~7 conjuntos com carreta)",
    "recusou contrato: MÓVEIS PINHO NOVO (R$ 110/t vs spot R$ 117/t), ~2 conjuntos com carreta)",
    "recusou contrato: ATACADÃO HORIZONTE (R$ 118/t vs spot R$ 117/t), ~2 conjuntos com carreta)",
-   "t-ofertas 350ms"
+   "t-ofertas 392ms"
   ],
   "piores": "diesel -29810, motoristas -11562, depreciacao -9428, arrendamento -8883",
   "diagnosticos": ""
@@ -501,10 +501,10 @@
   "motoristas": 6,
   "resultado": 1663,
   "aviso": "Semana 26 fechada: lucro de R$ 1.663. Detalhes na aba Semana.",
-  "msTurno": 73,
+  "msTurno": 86,
   "acoes": [
-   "t-consultora 47ms",
-   "t-ofertas 47ms",
+   "t-consultora 69ms",
+   "t-ofertas 70ms",
    "rota: Rota aberta: Curitiba → Florianópolis, com um conjunto rodando. (acumulado previsto 1848 em 26 semanas, consome 15003)"
   ],
   "piores": "diesel -34276, motoristas -11562, depreciacao -9393, arrendamento -8883",
@@ -520,12 +520,12 @@
   "motoristas": 7,
   "resultado": 2193,
   "aviso": "Semana 27 fechada: lucro de R$ 2.193. Detalhes na aba Semana.",
-  "msTurno": 56,
+  "msTurno": 77,
   "acoes": [
    "consultora: Curitiba → Florianópolis dá prejuízo → Mudar jornada para Estendida (acordo coletivo) (Feito: mudar jornada para estendida (acordo coletivo).)",
    "consultora: Uma vaga coberta por terceirizado → Contratar Rafael Nunes (Feito: contratar rafael nunes.)",
-   "t-consultora 207ms",
-   "t-ofertas 207ms",
+   "t-consultora 191ms",
+   "t-ofertas 191ms",
    "compra: Compra concluída: conjunto com bitrem.",
    "rota: Rota aberta: Santos → Campinas, com um conjunto rodando. (acumulado previsto 31203 em 26 semanas, consome 4816)"
   ],
@@ -542,12 +542,12 @@
   "motoristas": 8,
   "resultado": 4973,
   "aviso": "Semana 28 fechada: lucro de R$ 4.973. Detalhes na aba Semana.",
-  "msTurno": 49,
+  "msTurno": 57,
   "acoes": [
    "consultora: Santos → Campinas dá prejuízo → Mudar jornada para Estendida (acordo coletivo) (Feito: mudar jornada para estendida (acordo coletivo).)",
    "consultora: Uma vaga coberta por terceirizado → Contratar Fernanda Pereira (Feito: contratar fernanda pereira.)",
-   "t-consultora 185ms",
-   "t-ofertas 185ms"
+   "t-consultora 189ms",
+   "t-ofertas 189ms"
   ],
   "piores": "diesel -38604, motoristas -15075, arrendamento -13630, depreciacao -9327",
   "diagnosticos": "Santos → Uberlândia não paga os custos fixos"
@@ -562,13 +562,13 @@
   "motoristas": 8,
   "resultado": 6406,
   "aviso": "Semana 29 fechada: lucro de R$ 6.406. Detalhes na aba Semana.",
-  "msTurno": 42,
+  "msTurno": 53,
   "acoes": [
-   "t-consultora 56ms",
+   "t-consultora 69ms",
    "recusou contrato: BEBIDAS FONTE CLARA (R$ 160/t vs spot R$ 169/t), ~3 conjuntos com carreta)",
    "recusou contrato: MÓVEIS PINHO NOVO (R$ 209/t vs spot R$ 210/t), ~4 conjuntos com carreta)",
    "recusou contrato: BEBIDAS FONTE CLARA (R$ 215/t vs spot R$ 215/t), ~2 conjuntos com carreta)",
-   "t-ofertas 365ms",
+   "t-ofertas 331ms",
    "compra recusada: O arrendador não aprova: a parcela passa do limite livre de arrendamento (R$ 3.973/semana). O limite cresce com a receita."
   ],
   "piores": "diesel -38307, motoristas -15075, arrendamento -13630, depreciacao -9293",
@@ -584,10 +584,10 @@
   "motoristas": 8,
   "resultado": 11225,
   "aviso": "Semana 30 fechada: lucro de R$ 11.225. Detalhes na aba Semana.",
-  "msTurno": 57,
+  "msTurno": 51,
   "acoes": [
-   "t-consultora 51ms",
-   "t-ofertas 51ms",
+   "t-consultora 53ms",
+   "t-ofertas 53ms",
    "compra recusada: O arrendador não aprova: a parcela passa do limite livre de arrendamento (R$ 4.288/semana). O limite cresce com a receita."
   ],
   "piores": "diesel -38027, motoristas -15075, arrendamento -13630, depreciacao -9261",
@@ -603,11 +603,11 @@
   "motoristas": 8,
   "resultado": 4355,
   "aviso": "Semana 31 fechada: lucro de R$ 4.355. Detalhes na aba Semana.",
-  "msTurno": 65,
+  "msTurno": 94,
   "acoes": [
-   "t-consultora 41ms",
+   "t-consultora 61ms",
    "recusou contrato: DISTRIBUIDORA ROTA CERTARENOVAÇÃO (R$ 178/t vs spot R$ 193/t), ~1 conjunto com carreta)",
-   "t-ofertas 204ms",
+   "t-ofertas 205ms",
    "compra: Compra concluída: conjunto com carreta."
   ],
   "piores": "diesel -37301, motoristas -15075, arrendamento -13630, depreciacao -11253",
@@ -623,10 +623,10 @@
   "motoristas": 8,
   "resultado": 7320,
   "aviso": "Semana 32 fechada: lucro de R$ 7.320. Detalhes na aba Semana.",
-  "msTurno": 80,
+  "msTurno": 74,
   "acoes": [
-   "t-consultora 72ms",
-   "t-ofertas 72ms"
+   "t-consultora 55ms",
+   "t-ofertas 55ms"
   ],
   "piores": "diesel -37191, motoristas -15075, arrendamento -13630, depreciacao -11213",
   "diagnosticos": ""
@@ -641,13 +641,13 @@
   "motoristas": 8,
   "resultado": 10414,
   "aviso": "Semana 33 fechada: lucro de R$ 10.414. Detalhes na aba Semana.",
-  "msTurno": 57,
+  "msTurno": 77,
   "acoes": [
-   "t-consultora 80ms",
+   "t-consultora 74ms",
    "recusou contrato: PEÇAS MOTORFORTE (R$ 145/t vs spot R$ 160/t), ~2 conjuntos com carreta)",
    "recusou contrato: SUPERMERCADOS BOM PREÇO (R$ 162/t vs spot R$ 172/t), ~1 conjunto com carreta)",
    "recusou contrato: TÊXTIL FIO DE OURO (R$ 335/t vs spot R$ 342/t), ~4 conjuntos com carreta)",
-   "t-ofertas 386ms"
+   "t-ofertas 412ms"
   ],
   "piores": "diesel -36771, motoristas -15075, arrendamento -13630, depreciacao -11177",
   "diagnosticos": ""
@@ -662,10 +662,10 @@
   "motoristas": 8,
   "resultado": 6255,
   "aviso": "Semana 34 fechada: lucro de R$ 6.255. Detalhes na aba Semana.",
-  "msTurno": 71,
+  "msTurno": 81,
   "acoes": [
-   "t-consultora 78ms",
-   "t-ofertas 78ms"
+   "t-consultora 44ms",
+   "t-ofertas 44ms"
   ],
   "piores": "diesel -35916, motoristas -15075, arrendamento -13630, depreciacao -11139",
   "diagnosticos": ""
@@ -680,10 +680,10 @@
   "motoristas": 8,
   "resultado": 6632,
   "aviso": "Semana 35 fechada: lucro de R$ 6.632. Detalhes na aba Semana.",
-  "msTurno": 84,
+  "msTurno": 73,
   "acoes": [
-   "t-consultora 78ms",
-   "t-ofertas 78ms"
+   "t-consultora 73ms",
+   "t-ofertas 73ms"
   ],
   "piores": "diesel -35987, motoristas -15075, arrendamento -13630, depreciacao -11103",
   "diagnosticos": ""
@@ -698,10 +698,10 @@
   "motoristas": 8,
   "resultado": 12677,
   "aviso": "Semana 36 fechada: lucro de R$ 12.677. Detalhes na aba Semana.",
-  "msTurno": 72,
+  "msTurno": 75,
   "acoes": [
-   "t-consultora 58ms",
-   "t-ofertas 58ms"
+   "t-consultora 57ms",
+   "t-ofertas 57ms"
   ],
   "piores": "diesel -36051, motoristas -15075, arrendamento -13630, depreciacao -11065",
   "diagnosticos": ""
@@ -716,13 +716,13 @@
   "motoristas": 8,
   "resultado": 12927,
   "aviso": "Semana 37 fechada: lucro de R$ 12.927. Detalhes na aba Semana.",
-  "msTurno": 65,
+  "msTurno": 74,
   "acoes": [
-   "t-consultora 72ms",
+   "t-consultora 51ms",
    "recusou contrato: DISTRIBUIDORA ROTA CERTA (R$ 144/t vs spot R$ 150/t), ~2 conjuntos com carreta)",
    "recusou contrato: ATACADÃO HORIZONTE (R$ 168/t vs spot R$ 178/t), ~3 conjuntos com carreta)",
    "recusou contrato: COOPERATIVA VALE VERDE (R$ 95/t vs spot R$ 94/t), ~1 conjunto com bitrem)",
-   "t-ofertas 357ms"
+   "t-ofertas 354ms"
   ],
   "piores": "diesel -35503, motoristas -15075, arrendamento -13630, depreciacao -11029",
   "diagnosticos": ""
@@ -737,10 +737,10 @@
   "motoristas": 8,
   "resultado": 13672,
   "aviso": "Semana 38 fechada: lucro de R$ 13.672. Detalhes na aba Semana.",
-  "msTurno": 69,
+  "msTurno": 74,
   "acoes": [
-   "t-consultora 61ms",
-   "t-ofertas 61ms"
+   "t-consultora 55ms",
+   "t-ofertas 55ms"
   ],
   "piores": "diesel -35270, motoristas -15075, arrendamento -13630, depreciacao -10991",
   "diagnosticos": ""
@@ -755,10 +755,10 @@
   "motoristas": 8,
   "resultado": 14137,
   "aviso": "Semana 39 fechada: lucro de R$ 14.137. Detalhes na aba Semana.",
-  "msTurno": 65,
+  "msTurno": 58,
   "acoes": [
-   "t-consultora 52ms",
-   "t-ofertas 52ms"
+   "t-consultora 48ms",
+   "t-ofertas 48ms"
   ],
   "piores": "diesel -34293, motoristas -15075, arrendamento -13630, depreciacao -10955",
   "diagnosticos": ""
@@ -773,10 +773,10 @@
   "motoristas": 8,
   "resultado": 17239,
   "aviso": "Semana 40 fechada: lucro de R$ 17.239. Detalhes na aba Semana.",
-  "msTurno": 82,
+  "msTurno": 73,
   "acoes": [
-   "t-consultora 58ms",
-   "t-ofertas 58ms"
+   "t-consultora 50ms",
+   "t-ofertas 50ms"
   ],
   "piores": "diesel -34489, motoristas -15075, arrendamento -13630, depreciacao -10917",
   "diagnosticos": ""
@@ -791,13 +791,13 @@
   "motoristas": 7,
   "resultado": 25096,
   "aviso": "Semana 41 fechada: lucro de R$ 25.096. Detalhes na aba Semana.",
-  "msTurno": 61,
+  "msTurno": 71,
   "acoes": [
-   "t-consultora 68ms",
+   "t-consultora 71ms",
    "recusou contrato: SUPERMERCADOS BOM PREÇO (R$ 165/t vs spot R$ 187/t), ~2 conjuntos com carreta)",
    "recusou contrato: PEÇAS MOTORFORTE (R$ 312/t vs spot R$ 351/t), ~5 conjuntos com carreta)",
    "recusou contrato: DISTRIBUIDORA ROTA CERTA (R$ 337/t vs spot R$ 383/t), ~4 conjuntos com carreta)",
-   "t-ofertas 337ms"
+   "t-ofertas 332ms"
   ],
   "piores": "diesel -34501, motoristas -15075, arrendamento -13630, depreciacao -10882",
   "diagnosticos": ""
@@ -812,11 +812,11 @@
   "motoristas": 8,
   "resultado": -137121,
   "aviso": "Semana 42 fechada: prejuízo de R$ 137.121. Detalhes na aba Semana.",
-  "msTurno": 46,
+  "msTurno": 47,
   "acoes": [
    "consultora: Uma vaga coberta por terceirizado → Contratar Carlos Soares (Feito: contratar carlos soares.)",
-   "t-consultora 140ms",
-   "t-ofertas 140ms",
+   "t-consultora 144ms",
+   "t-ofertas 144ms",
    "filial: Filial aberta em São Paulo (SP)."
   ],
   "piores": "abertura-filial -150000, diesel -35236, motoristas -14948, arrendamento -13630",
@@ -832,10 +832,10 @@
   "motoristas": 8,
   "resultado": 16724,
   "aviso": "Semana 43 fechada: lucro de R$ 16.724. Detalhes na aba Semana.",
-  "msTurno": 83,
+  "msTurno": 81,
   "acoes": [
-   "t-consultora 47ms",
-   "t-ofertas 47ms"
+   "t-consultora 66ms",
+   "t-ofertas 66ms"
   ],
   "piores": "diesel -35242, motoristas -14948, arrendamento -13630, depreciacao -10810",
   "diagnosticos": ""
@@ -850,10 +850,10 @@
   "motoristas": 8,
   "resultado": 14757,
   "aviso": "Semana 44 fechada: lucro de R$ 14.757. Detalhes na aba Semana.",
-  "msTurno": 81,
+  "msTurno": 63,
   "acoes": [
-   "t-consultora 68ms",
-   "t-ofertas 68ms"
+   "t-consultora 75ms",
+   "t-ofertas 75ms"
   ],
   "piores": "diesel -35434, motoristas -14948, arrendamento -13630, depreciacao -10772",
   "diagnosticos": ""
@@ -868,13 +868,13 @@
   "motoristas": 8,
   "resultado": 24019,
   "aviso": "Semana 45 fechada: lucro de R$ 24.019. Detalhes na aba Semana.",
-  "msTurno": 73,
+  "msTurno": 71,
   "acoes": [
-   "t-consultora 50ms",
+   "t-consultora 71ms",
    "recusou contrato: SUPERMERCADOS BOM PREÇO (R$ 108/t vs spot R$ 133/t), ~2 conjuntos com carreta)",
    "recusou contrato: BEBIDAS FONTE CLARA (R$ 130/t vs spot R$ 158/t), ~1 conjunto com carreta)",
    "recusou contrato: DISTRIBUIDORA ROTA CERTA (R$ 136/t vs spot R$ 153/t), ~2 conjuntos com carreta)",
-   "t-ofertas 409ms"
+   "t-ofertas 392ms"
   ],
   "piores": "diesel -35687, motoristas -14948, arrendamento -13630, depreciacao -10735",
   "diagnosticos": ""
@@ -889,10 +889,10 @@
   "motoristas": 8,
   "resultado": 24283,
   "aviso": "Semana 46 fechada: lucro de R$ 24.283. Detalhes na aba Semana.",
-  "msTurno": 74,
+  "msTurno": 82,
   "acoes": [
-   "t-consultora 79ms",
-   "t-ofertas 79ms"
+   "t-consultora 71ms",
+   "t-ofertas 71ms"
   ],
   "piores": "diesel -35503, motoristas -14948, arrendamento -13630, depreciacao -10703",
   "diagnosticos": ""
@@ -907,10 +907,10 @@
   "motoristas": 8,
   "resultado": 5780,
   "aviso": "Semana 47 fechada: lucro de R$ 5.780. Detalhes na aba Semana.",
-  "msTurno": 83,
+  "msTurno": 78,
   "acoes": [
-   "t-consultora 60ms",
-   "t-ofertas 60ms"
+   "t-consultora 55ms",
+   "t-ofertas 55ms"
   ],
   "piores": "diesel -32251, motoristas -14948, arrendamento -13630, quebra -12401",
   "diagnosticos": ""
@@ -925,10 +925,10 @@
   "motoristas": 8,
   "resultado": 22072,
   "aviso": "Semana 48 fechada: lucro de R$ 22.072. Detalhes na aba Semana.",
-  "msTurno": 69,
+  "msTurno": 71,
   "acoes": [
-   "t-consultora 50ms",
-   "t-ofertas 50ms"
+   "t-consultora 63ms",
+   "t-ofertas 63ms"
   ],
   "piores": "diesel -34819, motoristas -14948, arrendamento -13630, depreciacao -10629",
   "diagnosticos": ""
@@ -943,13 +943,13 @@
   "motoristas": 8,
   "resultado": 20693,
   "aviso": "Semana 49 fechada: lucro de R$ 20.693. Detalhes na aba Semana.",
-  "msTurno": 61,
+  "msTurno": 82,
   "acoes": [
-   "t-consultora 45ms",
+   "t-consultora 66ms",
    "recusou contrato: COOPERATIVA VALE VERDE (R$ 351/t vs spot R$ 325/t), ~2 conjuntos com bitrem)",
    "recusou contrato: MÓVEIS PINHO NOVO (R$ 243/t vs spot R$ 288/t), ~2 conjuntos com carreta)",
    "recusou contrato: DISTRIBUIDORA ROTA CERTA (R$ 137/t vs spot R$ 167/t), ~3 conjuntos com carreta)",
-   "t-ofertas 363ms"
+   "t-ofertas 348ms"
   ],
   "piores": "diesel -35001, motoristas -14948, arrendamento -13630, depreciacao -10595",
   "diagnosticos": ""
@@ -964,10 +964,10 @@
   "motoristas": 8,
   "resultado": 20049,
   "aviso": "Semana 50 fechada: lucro de R$ 20.049. Detalhes na aba Semana.",
-  "msTurno": 106,
+  "msTurno": 81,
   "acoes": [
-   "t-consultora 47ms",
-   "t-ofertas 47ms"
+   "t-consultora 65ms",
+   "t-ofertas 65ms"
   ],
   "piores": "diesel -34931, motoristas -14948, arrendamento -13630, depreciacao -10559",
   "diagnosticos": ""
@@ -982,10 +982,10 @@
   "motoristas": 8,
   "resultado": 20888,
   "aviso": "Semana 51 fechada: lucro de R$ 20.888. Detalhes na aba Semana.",
-  "msTurno": 80,
+  "msTurno": 78,
   "acoes": [
-   "t-consultora 56ms",
-   "t-ofertas 56ms"
+   "t-consultora 32ms",
+   "t-ofertas 32ms"
   ],
   "piores": "diesel -36102, motoristas -14948, arrendamento -13630, depreciacao -10524",
   "diagnosticos": ""
@@ -1000,7 +1000,7 @@
   "motoristas": 8,
   "resultado": 25366,
   "aviso": "Semana 52 fechada: lucro de R$ 25.366. Detalhes na aba Semana.",
-  "msTurno": 84,
+  "msTurno": 72,
   "acoes": [
    "t-consultora 63ms",
    "t-ofertas 63ms"
@@ -1018,15 +1018,15 @@
   "motoristas": 8,
   "resultado": -4959,
   "aviso": "Semana 53 fechada: prejuízo de R$ 4.959. Detalhes na aba Semana.",
-  "msTurno": 68,
+  "msTurno": 82,
   "acoes": [
    "consultora: Joinville → Curitiba dá prejuízo → Responder ao rival no preço (Feito: responder ao rival no preço.)",
    "consultora: Joinville → Curitiba dá prejuízo → Mudar jornada para Estendida (acordo coletivo) (Feito: mudar jornada para estendida (acordo coletivo).)",
-   "t-consultora 198ms",
+   "t-consultora 225ms",
    "recusou contrato: PEÇAS MOTORFORTE (R$ 335/t vs spot R$ 330/t), ~5 conjuntos com carreta)",
    "recusou contrato: PEÇAS MOTORFORTE (R$ 259/t vs spot R$ 249/t), ~2 conjuntos com carreta)",
    "recusou contrato: ATACADÃO HORIZONTE (R$ 263/t vs spot R$ 270/t), ~2 conjuntos com carreta)",
-   "t-ofertas 518ms"
+   "t-ofertas 527ms"
   ],
   "piores": "diesel -36508, motoristas -14948, arrendamento -13630, depreciacao -10451",
   "diagnosticos": ""
@@ -1041,10 +1041,10 @@
   "motoristas": 8,
   "resultado": -16895,
   "aviso": "Semana 54 fechada: prejuízo de R$ 16.895. Detalhes na aba Semana.",
-  "msTurno": 81,
+  "msTurno": 65,
   "acoes": [
-   "t-consultora 81ms",
-   "t-ofertas 81ms"
+   "t-consultora 52ms",
+   "t-ofertas 52ms"
   ],
   "piores": "diesel -26261, motoristas -14948, arrendamento -13630, depreciacao -8865",
   "diagnosticos": ""
@@ -1059,10 +1059,10 @@
   "motoristas": 8,
   "resultado": -5727,
   "aviso": "Semana 55 fechada: prejuízo de R$ 5.727. Detalhes na aba Semana.",
-  "msTurno": 66,
+  "msTurno": 81,
   "acoes": [
-   "t-consultora 70ms",
-   "t-ofertas 70ms"
+   "t-consultora 84ms",
+   "t-ofertas 84ms"
   ],
   "piores": "diesel -36446, motoristas -14948, arrendamento -13630, depreciacao -10388",
   "diagnosticos": ""
@@ -1077,10 +1077,10 @@
   "motoristas": 8,
   "resultado": -17374,
   "aviso": "Semana 56 fechada: prejuízo de R$ 17.374. Detalhes na aba Semana.",
-  "msTurno": 68,
+  "msTurno": 120,
   "acoes": [
-   "t-consultora 60ms",
-   "t-ofertas 60ms"
+   "t-consultora 92ms",
+   "t-ofertas 92ms"
   ],
   "piores": "diesel -32345, motoristas -14948, arrendamento -13630, depreciacao -9624",
   "diagnosticos": ""
@@ -1095,13 +1095,13 @@
   "motoristas": 7,
   "resultado": 593,
   "aviso": "Semana 57 fechada: lucro de R$ 593. Detalhes na aba Semana.",
-  "msTurno": 51,
+  "msTurno": 79,
   "acoes": [
-   "t-consultora 77ms",
+   "t-consultora 72ms",
    "recusou contrato: BEBIDAS FONTE CLARA (R$ 220/t vs spot R$ 224/t), ~3 conjuntos com carreta)",
    "recusou contrato: TÊXTIL FIO DE OURO (R$ 360/t vs spot R$ 346/t), ~5 conjuntos com carreta)",
    "aceitou contrato: ATACADÃO HORIZONTE (R$ 178/t vs spot R$ 168/t), ~1 conjunto com carreta)",
-   "t-ofertas 395ms",
+   "t-ofertas 412ms",
    "ocupou rota parada: Conjunto colocado em Ribeirão Preto → Curitiba."
   ],
   "piores": "diesel -42583, motoristas -14948, arrendamento -13630, depreciacao -11425",
@@ -1117,13 +1117,13 @@
   "motoristas": 9,
   "resultado": -26410,
   "aviso": "Semana 58 fechada: prejuízo de R$ 26.410. Detalhes na aba Semana.",
-  "msTurno": 78,
+  "msTurno": 74,
   "acoes": [
    "consultora: Ribeirão Preto → Curitiba dá prejuízo → Mudar jornada para Estendida (acordo coletivo) (Feito: mudar jornada para estendida (acordo coletivo).)",
    "consultora: 2 vagas cobertas por terceirizados → Contratar Rosângela Rocha (Feito: contratar rosângela rocha.)",
    "consultora: Uma vaga coberta por terceirizado → Contratar Maria Lima (Feito: contratar maria lima.)",
-   "t-consultora 260ms",
-   "t-ofertas 260ms",
+   "t-consultora 250ms",
+   "t-ofertas 250ms",
    "compra: Compra concluída: conjunto com carreta."
   ],
   "piores": "diesel -43196, ipva -27843, motoristas -17143, arrendamento -13630",
@@ -1139,12 +1139,12 @@
   "motoristas": 10,
   "resultado": -16575,
   "aviso": "Semana 59 fechada: prejuízo de R$ 16.575. Detalhes na aba Semana.",
-  "msTurno": 100,
+  "msTurno": 92,
   "acoes": [
    "consultora: Ribeirão Preto → Curitiba dá prejuízo → Mudar jornada para Dupla de motoristas (Feito: mudar jornada para dupla de motoristas.)",
    "consultora: Uma vaga coberta por terceirizado → Contratar Carlos Soares (Feito: contratar carlos soares.)",
-   "t-consultora 283ms",
-   "t-ofertas 283ms"
+   "t-consultora 245ms",
+   "t-ofertas 245ms"
   ],
   "piores": "diesel -43305, motoristas -19036, arrendamento -13630, depreciacao -13471",
   "diagnosticos": ""
@@ -1159,10 +1159,10 @@
   "motoristas": 10,
   "resultado": 5389,
   "aviso": "Semana 60 fechada: lucro de R$ 5.389. Detalhes na aba Semana.",
-  "msTurno": 82,
+  "msTurno": 98,
   "acoes": [
-   "t-consultora 80ms",
-   "t-ofertas 80ms"
+   "t-consultora 84ms",
+   "t-ofertas 84ms"
   ],
   "piores": "diesel -46960, motoristas -19036, depreciacao -14134, arrendamento -13630",
   "diagnosticos": ""
@@ -1177,13 +1177,13 @@
   "motoristas": 9,
   "resultado": 4897,
   "aviso": "Semana 61 fechada: lucro de R$ 4.897. Detalhes na aba Semana.",
-  "msTurno": 82,
+  "msTurno": 54,
   "acoes": [
-   "t-consultora 108ms",
+   "t-consultora 79ms",
    "recusou contrato: SUPERMERCADOS BOM PREÇO (R$ 321/t vs spot R$ 336/t), ~2 conjuntos com carreta)",
    "aceitou contrato: SUPERMERCADOS BOM PREÇO (R$ 217/t vs spot R$ 215/t), ~1 conjunto com carreta)",
    "recusou contrato: PEÇAS MOTORFORTE (R$ 173/t vs spot R$ 176/t), ~2 conjuntos com carreta)",
-   "t-ofertas 471ms",
+   "t-ofertas 451ms",
    "ocupou rota parada: Conjunto colocado em Paranaguá → Rio de Janeiro."
   ],
   "piores": "diesel -52015, motoristas -19036, depreciacao -15280, arrendamento -13630",
@@ -1199,14 +1199,14 @@
   "motoristas": 12,
   "resultado": -21311,
   "aviso": "Semana 62 fechada: prejuízo de R$ 21.311. Detalhes na aba Semana.",
-  "msTurno": 85,
+  "msTurno": 77,
   "acoes": [
    "consultora: Paranaguá → Rio de Janeiro dá prejuízo → Mudar jornada para Dupla de motoristas (Feito: mudar jornada para dupla de motoristas.)",
    "consultora: 3 vagas cobertas por terceirizados → Contratar Edson Soares (Feito: contratar edson soares.)",
    "consultora: 2 vagas cobertas por terceirizados → Contratar Adriano Alves (Feito: contratar adriano alves.)",
    "consultora: Uma vaga coberta por terceirizado → Contratar Claudio Fernandes (Feito: contratar claudio fernandes.)",
-   "t-consultora 334ms",
-   "t-ofertas 334ms",
+   "t-consultora 353ms",
+   "t-ofertas 353ms",
    "compra: Compra concluída: conjunto com carreta."
   ],
   "piores": "diesel -56425, ipva -31556, motoristas -22533, depreciacao -18263",
@@ -1222,11 +1222,11 @@
   "motoristas": 12,
   "resultado": 839,
   "aviso": "Semana 63 fechada: lucro de R$ 839. Detalhes na aba Semana.",
-  "msTurno": 87,
+  "msTurno": 75,
   "acoes": [
    "consultora: Risco alto de quebra (3% por semana) → Revisar o conjunto (Feito: revisar o conjunto.)",
-   "t-consultora 174ms",
-   "t-ofertas 174ms"
+   "t-consultora 151ms",
+   "t-ofertas 151ms"
   ],
   "piores": "diesel -56554, motoristas -22533, revisao -19360, depreciacao -18199",
   "diagnosticos": ""
@@ -1241,10 +1241,10 @@
   "motoristas": 12,
   "resultado": 19543,
   "aviso": "Semana 64 fechada: lucro de R$ 19.543. Detalhes na aba Semana.",
-  "msTurno": 87,
+  "msTurno": 74,
   "acoes": [
-   "t-consultora 73ms",
-   "t-ofertas 73ms"
+   "t-consultora 64ms",
+   "t-ofertas 64ms"
   ],
   "piores": "diesel -57157, motoristas -22533, depreciacao -18136, arrendamento -13630",
   "diagnosticos": ""
@@ -1259,13 +1259,13 @@
   "motoristas": 12,
   "resultado": 21691,
   "aviso": "Semana 65 fechada: lucro de R$ 21.691. Detalhes na aba Semana.",
-  "msTurno": 70,
+  "msTurno": 82,
   "acoes": [
-   "t-consultora 76ms",
+   "t-consultora 73ms",
    "recusou contrato: SUPERMERCADOS BOM PREÇO (R$ 253/t vs spot R$ 295/t), ~2 conjuntos com carreta)",
    "recusou contrato: SUPERMERCADOS BOM PREÇO (R$ 428/t vs spot R$ 497/t), ~4 conjuntos com carreta)",
    "recusou contrato: ATACADÃO HORIZONTE (R$ 166/t vs spot R$ 185/t), ~2 conjuntos com carreta)",
-   "t-ofertas 416ms"
+   "t-ofertas 392ms"
   ],
   "piores": "diesel -56136, motoristas -22533, depreciacao -18075, arrendamento -13630",
   "diagnosticos": ""
@@ -1280,10 +1280,10 @@
   "motoristas": 11,
   "resultado": -19232,
   "aviso": "Semana 66 fechada: prejuízo de R$ 19.232. Detalhes na aba Semana.",
-  "msTurno": 75,
+  "msTurno": 87,
   "acoes": [
-   "t-consultora 74ms",
-   "t-ofertas 74ms"
+   "t-consultora 72ms",
+   "t-ofertas 72ms"
   ],
   "piores": "diesel -63628, ipva -31059, motoristas -22533, depreciacao -18015",
   "diagnosticos": ""
@@ -1298,11 +1298,11 @@
   "motoristas": 12,
   "resultado": 2970,
   "aviso": "Semana 67 fechada: lucro de R$ 2.970. Detalhes na aba Semana.",
-  "msTurno": 85,
+  "msTurno": 83,
   "acoes": [
    "consultora: Uma vaga coberta por terceirizado → Contratar Eduardo Machado (Feito: contratar eduardo machado.)",
-   "t-consultora 127ms",
-   "t-ofertas 127ms"
+   "t-consultora 122ms",
+   "t-ofertas 122ms"
   ],
   "piores": "diesel -61913, motoristas -22771, depreciacao -17948, arrendamento -13630",
   "diagnosticos": ""
@@ -1317,10 +1317,10 @@
   "motoristas": 12,
   "resultado": 9210,
   "aviso": "Semana 68 fechada: lucro de R$ 9.210. Detalhes na aba Semana.",
-  "msTurno": 73,
+  "msTurno": 65,
   "acoes": [
-   "t-consultora 65ms",
-   "t-ofertas 65ms"
+   "t-consultora 52ms",
+   "t-ofertas 52ms"
   ],
   "piores": "diesel -62036, motoristas -22771, depreciacao -17889, arrendamento -13630",
   "diagnosticos": ""
@@ -1335,13 +1335,13 @@
   "motoristas": 12,
   "resultado": 9436,
   "aviso": "Semana 69 fechada: lucro de R$ 9.436. Detalhes na aba Semana.",
-  "msTurno": 84,
+  "msTurno": 82,
   "acoes": [
-   "t-consultora 61ms",
+   "t-consultora 65ms",
    "recusou contrato: SUPERMERCADOS BOM PREÇO (R$ 275/t vs spot R$ 295/t), ~3 conjuntos com carreta)",
    "recusou contrato: SUPERMERCADOS BOM PREÇO (R$ 150/t vs spot R$ 160/t), ~3 conjuntos com carreta)",
    "recusou contrato: ATACADÃO HORIZONTE (R$ 162/t vs spot R$ 175/t), ~2 conjuntos com carreta)",
-   "t-ofertas 379ms"
+   "t-ofertas 390ms"
   ],
   "piores": "diesel -61489, motoristas -22771, depreciacao -17825, arrendamento -13630",
   "diagnosticos": ""
@@ -1356,11 +1356,11 @@
   "motoristas": 12,
   "resultado": -8300,
   "aviso": "Semana 70 fechada: prejuízo de R$ 8.300. Detalhes na aba Semana.",
-  "msTurno": 80,
+  "msTurno": 78,
   "acoes": [
    "consultora: Risco alto de quebra (3% por semana) → Revisar o conjunto (Feito: revisar o conjunto.)",
-   "t-consultora 126ms",
-   "t-ofertas 126ms"
+   "t-consultora 128ms",
+   "t-ofertas 128ms"
   ],
   "piores": "diesel -61517, motoristas -22771, revisao -19360, depreciacao -17764",
   "diagnosticos": ""
@@ -1375,10 +1375,10 @@
   "motoristas": 12,
   "resultado": 6251,
   "aviso": "Semana 71 fechada: lucro de R$ 6.251. Detalhes na aba Semana.",
-  "msTurno": 64,
+  "msTurno": 79,
   "acoes": [
-   "t-consultora 60ms",
-   "t-ofertas 60ms"
+   "t-consultora 65ms",
+   "t-ofertas 65ms"
   ],
   "piores": "diesel -61540, motoristas -22771, depreciacao -17704, arrendamento -13630",
   "diagnosticos": ""
@@ -1393,10 +1393,10 @@
   "motoristas": 12,
   "resultado": 8396,
   "aviso": "Semana 72 fechada: lucro de R$ 8.396. Detalhes na aba Semana.",
-  "msTurno": 98,
+  "msTurno": 80,
   "acoes": [
-   "t-consultora 38ms",
-   "t-ofertas 38ms"
+   "t-consultora 59ms",
+   "t-ofertas 59ms"
   ],
   "piores": "diesel -61464, motoristas -22771, depreciacao -17641, arrendamento -13630",
   "diagnosticos": ""
@@ -1411,13 +1411,13 @@
   "motoristas": 12,
   "resultado": 13589,
   "aviso": "Semana 73 fechada: lucro de R$ 13.589. Detalhes na aba Semana.",
-  "msTurno": 84,
+  "msTurno": 80,
   "acoes": [
-   "t-consultora 45ms",
+   "t-consultora 54ms",
    "recusou contrato: SUPERMERCADOS BOM PREÇO (R$ 414/t vs spot R$ 452/t), ~5 conjuntos com carreta)",
    "recusou contrato: DISTRIBUIDORA ROTA CERTA (R$ 172/t vs spot R$ 172/t), ~3 conjuntos com carreta)",
    "recusou contrato: SUPERMERCADOS BOM PREÇO (R$ 128/t vs spot R$ 137/t), ~2 conjuntos com carreta)",
-   "t-ofertas 310ms"
+   "t-ofertas 347ms"
   ],
   "piores": "diesel -60428, motoristas -22771, depreciacao -17582, arrendamento -13630",
   "diagnosticos": ""
@@ -1432,10 +1432,10 @@
   "motoristas": 12,
   "resultado": 4673,
   "aviso": "Semana 74 fechada: lucro de R$ 4.673. Detalhes na aba Semana.",
-  "msTurno": 68,
+  "msTurno": 87,
   "acoes": [
-   "t-consultora 49ms",
-   "t-ofertas 49ms"
+   "t-consultora 60ms",
+   "t-ofertas 60ms"
   ],
   "piores": "diesel -65243, motoristas -22771, depreciacao -17522, arrendamento -13630",
   "diagnosticos": ""
@@ -1450,10 +1450,10 @@
   "motoristas": 12,
   "resultado": 7493,
   "aviso": "Semana 75 fechada: lucro de R$ 7.493. Detalhes na aba Semana.",
-  "msTurno": 75,
+  "msTurno": 94,
   "acoes": [
-   "t-consultora 70ms",
-   "t-ofertas 70ms"
+   "t-consultora 61ms",
+   "t-ofertas 61ms"
   ],
   "piores": "diesel -65454, motoristas -22771, depreciacao -17457, arrendamento -13630",
   "diagnosticos": ""
@@ -1468,10 +1468,10 @@
   "motoristas": 12,
   "resultado": 5146,
   "aviso": "Semana 76 fechada: lucro de R$ 5.146. Detalhes na aba Semana.",
-  "msTurno": 92,
+  "msTurno": 87,
   "acoes": [
-   "t-consultora 70ms",
-   "t-ofertas 70ms"
+   "t-consultora 77ms",
+   "t-ofertas 77ms"
   ],
   "piores": "diesel -64893, motoristas -22771, depreciacao -17398, arrendamento -13630",
   "diagnosticos": ""
@@ -1486,14 +1486,14 @@
   "motoristas": 12,
   "resultado": -18140,
   "aviso": "Semana 77 fechada: prejuízo de R$ 18.140. Detalhes na aba Semana.",
-  "msTurno": 79,
+  "msTurno": 75,
   "acoes": [
    "consultora: Risco alto de quebra (3% por semana) → Revisar o conjunto (Feito: revisar o conjunto.)",
-   "t-consultora 151ms",
+   "t-consultora 145ms",
    "recusou contrato: TÊXTIL FIO DE OURO (R$ 435/t vs spot R$ 443/t), ~2 conjuntos com carreta)",
    "recusou contrato: COOPERSAFRA SUL (R$ 100/t vs spot R$ 105/t), ~1 conjunto com bitrem)",
    "recusou contrato: ATACADÃO HORIZONTE (R$ 225/t vs spot R$ 237/t), ~4 conjuntos com carreta)",
-   "t-ofertas 494ms"
+   "t-ofertas 450ms"
   ],
   "piores": "diesel -65192, motoristas -22771, revisao -19360, depreciacao -17339",
   "diagnosticos": ""
@@ -1508,10 +1508,10 @@
   "motoristas": 12,
   "resultado": 10119,
   "aviso": "Semana 78 fechada: lucro de R$ 10.119. Detalhes na aba Semana.",
-  "msTurno": 85,
+  "msTurno": 79,
   "acoes": [
-   "t-consultora 53ms",
-   "t-ofertas 53ms"
+   "t-consultora 77ms",
+   "t-ofertas 77ms"
   ],
   "piores": "diesel -63857, motoristas -22771, depreciacao -17281, arrendamento -13630",
   "diagnosticos": ""
@@ -1526,10 +1526,10 @@
   "motoristas": 12,
   "resultado": 5933,
   "aviso": "Semana 79 fechada: lucro de R$ 5.933. Detalhes na aba Semana.",
-  "msTurno": 78,
+  "msTurno": 90,
   "acoes": [
-   "t-consultora 74ms",
-   "t-ofertas 74ms"
+   "t-consultora 73ms",
+   "t-ofertas 73ms"
   ],
   "piores": "diesel -63193, motoristas -22771, depreciacao -17216, arrendamento -13630",
   "diagnosticos": ""
@@ -1544,10 +1544,10 @@
   "motoristas": 12,
   "resultado": 7685,
   "aviso": "Semana 80 fechada: lucro de R$ 7.685. Detalhes na aba Semana.",
-  "msTurno": 75,
+  "msTurno": 95,
   "acoes": [
-   "t-consultora 69ms",
-   "t-ofertas 69ms"
+   "t-consultora 64ms",
+   "t-ofertas 64ms"
   ],
   "piores": "diesel -62812, motoristas -22771, depreciacao -17161, arrendamento -13630",
   "diagnosticos": ""
@@ -1562,13 +1562,13 @@
   "motoristas": 12,
   "resultado": 9113,
   "aviso": "Semana 81 fechada: lucro de R$ 9.113. Detalhes na aba Semana.",
-  "msTurno": 76,
+  "msTurno": 89,
   "acoes": [
-   "t-consultora 60ms",
+   "t-consultora 59ms",
    "recusou contrato: ATACADÃO HORIZONTE (R$ 150/t vs spot R$ 156/t), ~2 conjuntos com carreta)",
    "recusou contrato: TÊXTIL FIO DE OURO (R$ 300/t vs spot R$ 299/t), ~2 conjuntos com carreta)",
    "recusou contrato: AGRO CERRADO ALTO (R$ 185/t vs spot R$ 204/t), ~4 conjuntos com bitrem)",
-   "t-ofertas 369ms"
+   "t-ofertas 351ms"
   ],
   "piores": "diesel -61472, motoristas -22771, depreciacao -17099, arrendamento -13630",
   "diagnosticos": ""
@@ -1583,10 +1583,10 @@
   "motoristas": 12,
   "resultado": 10475,
   "aviso": "Semana 82 fechada: lucro de R$ 10.475. Detalhes na aba Semana.",
-  "msTurno": 95,
+  "msTurno": 65,
   "acoes": [
-   "t-consultora 56ms",
-   "t-ofertas 56ms"
+   "t-consultora 45ms",
+   "t-ofertas 45ms"
   ],
   "piores": "diesel -59217, motoristas -22771, depreciacao -16789, arrendamento -13630",
   "diagnosticos": ""
@@ -1601,11 +1601,11 @@
   "motoristas": 12,
   "resultado": 13387,
   "aviso": "Semana 83 fechada: lucro de R$ 13.387. Detalhes na aba Semana.",
-  "msTurno": 71,
+  "msTurno": 88,
   "acoes": [
-   "t-consultora 65ms",
+   "t-consultora 47ms",
    "recusou contrato: ATACADÃO HORIZONTERENOVAÇÃO (R$ 168/t vs spot R$ 179/t), ~1 conjunto com carreta)",
-   "t-ofertas 227ms"
+   "t-ofertas 203ms"
   ],
   "piores": "diesel -60329, motoristas -22771, depreciacao -16982, arrendamento -13630",
   "diagnosticos": ""
@@ -1622,8 +1622,8 @@
   "aviso": "Semana 84 fechada: lucro de R$ 17.028. Detalhes na aba Semana.",
   "msTurno": 84,
   "acoes": [
-   "t-consultora 53ms",
-   "t-ofertas 53ms"
+   "t-consultora 59ms",
+   "t-ofertas 59ms"
   ],
   "piores": "diesel -60141, motoristas -22771, depreciacao -16924, arrendamento -13630",
   "diagnosticos": ""
@@ -1638,13 +1638,13 @@
   "motoristas": 12,
   "resultado": 18534,
   "aviso": "Semana 85 fechada: lucro de R$ 18.534. Detalhes na aba Semana.",
-  "msTurno": 68,
+  "msTurno": 88,
   "acoes": [
-   "t-consultora 64ms",
+   "t-consultora 52ms",
    "recusou contrato: DISTRIBUIDORA ROTA CERTA (R$ 370/t vs spot R$ 387/t), ~5 conjuntos com carreta)",
    "recusou contrato: TÊXTIL FIO DE OURO (R$ 135/t vs spot R$ 147/t), ~1 conjunto com carreta)",
    "recusou contrato: SUPERMERCADOS BOM PREÇO (R$ 254/t vs spot R$ 270/t), ~4 conjuntos com carreta)",
-   "t-ofertas 389ms"
+   "t-ofertas 346ms"
   ],
   "piores": "diesel -59854, motoristas -22771, depreciacao -16862, arrendamento -13630",
   "diagnosticos": ""
@@ -1659,10 +1659,10 @@
   "motoristas": 12,
   "resultado": 15265,
   "aviso": "Semana 86 fechada: lucro de R$ 15.265. Detalhes na aba Semana.",
-  "msTurno": 81,
+  "msTurno": 80,
   "acoes": [
-   "t-consultora 63ms",
-   "t-ofertas 64ms"
+   "t-consultora 42ms",
+   "t-ofertas 42ms"
   ],
   "piores": "diesel -60529, motoristas -22771, depreciacao -16807, arrendamento -13630",
   "diagnosticos": ""
@@ -1677,10 +1677,10 @@
   "motoristas": 12,
   "resultado": 14294,
   "aviso": "Semana 87 fechada: lucro de R$ 14.294. Detalhes na aba Semana.",
-  "msTurno": 82,
+  "msTurno": 76,
   "acoes": [
-   "t-consultora 64ms",
-   "t-ofertas 64ms"
+   "t-consultora 55ms",
+   "t-ofertas 55ms"
   ],
   "piores": "diesel -61009, motoristas -22771, depreciacao -16746, arrendamento -13630",
   "diagnosticos": ""
@@ -1695,10 +1695,10 @@
   "motoristas": 12,
   "resultado": 17669,
   "aviso": "Semana 88 fechada: lucro de R$ 17.669. Detalhes na aba Semana.",
-  "msTurno": 89,
+  "msTurno": 84,
   "acoes": [
-   "t-consultora 58ms",
-   "t-ofertas 58ms"
+   "t-consultora 53ms",
+   "t-ofertas 53ms"
   ],
   "piores": "diesel -59932, motoristas -22771, depreciacao -16638, arrendamento -13630",
   "diagnosticos": ""
@@ -1713,13 +1713,13 @@
   "motoristas": 12,
   "resultado": 19599,
   "aviso": "Semana 89 fechada: lucro de R$ 19.599. Detalhes na aba Semana.",
-  "msTurno": 60,
+  "msTurno": 71,
   "acoes": [
-   "t-consultora 43ms",
+   "t-consultora 53ms",
    "recusou contrato: SUPERMERCADOS BOM PREÇO (R$ 389/t vs spot R$ 420/t), ~5 conjuntos com carreta)",
    "recusou contrato: GRÃOS PLANALTO (R$ 506/t vs spot R$ 468/t), ~5 conjuntos com bitrem)",
    "recusou contrato: BEBIDAS FONTE CLARA (R$ 157/t vs spot R$ 160/t), ~3 conjuntos com carreta)",
-   "t-ofertas 365ms"
+   "t-ofertas 384ms"
   ],
   "piores": "diesel -58795, motoristas -22771, depreciacao -16630, arrendamento -13630",
   "diagnosticos": ""
@@ -1734,10 +1734,10 @@
   "motoristas": 12,
   "resultado": 11520,
   "aviso": "Semana 90 fechada: lucro de R$ 11.520. Detalhes na aba Semana.",
-  "msTurno": 83,
+  "msTurno": 114,
   "acoes": [
-   "t-consultora 60ms",
-   "t-ofertas 60ms"
+   "t-consultora 52ms",
+   "t-ofertas 52ms"
   ],
   "piores": "diesel -56013, motoristas -22771, depreciacao -16572, arrendamento -13630",
   "diagnosticos": ""
@@ -1752,10 +1752,10 @@
   "motoristas": 12,
   "resultado": 18510,
   "aviso": "Semana 91 fechada: lucro de R$ 18.510. Detalhes na aba Semana.",
-  "msTurno": 85,
+  "msTurno": 94,
   "acoes": [
-   "t-consultora 52ms",
-   "t-ofertas 52ms"
+   "t-consultora 55ms",
+   "t-ofertas 55ms"
   ],
   "piores": "diesel -58889, motoristas -22771, depreciacao -16516, arrendamento -13630",
   "diagnosticos": ""
@@ -1770,10 +1770,10 @@
   "motoristas": 12,
   "resultado": 24998,
   "aviso": "Semana 92 fechada: lucro de R$ 24.998. Detalhes na aba Semana.",
-  "msTurno": 92,
+  "msTurno": 69,
   "acoes": [
-   "t-consultora 60ms",
-   "t-ofertas 60ms"
+   "t-consultora 64ms",
+   "t-ofertas 64ms"
   ],
   "piores": "diesel -58693, motoristas -22771, depreciacao -16459, arrendamento -13630",
   "diagnosticos": ""
@@ -1788,13 +1788,13 @@
   "motoristas": 12,
   "resultado": 3191,
   "aviso": "Semana 93 fechada: lucro de R$ 3.191. Detalhes na aba Semana.",
-  "msTurno": 89,
+  "msTurno": 67,
   "acoes": [
-   "t-consultora 54ms",
+   "t-consultora 56ms",
    "recusou contrato: PEÇAS MOTORFORTE (R$ 274/t vs spot R$ 295/t), ~2 conjuntos com carreta)",
    "recusou contrato: ATACADÃO HORIZONTE (R$ 326/t vs spot R$ 346/t), ~4 conjuntos com carreta)",
    "recusou contrato: SUPERMERCADOS BOM PREÇO (R$ 177/t vs spot R$ 200/t), ~2 conjuntos com carreta)",
-   "t-ofertas 362ms"
+   "t-ofertas 371ms"
   ],
   "piores": "diesel -57870, assalto -25000, motoristas -22771, depreciacao -16399",
   "diagnosticos": ""
@@ -1809,10 +1809,10 @@
   "motoristas": 12,
   "resultado": 32844,
   "aviso": "Semana 94 fechada: lucro de R$ 32.844. Detalhes na aba Semana.",
-  "msTurno": 75,
+  "msTurno": 82,
   "acoes": [
-   "t-consultora 55ms",
-   "t-ofertas 55ms"
+   "t-consultora 41ms",
+   "t-ofertas 41ms"
   ],
   "piores": "diesel -59184, motoristas -22771, depreciacao -16344, arrendamento -13630",
   "diagnosticos": ""
@@ -1827,10 +1827,10 @@
   "motoristas": 12,
   "resultado": 2883,
   "aviso": "Semana 95 fechada: lucro de R$ 2.883. Detalhes na aba Semana.",
-  "msTurno": 73,
+  "msTurno": 86,
   "acoes": [
-   "t-consultora 55ms",
-   "t-ofertas 55ms"
+   "t-consultora 52ms",
+   "t-ofertas 52ms"
   ],
   "piores": "diesel -42450, motoristas -22771, depreciacao -13841, arrendamento -13630",
   "diagnosticos": ""
@@ -1845,10 +1845,10 @@
   "motoristas": 11,
   "resultado": 31607,
   "aviso": "Semana 96 fechada: lucro de R$ 31.607. Detalhes na aba Semana.",
-  "msTurno": 80,
+  "msTurno": 85,
   "acoes": [
-   "t-consultora 47ms",
-   "t-ofertas 47ms"
+   "t-consultora 55ms",
+   "t-ofertas 55ms"
   ],
   "piores": "diesel -59571, motoristas -22771, depreciacao -16237, arrendamento -13630",
   "diagnosticos": ""
@@ -1863,14 +1863,14 @@
   "motoristas": 12,
   "resultado": 42520,
   "aviso": "Semana 97 fechada: lucro de R$ 42.520. Detalhes na aba Semana.",
-  "msTurno": 70,
+  "msTurno": 72,
   "acoes": [
    "consultora: Uma vaga coberta por terceirizado → Contratar Rodrigo Machado (Feito: contratar rodrigo machado.)",
-   "t-consultora 129ms",
+   "t-consultora 118ms",
    "recusou contrato: DISTRIBUIDORA ROTA CERTA (R$ 288/t vs spot R$ 331/t), ~4 conjuntos com carreta)",
    "recusou contrato: TÊXTIL FIO DE OURO (R$ 179/t vs spot R$ 203/t), ~3 conjuntos com carreta)",
    "recusou contrato: PEÇAS MOTORFORTE (R$ 375/t vs spot R$ 434/t), ~4 conjuntos com carreta)",
-   "t-ofertas 418ms"
+   "t-ofertas 465ms"
   ],
   "piores": "diesel -59459, motoristas -22712, depreciacao -16179, arrendamento -13630",
   "diagnosticos": ""
@@ -1885,10 +1885,10 @@
   "motoristas": 12,
   "resultado": 47794,
   "aviso": "Semana 98 fechada: lucro de R$ 47.794. Detalhes na aba Semana.",
-  "msTurno": 65,
+  "msTurno": 104,
   "acoes": [
-   "t-consultora 53ms",
-   "t-ofertas 53ms"
+   "t-consultora 63ms",
+   "t-ofertas 63ms"
   ],
   "piores": "diesel -59265, motoristas -22712, depreciacao -16121, arrendamento -13630",
   "diagnosticos": ""
@@ -1903,10 +1903,10 @@
   "motoristas": 12,
   "resultado": 35957,
   "aviso": "Semana 99 fechada: lucro de R$ 35.957. Detalhes na aba Semana.",
-  "msTurno": 64,
+  "msTurno": 74,
   "acoes": [
-   "t-consultora 50ms",
-   "t-ofertas 50ms"
+   "t-consultora 53ms",
+   "t-ofertas 53ms"
   ],
   "piores": "diesel -58010, motoristas -22712, depreciacao -16067, arrendamento -13630",
   "diagnosticos": ""
@@ -1921,10 +1921,10 @@
   "motoristas": 12,
   "resultado": -71532,
   "aviso": "Semana 100 fechada: prejuízo de R$ 71.532. Detalhes na aba Semana.",
-  "msTurno": 85,
+  "msTurno": 71,
   "acoes": [
-   "t-consultora 70ms",
-   "t-ofertas 70ms"
+   "t-consultora 45ms",
+   "t-ofertas 45ms"
   ],
   "piores": "motoristas -22712, arrendamento -13630, juros -10835, quebra -10535",
   "diagnosticos": ""

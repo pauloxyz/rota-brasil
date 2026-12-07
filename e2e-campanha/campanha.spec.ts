@@ -153,6 +153,24 @@ async function avaliarOfertas(page: Page, acoes: string[]): Promise<number> {
   return aceitas;
 }
 
+/** Com dois ou mais conjuntos parados, usa o distribuidor em vez de abrir rota a rota. */
+async function distribuirOciosos(page: Page, acoes: string[]) {
+  await irPara(page, 'Rotas');
+  const botao = page.getByRole('button', { name: /^Distribuir os \d+ conjuntos$/ });
+  if (!(await botao.count())) return false;
+  await botao.click();
+  const dlg = page.getByRole('dialog');
+  const abrir = dlg.getByRole('button', { name: /^Abrir (a rota|as \d+ rotas)$/ });
+  if (await abrir.isDisabled()) {
+    await dlg.getByRole('button', { name: 'Cancelar' }).click();
+    acoes.push('distribuição recusada pelo jogo');
+    return false;
+  }
+  await abrir.click();
+  acoes.push(`distribuiu: ${await aviso(page)}`);
+  return true;
+}
+
 /** Coloca conjuntos ociosos nas rotas paradas (contratos). */
 async function ocuparRotasParadas(page: Page, acoes: string[]) {
   await irPara(page, 'Rotas');
@@ -198,7 +216,10 @@ test(`campanha de 100 semanas pela interface (${SUFIXO})`, async ({ page }) => {
     if (paradas > 0) await ocuparRotasParadas(page, acoes);
     e = await estado(page);
     const emRota2 = new Set(e.rotas.flatMap((r: { conjuntos: string[] }) => r.conjuntos));
-    if (e.frota.some((v: { tipo: string; id: string; acopladoA: string | null }) => v.tipo === 'cavalo' && v.acopladoA && !emRota2.has(v.id))) await abrirMelhorRota(page, acoes);
+    const parados = e.frota.filter((v: { tipo: string; id: string; acopladoA: string | null }) => v.tipo === 'cavalo' && v.acopladoA && !emRota2.has(v.id)).length;
+    if (parados >= 2) {
+      if (!(await distribuirOciosos(page, acoes))) await abrirMelhorRota(page, acoes);
+    } else if (parados === 1) await abrirMelhorRota(page, acoes);
 
     // Segunda filial quando a frota passa de 6 conjuntos
     const conj = e.frota.filter((v: { tipo: string; acopladoA: string | null }) => v.tipo === 'cavalo' && v.acopladoA).length;

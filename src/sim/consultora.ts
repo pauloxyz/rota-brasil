@@ -4,10 +4,11 @@ import { rival } from './data/rivais';
 import { chanceQuebra } from './eventos';
 import { proximasDespesas, semanasAteFalencia, situacaoRecuperacao } from './financas';
 import { emRecuperacao } from './financas-calc';
-import { fecharFilial } from './filiais';
+import { custoSemanalFiliais, fecharFilial } from './filiais';
 import { custoRescisao, rescindirContrato } from './contratos';
 import { custoRevisao, devolverArrendado, montarConjuntos, multaDevolucao, precoRevenda, revisar, tetoCondicao, venderVeiculo, type Conjunto } from './frota';
 import { distanciaKm } from './geo';
+import { custoParado } from './planejador';
 import { maturidade } from './mercado';
 import { contratar, custoSemanalSalario, custoTerceirizado, mudarJornada, vagasDescobertas } from './pessoas';
 import { ataqueNaRota, mudarDefesa } from './rivais';
@@ -268,6 +269,7 @@ export function diagnosticar(e: GameState): Diagnostico[] {
   const d: Diagnostico[] = [];
 
   // Caixa
+  let caixaApertado = false;
   const prazo = semanasAteFalencia(e);
   if (prazo !== null) {
     const rj = situacaoRecuperacao(e);
@@ -285,7 +287,8 @@ export function diagnosticar(e: GameState): Diagnostico[] {
   } else {
     const n = Math.min(CONSULTORA.janelaQueimaSemanas, e.historico.length);
     const variacao = e.historico.slice(-n).reduce((s, h) => s + h.caixaFinal - h.caixaInicial, 0) / Math.max(1, n);
-    if (n > 0 && variacao < 0 && e.caixa > 0 && e.caixa / -variacao < CONSULTORA.semanasCaixaAlerta)
+    caixaApertado = n > 0 && variacao < 0 && e.caixa > 0 && e.caixa / -variacao < CONSULTORA.semanasCaixaAlerta;
+    if (caixaApertado)
       d.push({
         chave: 'caixa',
         gravidade: 'alta',
@@ -295,6 +298,24 @@ export function diagnosticar(e: GameState): Diagnostico[] {
         acao: { tipo: 'ir', tela: 'financas' },
         rotuloAcao: 'Ver finanças',
       });
+  }
+
+  const emCrise = prazo !== null || caixaApertado;
+
+  // Caixa parado: dinheiro na conta não rende, e a frota inteira já está na rua.
+  const frota = montarConjuntos(e.frota);
+  const custoFixoSemana = frota.conjuntos.reduce((t, c) => t + custoParado(e, c), 0) + custoSemanalFiliais(e);
+  const tudoRodando = frota.conjuntos.length > 0 && frota.avulsos.length === 0 && conjuntosOciosos(e).length === 0;
+  if (!emCrise && tudoRodando && e.caixa > CONSULTORA.semanasCaixaOcioso * custoFixoSemana) {
+    d.push({
+      chave: 'caixa-parado',
+      gravidade: 'baixa',
+      titulo: 'Caixa parado demais',
+      causa: `São ${brl(e.caixa)} em caixa, ${Math.floor(e.caixa / custoFixoSemana)} semanas de custo fixo, e toda a frota já está rodando. Dinheiro parado não rende: um conjunto a mais numa rota boa se paga em alguns meses.`,
+      ganhoSemanal: 0,
+      acao: { tipo: 'ir', tela: 'frota' },
+      rotuloAcao: 'Ver a frota',
+    });
   }
 
   // IPVA chegando
@@ -345,10 +366,12 @@ export function diagnosticar(e: GameState): Diagnostico[] {
       chave: 'parados',
       gravidade: 'media',
       titulo: parados.length === 1 ? 'Um conjunto está parado' : `${parados.length} conjuntos estão parados`,
-      causa: `Parados, eles custam ${brl(custo)} por semana em salários, seguro, estrutura e depreciação sem gerar receita. Coloque numa rota ou venda o que sobra.`,
-      ganhoSemanal: 0,
+      causa: `Salários, seguro, estrutura e depreciação correm rodando ou não: ${brl(custo)} por semana ${
+        parados.length === 1 ? 'com este conjunto parado' : 'com estes conjuntos parados'
+      }. O planejador de rotas abre a melhor rota livre para cada um de uma vez; o que sobrar, venda.`,
+      ganhoSemanal: custo,
       acao: { tipo: 'ir', tela: 'rotas' },
-      rotuloAcao: 'Colocar em uma rota',
+      rotuloAcao: 'Ver o planejador de rotas',
     });
   }
   for (const v of avulsos) {
@@ -375,21 +398,47 @@ export function diagnosticar(e: GameState): Diagnostico[] {
     });
   }
 
-  // Desgaste
+  // Desgaste. Um alerta por conjunto viraria uma parede de avisos iguais numa frota grande,
+  // então os conjuntos gastos entram num alerta só, com a conta somada.
   const custoMedioQuebra = (QUEBRA.reparoMin + QUEBRA.reparoMax) / 2; // fixo: média do intervalo
-  for (const c of conjuntos) {
-    const ch = chanceQuebra(c);
-    if (ch < CONSULTORA.chanceQuebraAlerta) continue;
-    if (![c.cavalo, c.implemento].some((v) => v.condicao < tetoCondicao(v, e.semana) - 0.01)) continue; // fixo: tolerância; sem revisão possível
-    const gastos = [c.cavalo, c.implemento].filter((v) => v.condicao < tetoCondicao(v, e.semana) - 0.01); // fixo: tolerância de arredondamento
+  const gastosPorConjunto = conjuntos
+    .map((c) => ({ c, ch: chanceQuebra(c), veiculos: [c.cavalo, c.implemento].filter((v) => v.condicao < tetoCondicao(v, e.semana) - 0.01) })) // fixo: tolerância de arredondamento
+    .filter((x) => x.ch >= CONSULTORA.chanceQuebraAlerta && x.veiculos.length > 0)
+    .sort((a, b) => b.ch - a.ch);
+  if (gastosPorConjunto.length > 0) {
+    const custoDe = (x: (typeof gastosPorConjunto)[number]) => x.veiculos.reduce((t, v) => t + custoRevisao(v), 0);
+    const total = gastosPorConjunto.reduce((t, x) => t + custoDe(x), 0);
+    // Revisar tudo é tudo ou nada: se o caixa não cobre, a ação leva só os conjuntos que cabem,
+    // do mais arriscado para o menos, em vez de virar um botão que falha.
+    const cabem: typeof gastosPorConjunto = [];
+    let gasto = 0;
+    for (const x of gastosPorConjunto) {
+      if (gasto + custoDe(x) > e.caixa) break;
+      cabem.push(x);
+      gasto += custoDe(x);
+    }
+    const alvo = cabem.length > 0 ? cabem : gastosPorConjunto;
+    const veiculos = alvo.flatMap((x) => x.veiculos);
+    const risco = gastosPorConjunto.reduce((t, x) => t + x.ch, 0);
+    const pior = gastosPorConjunto[0]!.ch;
+    const um = gastosPorConjunto.length === 1;
+    const parcial = alvo.length < gastosPorConjunto.length;
     d.push({
-      chave: `quebra:${c.cavalo.id}`,
+      chave: 'quebra',
       gravidade: 'baixa',
-      titulo: `Risco alto de quebra (${pct(ch)} por semana)`,
-      causa: `O desgaste aumenta a chance de quebrar na estrada: guincho, reparo de até ${brl(QUEBRA.reparoMax)} e dias parado. Uma revisão custa ${brl(gastos.reduce((t, v) => t + custoRevisao(v), 0))} e devolve a condição.`,
-      ganhoSemanal: ch * custoMedioQuebra,
-      acao: { tipo: 'revisar', veiculoIds: gastos.map((v) => v.id) },
-      rotuloAcao: gastos.length > 1 ? 'Revisar o conjunto' : 'Fazer revisão',
+      titulo: um ? `Risco alto de quebra (${pct(pior)} por semana)` : `${gastosPorConjunto.length} conjuntos com risco alto de quebra (até ${pct(pior)} por semana)`,
+      causa: `O desgaste aumenta a chance de quebrar na estrada: guincho, reparo de até ${brl(QUEBRA.reparoMax)} e dias parado. ${
+        um ? `Uma revisão custa ${brl(total)}` : `Revisar os ${gastosPorConjunto.length} custa ${brl(total)}`
+      } e devolve a condição.${parcial ? ` O caixa cobre ${alvo.length === 1 ? 'um deles' : `${alvo.length} deles`} agora, começando pelo mais arriscado.` : ''}`,
+      ganhoSemanal: risco * custoMedioQuebra,
+      acao: { tipo: 'revisar', veiculoIds: veiculos.map((v) => v.id) },
+      rotuloAcao: um
+        ? veiculos.length > 1
+          ? 'Revisar o conjunto'
+          : 'Fazer revisão'
+        : parcial
+          ? `Revisar ${alvo.length === 1 ? 'o mais arriscado' : `os ${alvo.length} mais arriscados`}`
+          : `Revisar os ${alvo.length} conjuntos`,
     });
   }
 

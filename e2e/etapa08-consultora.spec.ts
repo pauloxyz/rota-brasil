@@ -13,7 +13,7 @@ for (const tela of LARGURAS) {
       await expect(page.getByRole('button', { name: /Consultora 1 alerta/ })).toBeVisible();
       await semViolacoesAxe(page, `painel com consultora ${tela.nome}`);
       await capturar(page, ETAPA, `painel-${tela.width}`);
-      await painel.getByRole('button', { name: 'Colocar em uma rota' }).click();
+      await painel.getByRole('button', { name: 'Ver o planejador de rotas' }).click();
       await expect(page.getByRole('heading', { name: 'Rotas', level: 1 })).toBeVisible();
 
       // Frota gasta: a consultora sugere revisão

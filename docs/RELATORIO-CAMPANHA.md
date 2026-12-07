@@ -180,3 +180,20 @@ ajuste, o lugar é o limite do arrendamento ou a meta de Nacional, não a fatia 
   nada na tela diz isso.
 - **O planejador só olha rotas novas** e um conjunto por vez. Falta comparar uma rota aberta com a
   alternativa de trocar de trecho, e um "distribua os ociosos pelas melhores rotas".
+
+---
+
+# Depois das etapas 16 e 17
+
+Rejoguei as três campanhas com o distribuidor de ociosos e os alertas novos da consultora. O script
+passou a clicar em "Distribuir os N conjuntos" quando tem dois ou mais caminhões parados.
+
+**Os três resultados são idênticos aos da etapa 15**, até o último real: cauteloso Regional com
+−R$ 50 mil, ousado Estadual na semana 88 com +R$ 418 mil, Recife Regional com −R$ 8 mil. O
+distribuidor **não foi acionado nenhuma vez** nas 300 semanas jogadas.
+
+Isso não é falha do recurso, é o perfil do script: ele compra um conjunto de cada vez e só compra
+quando não há nenhum ocioso, então nunca acumula dois caminhões parados. Quem acumula é a pessoa que
+compra dois de uma vez, que perde uma rota para um rival ou que fecha um contrato e fica com a frota
+solta — e era justamente essa pessoa que não tinha ferramenta. Como medição, serve de controle: as
+etapas 16 e 17 não mexeram em nada do que já funcionava.
