@@ -356,6 +356,25 @@ meter::-moz-meter-bar { background: var(--faixa); border-radius: 999px; }
 .linha-sub th { padding-left: 1.2rem; color: var(--texto-2); }
 .linha-destaque th, .linha-destaque td { font-weight: 800; background: rgba(246, 189, 43, 0.08); }
 
+/* Lista compacta de rotas (etapa 19) */
+.barra-modo { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.9rem; }
+.barra-modo > span {
+  font-family: 'Barlow Condensed', 'Barlow', sans-serif; font-size: 0.9rem;
+  letter-spacing: 0.08em; text-transform: uppercase; color: var(--texto-2);
+}
+.botao-ordenar {
+  all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 0.3rem;
+  font: inherit; color: inherit; letter-spacing: inherit; text-transform: inherit;
+}
+.botao-ordenar:hover { color: var(--faixa); }
+.botao-ordenar:focus-visible { outline: 2px solid var(--faixa); outline-offset: 2px; }
+.botao-ordenar .seta { color: var(--faixa); font-size: 0.75em; min-width: 0.8em; }
+.tabela-panorama tbody th { white-space: normal; min-width: 11rem; }
+.tabela-panorama td.situacao { text-align: left; white-space: normal; }
+.tabela-panorama td.situacao .selo { margin-right: 0.25rem; }
+.tabela-panorama tfoot th, .tabela-panorama tfoot td { background: rgba(246, 189, 43, 0.08); font-weight: 800; border-bottom: none; }
+.cartao-expandido .cartao-rota { margin: 0.9rem 0 0; }
+
 /* Pessoas */
 .grade-cartoes { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
 .grade-cartoes > li { display: flex; flex-direction: column; gap: 0.6rem; }

@@ -1,9 +1,10 @@
 import { ATAQUE_RIVAL, CONTRATO_INICIAL, HISTORICO } from './balance';
+import { RIVAIS } from './data/rivais';
 import { aceitarOferta } from './contratos';
 import { criarPartida } from './criar';
 import { comprarVeiculo, montarConjuntos, venderVeiculo } from './frota';
 import { demandaMercado, fatorSazonal, maturidade, origemGera } from './mercado';
-import { atribuirConjunto, conjuntoHipotetico, criarRota, excluirRota, preverRota, preverRotaExistente, simularRota, validarNovaRota } from './rotas';
+import { atribuirConjunto, conjuntoHipotetico, criarRota, excluirRota, panoramaRotas, preverRota, preverRotaExistente, rotaDoCavalo, simularRota, validarNovaRota } from './rotas';
 import { serializar } from './save';
 import { avancarSemana } from './turno';
 import type { GameState, Resultado } from './tipos';
@@ -216,5 +217,66 @@ describe('contrato de partida', () => {
       const depois = avancarSemana(comConjunto);
       expect(depois.rotas.find((x) => x.id === rota.id)!.ultima!.contratoFaltaT).toBe(0);
     }
+  });
+});
+
+describe('panorama das rotas', () => {
+  it('uma linha por rota aberta, com conjuntos, maturidade e previsão da semana', () => {
+    const e = semanas(comRota(), 10);
+    const p = panoramaRotas(e);
+    expect(p.linhas).toHaveLength(1);
+    const l = p.linhas[0]!;
+    expect(l.rota.id).toBe(e.rotas[0]!.id);
+    expect(l.conjuntos).toBe(1);
+    expect(l.parada).toBe(false);
+    expect(l.distanciaKm).toBeGreaterThan(0);
+    expect(l.maturidade).toBeCloseTo(maturidade(e.rotas[0]!.semanasOperacao));
+    expect(l.receita).toBeGreaterThan(0);
+    expect(l.margem).toBeCloseTo(l.lucro / l.receita);
+  });
+
+  it('a soma da carteira é a soma das linhas, e a margem usa a receita total', () => {
+    let e = comRota();
+    e = { ...e, caixa: e.caixa + 2_000_000 }; // caixa de teste: o foco é a soma, não o financiamento
+    for (const tipo of ['cavalo', 'carreta'] as const) e = ok(comprarVeiculo(e, tipo, { tipo: 'avista' }));
+    e = ok(criarRota(e, 'curitiba', 'joinville', 'seca'));
+    const novoConjunto = montarConjuntos(e.frota).conjuntos.find((c) => !rotaDoCavalo(e).has(c.cavalo.id))!;
+    e = ok(atribuirConjunto(e, e.rotas.at(-1)!.id, novoConjunto.cavalo.id));
+    e = semanas(e, 3);
+    const p = panoramaRotas(e);
+    expect(p.linhas).toHaveLength(2);
+    expect(p.linhas.every((l) => l.receita > 0)).toBe(true);
+    expect(p.receita).toBeCloseTo(p.linhas.reduce((t, l) => t + l.receita, 0));
+    expect(p.lucro).toBeCloseTo(p.linhas.reduce((t, l) => t + l.lucro, 0));
+    expect(p.margem).toBeCloseTo(p.lucro / p.receita);
+  });
+
+  it('rota sem conjunto entra como parada, sem receita, e não conta como prejuízo da operação', () => {
+    const e = ok(criarRota(novo(), 'curitiba', 'sao-paulo', 'seca'));
+    const l = panoramaRotas(e).linhas[0]!;
+    expect(l.parada).toBe(true);
+    expect(l.conjuntos).toBe(0);
+    expect(l.receita).toBe(0);
+    expect(l.margem).toBe(0);
+  });
+
+  it('marca contrato e ataque de rival na linha', () => {
+    let e = novo();
+    const oferta = e.ofertas[0]!;
+    e = ok(aceitarOferta(e, oferta.id));
+    const rota = e.rotas.at(-1)!;
+    e = ok(atribuirConjunto(e, rota.id, montarConjuntos(e.frota).conjuntos[0]!.cavalo.id));
+    e = { ...e, ataques: [{ rotaId: rota.id, rivalId: RIVAIS[0]!.id, inicio: e.semana, ate: e.semana + 5 }] };
+    const l = panoramaRotas(e).linhas.find((x) => x.rota.id === rota.id)!;
+    expect(l.comContrato).toBe(true);
+    expect(l.atacada).toBe(true);
+  });
+
+  it('conta as rotas no prejuízo e soma só o que elas perdem', () => {
+    const e = semanas(comRota('curitiba', 'belem', 'seca'), 1);
+    const p = panoramaRotas(e);
+    const perdendo = p.linhas.filter((l) => l.lucro < 0);
+    expect(p.rotasNoPrejuizo).toBe(perdendo.length);
+    expect(p.prejuizo).toBeCloseTo(perdendo.reduce((t, l) => t + l.lucro, 0));
   });
 });

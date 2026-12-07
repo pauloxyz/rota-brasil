@@ -111,7 +111,9 @@ Todas as metas continuam batendo (`docs/BALANCE.md`):
   - o limite do arrendamento;
   - a meta de Nacional.
 - **O cauteloso estagna:** 3 conjuntos e um leve prejuízo em 100 semanas. É o comportamento esperado para quem guarda R$ 250 mil de reserva, mas um alerta da consultora do tipo "caixa parado demais" ajudaria esse jogador.
-- **A aba Rotas fica longa com muitas rotas**, com uma previsão completa por cartão. Um modo compacto (tabela) ajudaria a partir de 10 rotas.
+- ~~**A aba Rotas fica longa com muitas rotas**, com uma previsão completa por cartão. Um modo compacto
+  (tabela) ajudaria a partir de 10 rotas.~~ Feito na etapa 19: de 6 rotas em diante a aba abre na lista
+  compacta, com as somas da carteira e o cartão de cada rota a um clique.
 - **A abertura de filial pesa no resultado da semana** (cerca de −R$ 130 mil numa semana). Está correto contabilmente, mas assusta no resumo; dá para destacar como investimento.
 
 ---

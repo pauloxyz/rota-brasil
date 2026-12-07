@@ -3,7 +3,7 @@ import { CIDADES } from './data/cidades';
 import { comprarVeiculo, montarConjuntos } from './frota';
 import { CARGAS } from './mercado';
 import { planejarFrota } from './planejador';
-import { atribuirConjunto, criarRota, aceitaCarga, retirarConjunto } from './rotas';
+import { atribuirConjunto, criarRota, aceitaCarga, panoramaRotas, retirarConjunto } from './rotas';
 import { serializar } from './save';
 import { avancarSemana } from './turno';
 import type { GameState } from './tipos';
@@ -86,6 +86,15 @@ describe('desempenho', () => {
     const ms = performance.now() - t0;
     expect(plano.alocacoes.length).toBeGreaterThan(0);
     expect(ms).toBeLessThan(2000);
+  });
+
+  it('panorama das 80 rotas, que a lista compacta recalcula a cada desenho, < 15 ms', () => {
+    const e = estadoGrande();
+    panoramaRotas(e); // primeira chamada aquece os caches do módulo
+    const t0 = performance.now();
+    const N = 5;
+    for (let i = 0; i < N; i++) expect(panoramaRotas(e).linhas).toHaveLength(80);
+    expect((performance.now() - t0) / N).toBeLessThan(15);
   });
 
   it('save da partida grande cabe com folga no localStorage (< 1 MB)', () => {

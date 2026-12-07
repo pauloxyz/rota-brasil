@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from 'react';
+import { Fragment, useId, useMemo, useState } from 'react';
 import {
   aceitaCarga,
   aceitarOferta,
@@ -42,6 +42,7 @@ import {
   CONTRATOS,
   custoRescisao,
   rescindirContrato,
+  panoramaRotas,
   planejarRotas,
   planejarFrota,
   distribuirOciosos,
@@ -52,12 +53,17 @@ import {
   custoParado,
   CARGAS,
   type TipoImplemento,
+  type LinhaPanorama,
 } from '../sim';
 import { useJogo } from '../store';
+import { usePreferencias } from './preferencias';
 import { Confirmar, Dialogo } from './Dialogo';
 import { formatarKm, formatarMoeda, formatarNumero, formatarPct, rotuloVeiculo } from './formato';
 import { TabelaPrevisao } from './Previsao';
 import { nomeCarga, nomeCidade, nomeRota } from './rotulos';
+
+/** Daqui para cima a aba vira lista: um cartão por rota com previsão inteira passa a ser parede de texto. */
+const LIMITE_LISTA_COMPACTA = 6;
 
 const CIDADES_ORDENADAS = [...CIDADES].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
 
@@ -69,6 +75,9 @@ function conjuntosOciosos(jogo: GameState): Conjunto[] {
 export function Rotas({ jogo }: { jogo: GameState }) {
   const ociosos = conjuntosOciosos(jogo);
   const alocados = montarConjuntos(jogo.frota).conjuntos.length - ociosos.length;
+  const [pref, mudarPref] = usePreferencias();
+  const idModo = useId();
+  const compacta = pref.rotasCompactas ?? jogo.rotas.length >= LIMITE_LISTA_COMPACTA;
 
   return (
     <div className="pilha">
@@ -99,14 +108,174 @@ export function Rotas({ jogo }: { jogo: GameState }) {
       {jogo.rotas.length === 0 && (
         <p className="cartao">Nenhuma rota aberta. Abra uma rota abaixo ou aceite um contrato, e coloque seu conjunto para rodar.</p>
       )}
-      {jogo.rotas.map((r) => (
-        <CartaoRota key={r.id} jogo={jogo} rota={r} ociosos={ociosos} />
-      ))}
+      {(jogo.rotas.length >= 2 || (compacta && jogo.rotas.length > 0)) && (
+        <div className="barra-modo">
+          <span id={idModo}>Mostrar as rotas como</span>
+          <div className="segmentado" role="radiogroup" aria-labelledby={idModo}>
+            <label>
+              <input type="radio" name="modo-rotas" checked={!compacta} onChange={() => mudarPref('rotasCompactas', false)} /> Cartões
+            </label>
+            <label>
+              <input type="radio" name="modo-rotas" checked={compacta} onChange={() => mudarPref('rotasCompactas', true)} /> Lista compacta
+            </label>
+          </div>
+        </div>
+      )}
+      {compacta && jogo.rotas.length > 0 ? (
+        <PanoramaRotas jogo={jogo} ociosos={ociosos} />
+      ) : (
+        jogo.rotas.map((r) => <CartaoRota key={r.id} jogo={jogo} rota={r} ociosos={ociosos} />)
+      )}
 
       <Ofertas jogo={jogo} />
       <MelhoresRotas jogo={jogo} ociosos={ociosos} />
       <NovaRota jogo={jogo} ociosos={ociosos} />
     </div>
+  );
+}
+
+type Coluna = 'rota' | 'maturidade' | 'receita' | 'lucro' | 'margem';
+
+const COLUNAS: readonly { chave: Coluna; rotulo: string }[] = [
+  { chave: 'rota', rotulo: 'Rota' },
+  { chave: 'maturidade', rotulo: 'Maturidade' },
+  { chave: 'receita', rotulo: 'Receita na semana' },
+  { chave: 'lucro', rotulo: 'Lucro na semana' },
+  { chave: 'margem', rotulo: 'Margem' },
+];
+
+/** Verde só no lucro de verdade: rota parada fatura zero, e zero não é lucro. */
+function sinal(v: number) {
+  return v > 0 ? 'positivo' : v < 0 ? 'negativo' : '';
+}
+
+function valorDe(l: LinhaPanorama, c: Coluna): number | string {
+  if (c === 'rota') return nomeRota(l.rota);
+  return l[c];
+}
+
+/** Lista compacta: a carteira inteira numa tabela, ordenável, com o cartão completo a um clique. */
+function PanoramaRotas({ jogo, ociosos }: { jogo: GameState; ociosos: Conjunto[] }) {
+  const idTabela = useId();
+  const idCartao = useId();
+  const [ordem, setOrdem] = useState<Coluna>('lucro');
+  const [crescente, setCrescente] = useState(true);
+  const [aberta, setAberta] = useState<string | null>(null);
+  const panorama = useMemo(() => panoramaRotas(jogo), [jogo]);
+
+  const linhas = useMemo(() => {
+    const sinal = crescente ? 1 : -1;
+    return [...panorama.linhas].sort((a, b) => {
+      const x = valorDe(a, ordem);
+      const y = valorDe(b, ordem);
+      if (typeof x === 'string' || typeof y === 'string') return sinal * String(x).localeCompare(String(y), 'pt-BR');
+      return sinal * (x - y);
+    });
+  }, [panorama.linhas, ordem, crescente]);
+
+  const escolhida = panorama.linhas.find((l) => l.rota.id === aberta) ?? null;
+
+  function ordenarPor(c: Coluna) {
+    if (c === ordem) setCrescente(!crescente);
+    else {
+      setOrdem(c);
+      // Sempre crescente ao trocar de coluna: de A a Z no nome, e do pior para o melhor no dinheiro, que é o que se quer olhar.
+      setCrescente(true);
+    }
+  }
+
+  return (
+    <section className="cartao">
+      <div className="rolagem" tabIndex={0} role="region" aria-labelledby={idTabela}>
+        <table className="tabela-previsao tabela-panorama">
+          <caption id={idTabela}>
+            Carteira de {panorama.linhas.length} rotas, pela previsão da semana que vem
+          </caption>
+          <thead>
+            <tr>
+              {COLUNAS.map((c) => (
+                <th key={c.chave} scope="col" aria-sort={ordem === c.chave ? (crescente ? 'ascending' : 'descending') : 'none'}>
+                  <button type="button" className="botao-ordenar" onClick={() => ordenarPor(c.chave)}>
+                    {c.rotulo}
+                    <span aria-hidden="true" className="seta">
+                      {ordem === c.chave ? (crescente ? '▲' : '▼') : ''}
+                    </span>
+                    <span className="sr-only">{ordem === c.chave ? (crescente ? ', ordenado do menor para o maior' : ', ordenado do maior para o menor') : ', ordenar por esta coluna'}</span>
+                  </button>
+                </th>
+              ))}
+              <th scope="col">Situação</th>
+              <th scope="col">Cartão</th>
+            </tr>
+          </thead>
+          <tbody>
+            {linhas.map((l) => {
+              const nome = nomeRota(l.rota);
+              const abertaAqui = aberta === l.rota.id;
+              return (
+                <Fragment key={l.rota.id}>
+                  <tr className={abertaAqui ? 'linha-atual' : ''}>
+                    <th scope="row">
+                      {nome}
+                      <span className="discreto"> · {nomeCarga(l.rota.carga)} · {formatarKm(l.distanciaKm)} · {l.conjuntos} {l.conjuntos === 1 ? 'conjunto' : 'conjuntos'}</span>
+                    </th>
+                    <td>{formatarPct(l.maturidade)}</td>
+                    <td>{formatarMoeda(l.receita)}</td>
+                    <td className={sinal(l.lucro)}>
+                      <strong>{formatarMoeda(l.lucro)}</strong>
+                    </td>
+                    <td className={l.margem < 0 ? 'negativo' : ''}>{l.receita > 0 ? formatarPct(l.margem) : '—'}</td>
+                    <td className="situacao">
+                      {l.parada && <span className="selo selo-gravidade-alta">Parada</span>}
+                      {l.atacada && <span className="selo selo-gravidade-media">Sob ataque</span>}
+                      {l.comContrato && <span className="selo selo-normal">Contrato</span>}
+                      {!l.parada && !l.atacada && !l.comContrato && <span className="discreto">No spot</span>}
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        className="botao-secundario pequeno"
+                        aria-expanded={abertaAqui}
+                        aria-controls={abertaAqui ? idCartao : undefined}
+                        onClick={() => setAberta(abertaAqui ? null : l.rota.id)}
+                      >
+                        {abertaAqui ? 'Fechar' : 'Abrir'} <span className="sr-only">o cartão de {nome}</span>
+                      </button>
+                    </td>
+                  </tr>
+                </Fragment>
+              );
+            })}
+          </tbody>
+          <tfoot>
+            <tr>
+              <th scope="row">Carteira</th>
+              <td>—</td>
+              <td>{formatarMoeda(panorama.receita)}</td>
+              <td className={sinal(panorama.lucro)}>
+                <strong>{formatarMoeda(panorama.lucro)}</strong>
+              </td>
+              <td className={panorama.margem < 0 ? 'negativo' : ''}>{panorama.receita > 0 ? formatarPct(panorama.margem) : '—'}</td>
+              <td colSpan={2} />
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <div id={idCartao} className="cartao-expandido">
+        {escolhida && <CartaoRota key={escolhida.rota.id} jogo={jogo} rota={escolhida.rota} ociosos={ociosos} />}
+      </div>
+      {panorama.rotasNoPrejuizo > 0 ? (
+        <p className="nota-parado">
+          <strong>
+            {panorama.rotasNoPrejuizo} {panorama.rotasNoPrejuizo === 1 ? 'rota dá' : 'rotas dão'} prejuízo, somando {formatarMoeda(-panorama.prejuizo)} por semana.
+          </strong>{' '}
+          O lucro de cada rota já desconta o custo fixo dos conjuntos dela. Abra o cartão da pior e compare com outros trechos antes de fechar: rota nova
+          recomeça a maturidade do zero.
+        </p>
+      ) : (
+        <p className="dica">Toda rota aberta dá lucro na previsão desta semana, descontado o custo fixo dos conjuntos.</p>
+      )}
+    </section>
   );
 }
 

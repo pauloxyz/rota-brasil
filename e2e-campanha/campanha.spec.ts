@@ -174,6 +174,9 @@ async function distribuirOciosos(page: Page, acoes: string[]) {
 /** Coloca conjuntos ociosos nas rotas paradas (contratos). */
 async function ocuparRotasParadas(page: Page, acoes: string[]) {
   await irPara(page, 'Rotas');
+  // A partir de 6 rotas a aba abre na lista compacta: o script joga sempre pelos cartões, como nas etapas anteriores.
+  const cartoes = page.getByRole('radio', { name: 'Cartões' });
+  if ((await cartoes.count()) && !(await cartoes.isChecked())) await cartoes.check();
   const paradas = page.locator('section.cartao-rota', { hasText: 'Rota parada' });
   for (let k = 0; k < (await paradas.count()); k++) {
     const b = paradas.nth(k).getByRole('button', { name: /^Colocar/ });

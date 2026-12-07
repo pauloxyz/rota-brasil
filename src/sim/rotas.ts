@@ -247,10 +247,18 @@ export function conjuntoHipotetico(implemento: TipoImplemento, semana: number): 
   };
 }
 
+/** Conjuntos da frota por id do cavalo. Montar a frota é caro: quem percorre várias rotas monta uma vez só. */
+export function conjuntosPorCavalo(e: GameState): Map<string, Conjunto> {
+  return new Map(montarConjuntos(e.frota).conjuntos.map((c) => [c.cavalo.id, c]));
+}
+
 /** Conjuntos de uma rota, ignorando os que não existem mais ou não levam a carga. */
-export function conjuntosDaRota(e: GameState, rota: Rota): Conjunto[] {
-  const porCavalo = new Map(montarConjuntos(e.frota).conjuntos.map((c) => [c.cavalo.id, c]));
+export function conjuntosDaRotaEm(porCavalo: Map<string, Conjunto>, rota: Rota): Conjunto[] {
   return rota.conjuntos.map((id) => porCavalo.get(id)).filter((c): c is Conjunto => !!c && aceitaCarga(c.implemento, rota.carga));
+}
+
+export function conjuntosDaRota(e: GameState, rota: Rota): Conjunto[] {
+  return conjuntosDaRotaEm(conjuntosPorCavalo(e), rota);
 }
 
 /** Equipes reais (motoristas da empresa e terceirizados) dos conjuntos, na jornada dada. */
@@ -261,9 +269,15 @@ export function equipesDe(e: GameState, conjuntos: readonly Conjunto[], jornada:
   return r;
 }
 
-export function preverRotaExistente(e: GameState, rota: Rota, conjuntos: readonly Conjunto[] = conjuntosDaRota(e, rota), jornada: Jornada = rota.jornada): Previsao {
+/** Parâmetros de simulação de uma rota já aberta, como ela está hoje. */
+export function parametrosDaRota(
+  e: GameState,
+  rota: Rota,
+  conjuntos: readonly Conjunto[],
+  jornada: Jornada = rota.jornada,
+): Omit<ParametrosRota, 'fatorDemanda' | 'fatorPreco'> {
   const contrato = e.contratos.find((c) => c.rotaId === rota.id);
-  return preverRota({
+  return {
     ...contextoRota(e, rota.origemId, rota.destinoId),
     sobrepeso: rota.sobrepeso,
     rivalAtaca: e.ataques.some((a) => a.rotaId === rota.id),
@@ -280,7 +294,73 @@ export function preverRotaExistente(e: GameState, rota: Rota, conjuntos: readonl
     contratoT: contrato?.toneladasSemana,
     precoContrato: contrato?.precoTonelada,
     multaPorT: contrato?.multaPorTonelada,
+  };
+}
+
+export function preverRotaExistente(e: GameState, rota: Rota, conjuntos: readonly Conjunto[] = conjuntosDaRota(e, rota), jornada: Jornada = rota.jornada): Previsao {
+  return preverRota(parametrosDaRota(e, rota, conjuntos, jornada));
+}
+
+/* ──────────────────────────── Panorama ──────────────────────────── */
+
+/** Uma rota aberta resumida numa linha: o essencial para comparar a carteira inteira de uma vez. */
+export interface LinhaPanorama {
+  rota: Rota;
+  /** Conjuntos rodando nela (já descontados os que não levam a carga). */
+  conjuntos: number;
+  distanciaKm: number;
+  maturidade: number;
+  receita: number;
+  lucro: number;
+  margem: number;
+  comContrato: boolean;
+  atacada: boolean;
+  /** Sem conjunto: não fatura nada e perde maturidade. */
+  parada: boolean;
+}
+
+export interface Panorama {
+  linhas: readonly LinhaPanorama[];
+  /** Somas da carteira na semana que vem, pela previsão de cada rota. */
+  receita: number;
+  lucro: number;
+  margem: number;
+  /** Soma só dos lucros negativos (valor negativo) e quantas rotas estão nele. */
+  prejuizo: number;
+  rotasNoPrejuizo: number;
+}
+
+/** Previsão da semana de cada rota aberta, com as somas da carteira. A ordem é a das rotas; quem ordena é a tela. */
+export function panoramaRotas(e: GameState): Panorama {
+  const porCavalo = conjuntosPorCavalo(e);
+  const linhas = e.rotas.map((rota) => {
+    const conjuntos = conjuntosDaRotaEm(porCavalo, rota);
+    // Só o cenário de hoje: a lista não mostra rota madura nem ataque, e são dezenas de rotas por desenho.
+    const agora = cenario(parametrosDaRota(e, rota, conjuntos));
+    return {
+      rota,
+      conjuntos: conjuntos.length,
+      distanciaKm: distanciaKm(rota.origemId, rota.destinoId),
+      maturidade: maturidade(rota.semanasOperacao),
+      receita: agora.sim.receita,
+      lucro: agora.lucro,
+      margem: agora.margem,
+      comContrato: e.contratos.some((c) => c.rotaId === rota.id),
+      atacada: e.ataques.some((a) => a.rotaId === rota.id),
+      parada: conjuntos.length === 0,
+    };
   });
+  const receita = linhas.reduce((t, l) => t + l.receita, 0);
+  const lucro = linhas.reduce((t, l) => t + l.lucro, 0);
+  const noPrejuizo = linhas.filter((l) => l.lucro < 0);
+  return {
+    linhas,
+    receita,
+    lucro,
+    margem: receita > 0 ? lucro / receita : 0,
+    prejuizo: noPrejuizo.reduce((t, l) => t + l.lucro, 0),
+    rotasNoPrejuizo: noPrejuizo.length,
+  };
 }
 
 /* ───────────────────────────── Ações ───────────────────────────── */
