@@ -33,3 +33,4 @@ No ambiente de nuvem, o Chromium pré-instalado é usado com `PW_CHROMIUM=/opt/p
 9. ✅ Mapa e resumo da semana — rotas por ganho/perda e volume, explorar cidades; resultado separado por rotas, multas, filiais, estrutura e mais.
 10. ✅ Robôs de balanceamento e `docs/BALANCE.md` — sensato, imprudente e passivo jogam campanhas fixas; o teste regenera o relatório e confere as metas. Arrendamento com limite de crédito.
 11. ✅ Campanha de 100 semanas pela interface e relatório (`docs/RELATORIO-CAMPANHA.md`).
+12. ✅ Correções do relatório — consultora atenta a contrato parado e arrendado sem par, rescisão de contrato, compra de conjunto completo, melhores rotas, agenda de despesas e IPVA parcelado, contrato de partida e entrada de 10%.

@@ -63,3 +63,53 @@ Nesta ordem, se você concordar:
 
    Qualquer mudança nesse sentido precisa passar pelo teste de balanceamento.
 7. Depois das mudanças, rodar as duas campanhas de novo e comparar com este relatório.
+
+---
+
+# Depois da etapa 12
+
+Rejoguei as duas campanhas com a mesma semente e o mesmo estilo de jogo. O script agora usa os recursos novos como uma pessoa usaria: compra o conjunto completo, abre a rota pela tabela "Melhores rotas novas", deixa a consultora resolver contratos parados e recebe a confirmação ao aceitar contrato sem caminhão livre.
+
+| | Cauteloso antes | Cauteloso agora | Ousado antes | Ousado agora |
+|---|---|---|---|---|
+| Fim | falência na semana 83 | 100 semanas, Regional | 100 semanas, Regional | 100 semanas, **Estadual (semana 49)** |
+| Conjuntos no fim | 0 | 3 | 4 (+3 veículos sem par) | 24, com 5 filiais |
+| Resultado acumulado | −R$ 532 mil | −R$ 34 mil | −R$ 305 mil | **+R$ 1,62 milhão** |
+| Caixa no fim | falido | R$ 289 mil | R$ 63 mil | R$ 938 mil |
+| Turno (mediana / máximo) | 35 / 56 ms | 43 / 79 ms | 36 / 58 ms | 65 / 166 ms |
+| Erros de console / axe | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+
+## O que foi feito, por falha
+
+1. **Consultora cega a rota parada com contrato** → corrigida. Ela agora alerta "Contrato de X sem caminhão", com a multa semanal e o total até o fim. A ação é colocar um conjunto ocioso ou rescindir.
+2. **Sem saída de contrato** → rescisão pagando 6 semanas de multa do volume cheio. Há botão no cartão da rota (com confirmação) e ação na consultora.
+3. **Compra em duas etapas** → nova seção "Comprar conjunto completo", tudo ou nada. Caixa e limite do arrendador são checados para o par inteiro. Os robôs usam a mesma compra.
+4. **Recomendação que falha** → toda ação da consultora é testada antes de virar botão. Se falharia, o alerta mostra o motivo no lugar do botão. Veículo arrendado sem par ganha a ação "Devolver ao arrendador", e a revisão mostra quanto custa.
+5. **Começo duro**:
+   - contrato de partida garantido na sede (26 semanas, preço cheio, do tamanho de um caminhão);
+   - entrada mínima de 10% no financiamento;
+   - tabela "Melhores rotas novas" com as 5 melhores rotas para cada conjunto, inclusive um conjunto hipotético antes de comprar.
+6. **Custos grandes sem aviso**:
+   - IPVA em 3 parcelas mensais;
+   - agenda das próximas 12 semanas em Finanças (IPVA, fim de contratos, de arrendamentos e de carência);
+   - aviso da consultora 4 semanas antes do IPVA, urgente se o caixa não cobre.
+7. **Extra:**
+   - aceitar contrato sem caminhão livre pede confirmação, mostrando a multa semanal;
+   - o mapa do Painel passa a mostrar as filiais.
+
+## Balanceamento (robôs), depois das mudanças
+
+Todas as metas continuam batendo (`docs/BALANCE.md`):
+- o sensato chega a Nacional na mediana da semana 147, com 87,5% das campanhas chegando lá;
+- a margem mediana do sensato é 6,6%;
+- o imprudente quebra na mediana da semana 77;
+- o passivo estagna.
+
+## O que ainda pode melhorar
+
+- **O ousado agora cresce mais rápido que o robô sensato.** Chegou a Estadual na semana 49; o robô fica entre as semanas 44 e 176. O robô é conservador de propósito. Se o jogo ficar fácil demais para quem joga bem, os candidatos a apertar são:
+  - o limite do arrendamento;
+  - a meta de Nacional.
+- **O cauteloso estagna:** 3 conjuntos e um leve prejuízo em 100 semanas. É o comportamento esperado para quem guarda R$ 250 mil de reserva, mas um alerta da consultora do tipo "caixa parado demais" ajudaria esse jogador.
+- **A aba Rotas fica longa com muitas rotas**, com uma previsão completa por cartão. Um modo compacto (tabela) ajudaria a partir de 10 rotas.
+- **A abertura de filial pesa no resultado da semana** (cerca de −R$ 130 mil numa semana). Está correto contabilmente, mas assusta no resumo; dá para destacar como investimento.

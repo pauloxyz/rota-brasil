@@ -66,6 +66,8 @@ async function seguirConsultora(page: Page, semana: number, acoes: string[]) {
       // Rota nova perde dinheiro enquanto amadurece: não fecha nem retira nas primeiras semanas.
       if (/Fechar a rota|Retirar/i.test(rotulo) && semana < 20) continue;
       if (/^(Ver|Ir|Abrir a aba|Colocar em uma rota)/i.test(rotulo)) continue;
+      // Rescindir só quando o contrato não tem caminhão e não há compra à vista (o cauteloso prefere sair)
+      if (/^Rescindir/.test(rotulo) && PERFIL === 'ousado' && semana < 20) continue;
       await botao.click();
       acoes.push(`consultora: ${titulo} → ${rotulo} (${await aviso(page)})`);
       if (!(await page.getByRole('heading', { name: 'Consultora', level: 1 }).count())) await irPara(page, 'Consultora');
@@ -76,59 +78,46 @@ async function seguirConsultora(page: Page, semana: number, acoes: string[]) {
   }
 }
 
-/** Procura, pela tabela de previsão, a melhor rota nova para o conjunto ocioso. */
-async function abrirMelhorRota(page: Page, origens: string[], acoes: string[]): Promise<boolean> {
+/** Abre a melhor rota sugerida para o primeiro conjunto ocioso. */
+async function abrirMelhorRota(page: Page, acoes: string[]): Promise<boolean> {
   await irPara(page, 'Rotas');
-  const form = page.locator('section', { has: page.getByRole('heading', { name: 'Abrir nova rota' }) });
-  let melhor: { o: string; d: string; c: string; lucro: number } | null = null;
-  for (const o of origens) {
-    await form.getByLabel('Origem').selectOption(o);
-    const cargas = await form.getByLabel('Carga').locator('option').evaluateAll((os) => os.map((x) => (x as HTMLOptionElement).value));
-    const destinos = await form.getByLabel('Destino').locator('option').evaluateAll((os) => os.map((x) => (x as HTMLOptionElement).value).filter(Boolean));
-    for (const c of cargas) {
-      await form.getByLabel('Carga').selectOption(c);
-      for (const d of destinos) {
-        await form.getByLabel('Destino').selectOption(d);
-        if (!(await form.getByText('seu conjunto ocioso').count())) continue;
-        const linha = form.getByRole('row', { name: /Lucro semanal/ });
-        const madura = moeda(await linha.getByRole('cell').nth(1).innerText());
-        const agora = moeda(await linha.getByRole('cell').nth(0).innerText());
-        const nota = 0.3 * agora + 0.7 * madura;
-        if (!melhor || nota > melhor.lucro) melhor = { o, d, c, lucro: nota };
-      }
-    }
-  }
-  if (!melhor || melhor.lucro < (PERFIL === 'ousado' ? 0 : 800)) return false;
-  await form.getByLabel('Origem').selectOption(melhor.o);
-  await form.getByLabel('Carga').selectOption(melhor.c);
-  await form.getByLabel('Destino').selectOption(melhor.d);
-  await form.getByRole('button', { name: 'Abrir rota' }).click();
-  acoes.push(`rota: ${await aviso(page)} (nota prevista ${Math.round(melhor.lucro)}/sem)`);
+  const tabela = page.getByRole('table', { name: /Melhores rotas novas para: .*\(ocioso\)/ });
+  if (!(await tabela.count())) return false;
+  const linha = tabela.getByRole('row').nth(1);
+  const agora = moeda(await linha.getByRole('cell').nth(2).innerText());
+  const madura = moeda(await linha.getByRole('cell').nth(3).innerText());
+  const nota = 0.3 * agora + 0.7 * madura;
+  if (nota < (PERFIL === 'ousado' ? 0 : 800)) return false;
+  await linha.getByRole('button', { name: /^Abrir/ }).click();
+  acoes.push(`rota: ${await aviso(page)} (nota prevista ${Math.round(nota)}/sem)`);
   return true;
 }
 
-async function comprarConjunto(page: Page, implemento: string, acoes: string[], arrendar: boolean) {
+/** Compra um conjunto completo se a saída de caixa respeitar a reserva; o ousado arrenda quando não dá para financiar. */
+async function comprarConjunto(page: Page, implemento: string, acoes: string[]) {
   await irPara(page, 'Frota');
-  for (const [botao, dialogo] of [
-    ['Comprar Cavalo mecânico', 'Comprar cavalo mecânico'],
-    [`Comprar ${implemento}`, `Comprar ${implemento.toLowerCase()}`],
-  ]) {
-    await page.getByRole('button', { name: botao, exact: true }).click();
-    const dlg = page.getByRole('dialog', { name: dialogo });
-    if (arrendar) await dlg.getByRole('radio', { name: /Arrendar/ }).check();
-    else {
-      await dlg.getByRole('radio', { name: /Financiar/ }).check();
-      await dlg.getByLabel('Prazo').selectOption('208');
-    }
-    const confirmar = dlg.getByRole('button', { name: 'Confirmar' });
-    if (await confirmar.isDisabled()) {
+  const cx = await caixa(page);
+  await page.getByRole('button', { name: new RegExp(`^Conjunto com ${implemento.toLowerCase()}`) }).click();
+  const dlg = page.getByRole('dialog', { name: `Comprar conjunto com ${implemento.toLowerCase()}` });
+  await dlg.getByRole('radio', { name: /Financiar/ }).check();
+  await dlg.getByLabel('Prazo').selectOption('208');
+  const saida = moeda(await dlg.locator('dt:has-text("Sai do caixa agora") + dd').innerText());
+  const confirmar = dlg.getByRole('button', { name: 'Confirmar' });
+  if (cx - saida < RESERVA + FOLGA_COMPRA) {
+    if (PERFIL !== 'ousado' || cx < RESERVA) {
       await dlg.getByRole('button', { name: 'Cancelar' }).click();
-      acoes.push(`compra recusada: ${dialogo}`);
-      return;
+      return false;
     }
-    await confirmar.click();
+    await dlg.getByRole('radio', { name: /Arrendar/ }).check();
   }
+  if (await confirmar.isDisabled()) {
+    acoes.push(`compra recusada: ${(await dlg.getByRole('alert').allInnerTexts()).join(' ')}`);
+    await dlg.getByRole('button', { name: 'Cancelar' }).click();
+    return false;
+  }
+  await confirmar.click();
   acoes.push(`compra: ${await aviso(page)}`);
+  return true;
 }
 
 /** Aceita ofertas que pagam pelo menos o spot e cabem num conjunto. */
@@ -143,8 +132,16 @@ async function avaliarOfertas(page: Page, acoes: string[]): Promise<number> {
     const nome = (await o.getByRole('heading').innerText()).trim();
     const ok = moeda(preco[0]!) >= moeda(preco[1]!) && /~1 conjunto com carreta/.test(precisa);
     await o.getByRole('button', { name: ok ? /^Aceitar/ : /^Recusar/ }).click();
-    acoes.push(`${ok ? 'aceitou' : 'recusou'} contrato: ${nome} (${preco.join(' vs spot ').replace(/\s+/g, ' ')}, ${precisa})`);
-    if (ok) aceitas++;
+    const semCaminhao = page.getByRole('dialog', { name: 'Aceitar sem caminhão livre?' });
+    let aceitou = ok;
+    if (ok && (await semCaminhao.count())) {
+      // O cauteloso desiste quando o jogo avisa que falta caminhão; o ousado aceita e compra depois
+      aceitou = PERFIL === 'ousado';
+      await semCaminhao.getByRole('button', { name: aceitou ? 'Aceitar mesmo assim' : 'Cancelar' }).click();
+      if (!aceitou) await o.getByRole('button', { name: /^Recusar/ }).click();
+    }
+    acoes.push(`${aceitou ? 'aceitou' : 'recusou'} contrato: ${nome} (${preco.join(' vs spot ').replace(/\s+/g, ' ')}, ${precisa})`);
+    if (aceitou) aceitas++;
   }
   return aceitas;
 }
@@ -175,37 +172,38 @@ test(`campanha de 100 semanas pela interface (${PERFIL})`, async ({ page }) => {
     let e = await estado(page);
     if (e.encerrada) break;
 
+    const tFase = Date.now();
     if (s > 0) await seguirConsultora(page, s, acoes);
+    acoes.push(`t-consultora ${Date.now() - tFase}ms`);
     if (e.ofertas.length) await avaliarOfertas(page, acoes);
+    acoes.push(`t-ofertas ${Date.now() - tFase}ms`);
 
     e = await estado(page);
-    const origens: string[] = e.filiais.map((f: { cidadeId: string }) => f.cidadeId);
     const emRota = new Set(e.rotas.flatMap((r: { conjuntos: string[] }) => r.conjuntos));
     const ociosos = e.frota.filter((v: { tipo: string; id: string; acopladoA: string | null }) => v.tipo === 'cavalo' && v.acopladoA && !emRota.has(v.id)).length;
     const paradas = e.rotas.filter((r: { conjuntos: string[] }) => r.conjuntos.length === 0).length;
 
     // Compra quando sobra caixa além da reserva e a última compra já começou a render
     const cx = await caixa(page);
-    const entrada = 200_000; // ~20% de cavalo + implemento
-    const financia = cx > RESERVA + FOLGA_COMPRA + entrada;
-    const arrenda = PERFIL === 'ousado' && !financia && cx > RESERVA;
-    if (!e.crise && (financia || arrenda) && s - ultimaCompra >= INTERVALO_COMPRA && ociosos === 0) {
-      await comprarConjunto(page, paradas > 0 ? 'Carreta' : s % 3 === 2 ? 'Bitrem' : 'Carreta', acoes, arrenda);
-      ultimaCompra = s;
+    if (!e.crise && cx > RESERVA && s - ultimaCompra >= INTERVALO_COMPRA && ociosos === 0) {
+      if (await comprarConjunto(page, paradas > 0 ? 'Carreta' : s % 3 === 2 ? 'Bitrem' : 'Carreta', acoes)) ultimaCompra = s;
     }
     if (paradas > 0) await ocuparRotasParadas(page, acoes);
     e = await estado(page);
     const emRota2 = new Set(e.rotas.flatMap((r: { conjuntos: string[] }) => r.conjuntos));
-    if (e.frota.some((v: { tipo: string; id: string; acopladoA: string | null }) => v.tipo === 'cavalo' && v.acopladoA && !emRota2.has(v.id))) await abrirMelhorRota(page, origens, acoes);
+    if (e.frota.some((v: { tipo: string; id: string; acopladoA: string | null }) => v.tipo === 'cavalo' && v.acopladoA && !emRota2.has(v.id))) await abrirMelhorRota(page, acoes);
 
     // Segunda filial quando a frota passa de 6 conjuntos
     const conj = e.frota.filter((v: { tipo: string; acopladoA: string | null }) => v.tipo === 'cavalo' && v.acopladoA).length;
     if (conj >= 6 * e.filiais.length && (await caixa(page)) > RESERVA + 150_000) {
       await irPara(page, 'Mapa');
-      const alvo = e.filiais.length === 1 ? 'sao-paulo' : e.filiais.length === 2 ? 'goiania' : 'recife';
-      await page.getByLabel('Cidade', { exact: true }).selectOption(alvo);
-      await page.getByRole('button', { name: 'Abrir filial' }).click();
-      acoes.push(`filial: ${await aviso(page)}`);
+      const disponiveis = await page.getByLabel('Cidade', { exact: true }).locator('option').evaluateAll((os) => os.map((o) => (o as HTMLOptionElement).value));
+      const alvo = ['sao-paulo', 'goiania', 'recife', 'belo-horizonte', 'salvador', 'manaus'].find((c) => disponiveis.includes(c));
+      if (alvo) {
+        await page.getByLabel('Cidade', { exact: true }).selectOption(alvo);
+        await page.getByRole('button', { name: 'Abrir filial' }).click();
+        acoes.push(`filial: ${await aviso(page)}`);
+      }
     }
 
     // Fecha a semana
@@ -252,6 +250,8 @@ test(`campanha de 100 semanas pela interface (${PERFIL})`, async ({ page }) => {
       diagnosticos: await page.locator('.lista-diagnosticos h3, .lista-diagnosticos h4').allInnerTexts().then((t) => t.slice(0, 3).join(' / ')),
     });
 
+    mkdirSync('docs/campanha', { recursive: true });
+    writeFileSync(`docs/campanha/diario-${PERFIL}.json`, JSON.stringify(diario, null, 1));
     if ([1, 25, 50, 75, 100].includes(e.semana)) {
       for (const aba of ['Painel', 'Semana', 'Rotas', 'Finanças', 'Mapa', 'Consultora']) {
         await irPara(page, aba);
