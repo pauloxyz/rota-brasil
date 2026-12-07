@@ -1,4 +1,4 @@
-import { ARRENDAMENTO, CALENDARIO, DIFICULDADES, FINANCIAMENTO, INSOLVENCIA, VEICULOS, type DificuldadeId, type TipoVeiculo } from './balance';
+import { ARRENDAMENTO, CALENDARIO, CREDITO, DIFICULDADES, FINANCIAMENTO, INSOLVENCIA, VEICULOS, type DificuldadeId, type TipoVeiculo } from './balance';
 import type { GameState } from './tipos';
 
 /** Plano de recuperação judicial em vigor? */
@@ -60,4 +60,23 @@ export function cotarArrendamento(tipo: TipoVeiculo): CotacaoArrendamento {
     multaRescisao: parcela * ARRENDAMENTO.multaParcelas,
     totalPago: parcela * ARRENDAMENTO.prazoSemanas,
   };
+}
+
+const RECEITAS = new Set(['receita-frete', 'receita-contrato']);
+
+/** Receita (fretes e contratos) das últimas semanas fechadas. */
+export function receitaRecente(e: Pick<GameState, 'historico'>, semanas: number): number {
+  return e.historico.slice(-semanas).reduce((s, h) => s + h.lancamentos.reduce((t, l) => t + (RECEITAS.has(l.categoria) ? l.valor : 0), 0), 0);
+}
+
+/** Receita média semanal das últimas semanas fechadas (base dos limites de crédito). */
+export function receitaMediaSemanal(e: Pick<GameState, 'historico'>): number {
+  const n = Math.min(e.historico.length, CREDITO.janelaReceitaSemanas);
+  return n === 0 ? 0 : receitaRecente(e, n) / n;
+}
+
+/** Quanto ainda cabe de parcela semanal de arrendamento. */
+export function folgaArrendamento(e: Pick<GameState, 'historico' | 'frota'>): number {
+  const usado = e.frota.reduce((s, v) => s + (v.aquisicao.tipo === 'arrendado' ? v.aquisicao.parcela : 0), 0);
+  return ARRENDAMENTO.limiteBaseSemanal + ARRENDAMENTO.limiteSobreReceita * receitaMediaSemanal(e) - usado;
 }

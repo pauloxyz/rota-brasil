@@ -10,6 +10,7 @@ import {
   cotarFinanciamento,
   desacoplar,
   devolverArrendado,
+  folgaArrendamento,
   ehCavalo,
   FINANCIAMENTO,
   idadeSemanas,
@@ -307,6 +308,8 @@ function DialogoCompra({ jogo, tipo, onFechar }: { jogo: GameState; tipo: TipoVe
     modo === 'avista' ? { tipo: 'avista' } : modo === 'financiamento' ? { tipo: 'financiamento', entradaPct: entrada, prazoSemanas: prazo } : { tipo: 'arrendamento' };
   const saidaAgora = modo === 'avista' ? espec.precoNovo : modo === 'financiamento' ? fin.entrada : 0;
   const falta = saidaAgora > jogo.caixa;
+  const folgaLeasing = Math.max(0, folgaArrendamento(jogo));
+  const semLimite = modo === 'arrendamento' && arr.parcela > folgaLeasing;
 
   return (
     <Dialogo aberto titulo={`Comprar ${espec.nome.toLowerCase()}`} onFechar={onFechar}>
@@ -317,7 +320,7 @@ function DialogoCompra({ jogo, tipo, onFechar }: { jogo: GameState; tipo: TipoVe
             [
               ['avista', 'À vista', `${formatarMoeda(espec.precoNovo)} agora. Sem juros, mas consome o caixa.`],
               ['financiamento', 'Financiar', `Entrada + parcelas semanais com juros de ${formatarPct(fin.taxaAnual)} ao ano. O veículo é seu.`],
-              ['arrendamento', 'Arrendar (leasing)', `${formatarMoeda(arr.parcela)}/semana por ${arr.prazoSemanas} semanas, seguro incluso. Volta ao arrendador no fim.`],
+              ['arrendamento', 'Arrendar (leasing)', `${formatarMoeda(arr.parcela)}/semana por ${arr.prazoSemanas} semanas, seguro incluso. Volta ao arrendador no fim. Limite livre: ${formatarMoeda(folgaLeasing)}/semana.`],
             ] as const
           ).map(([valor, rotulo, explica]) => (
             <label key={valor} className={`opcao ${modo === valor ? 'marcada' : ''}`}>
@@ -374,6 +377,11 @@ function DialogoCompra({ jogo, tipo, onFechar }: { jogo: GameState; tipo: TipoVe
             Caixa insuficiente para esta forma de aquisição.
           </p>
         )}
+        {semLimite && (
+          <p className="erro-campo" role="alert">
+            O arrendador não aprova: a parcela passa do limite livre de arrendamento ({formatarMoeda(folgaLeasing)}/semana). O limite cresce com a receita.
+          </p>
+        )}
       </div>
       <div className="dialogo-acoes">
         <button type="button" className="botao-secundario" onClick={onFechar}>
@@ -382,7 +390,7 @@ function DialogoCompra({ jogo, tipo, onFechar }: { jogo: GameState; tipo: TipoVe
         <button
           type="button"
           className="botao-principal"
-          disabled={falta}
+          disabled={falta || semLimite}
           onClick={() => {
             if (agir((e) => comprarVeiculo(e, tipo, modalidade), `Compra concluída: ${espec.nome.toLowerCase()}.`)) onFechar();
           }}

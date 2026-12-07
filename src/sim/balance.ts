@@ -209,6 +209,9 @@ export const ARRENDAMENTO = {
   seguroIncluso: true,
   /** Semanas de antecedência do aviso de fim de contrato. */
   avisoFimSemanas: 8,
+  /** Análise de crédito do arrendador: soma das parcelas ≤ base + fração da receita média semanal. */
+  limiteBaseSemanal: 6000,
+  limiteSobreReceita: 0.12,
 } as const;
 
 export const IPVA = {
@@ -645,13 +648,13 @@ export const NIVEIS: Record<NivelId, { rotulo: string; descricao: string; meta: 
   estadual: {
     rotulo: 'Estadual',
     descricao: 'Referência no estado: bancos cobram menos e clientes maiores aparecem.',
-    meta: { conjuntos: 6, receita: 1_100_000, patrimonioLiquido: 1_500_000, regioes: 1, margemMinima: 0.03 },
+    meta: { conjuntos: 6, receita: 1_100_000, patrimonioLiquido: 1_000_000, regioes: 1, margemMinima: 0.03 },
     descontoJurosAnual: 0.02,
   },
   nacional: {
     rotulo: 'Nacional',
     descricao: 'Transportadora de alcance nacional. Objetivo do jogo alcançado.',
-    meta: { conjuntos: 20, receita: 4_000_000, patrimonioLiquido: 5_000_000, regioes: 3, margemMinima: 0.04 },
+    meta: { conjuntos: 25, receita: 6_000_000, patrimonioLiquido: 2_500_000, regioes: 3, margemMinima: 0.04 },
     descontoJurosAnual: 0.04,
   },
 };
@@ -677,4 +680,57 @@ export const CONSULTORA = {
   ignorarSemanas: 8,
   /** Quantos alertas aparecem no painel. */
   noPainel: 3,
+} as const;
+
+/** Implemento mais indicado para cada carga (ofertas, previsões e robôs). */
+export const IMPLEMENTO_PADRAO: Record<TipoCarga, TipoImplemento> = { seca: 'carreta', granel: 'bitrem', refrigerada: 'bau-refrigerado' };
+
+/* ───────────────────────────── ROBÔS DE BALANCEAMENTO ───────────────────────────── */
+
+/** Parâmetros dos jogadores automáticos usados nos testes de balanceamento. Não afetam o jogo. */
+export const ROBOS = {
+  sensato: {
+    /** Caixa mínimo a manter, em semanas de custos fixos. */
+    reservaSemanas: 6,
+    /** Lucro semanal previsto (rota madura) mínimo para comprar um conjunto novo. */
+    lucroMinimoCompra: 1500,
+    /** Lucro semanal previsto mínimo para abrir rota com conjunto ocioso. */
+    lucroMinimoRota: 0,
+    entradaFinanciamento: 0.2,
+    prazoFinanciamento: 208,
+    /** Sem caixa para a entrada, arrenda se a previsão cobrir a parcela com folga. */
+    folgaArrendamento: 2500,
+    /** Abre filial em região nova a partir deste número de conjuntos. */
+    conjuntosPorFilial: 6,
+    /** Fecha rota que dá prejuízo só depois de rodar este tempo. */
+    idadeMinimaParaFechar: 20,
+    /** Máximo de compras por semana. */
+    comprasPorSemana: 2,
+  },
+  imprudente: {
+    entradaFinanciamento: 0.2,
+    prazoFinanciamento: 104,
+    comprasPorSemana: 1,
+    /** Só compra com este caixa livre além da entrada (o único freio que respeita). */
+    caixaMinimoCompra: 140_000,
+    /** Pega capital de giro sempre que o caixa cai abaixo disto. */
+    caixaParaEmprestimo: 150_000,
+    filiaisMaximas: 3,
+    /** Aceita contratos até este múltiplo do número de conjuntos (promete mais do que entrega). */
+    contratosPorConjunto: 1,
+  },
+  /** Metas do teste de balanceamento (medianas entre as sementes). */
+  alvos: {
+    /** Semana em que o sensato chega a Nacional: “por volta do ano 3”. */
+    nacionalSensato: [104, 182],
+    /** Fração mínima de campanhas do sensato que chegam a Nacional. */
+    fracaoNacionalSensato: 0.5,
+    /** Semana da falência do imprudente. */
+    falenciaImprudente: [65, 124],
+    /** Margem da campanha do sensato. */
+    margemSensato: [0.05, 0.08],
+  },
+  /** Semanas simuladas por campanha e sementes usadas. */
+  semanas: 182,
+  sementes: [1, 2, 3, 4, 5, 6, 7, 8],
 } as const;

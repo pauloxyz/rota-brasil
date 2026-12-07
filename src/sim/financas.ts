@@ -1,27 +1,15 @@
 import { CALENDARIO, CREDITO, DIFICULDADES, INSOLVENCIA, METAS, NIVEIS, ORDEM_NIVEIS, RECUPERACAO, type MetaNivel, type NivelId } from './balance';
 import { cidade, type Regiao } from './data/cidades';
-import { emRecuperacao, motivoCreditoBloqueado, parcelaPrice, taxaSemanal } from './financas-calc';
+import { emRecuperacao, motivoCreditoBloqueado, parcelaPrice, receitaMediaSemanal, receitaRecente, taxaSemanal } from './financas-calc';
 import { montarConjuntos, valorMercado } from './frota';
 import { noticiar } from './pessoas';
 import type { GameState, Lancamento, Resultado } from './tipos';
 
 /* ───────────────────────── Indicadores ───────────────────────── */
 
-const RECEITAS = new Set(['receita-frete', 'receita-contrato']);
-
-/** Receita somada das últimas `semanas` fechadas. */
-export function receitaRecente(e: Pick<GameState, 'historico'>, semanas: number): number {
-  return e.historico.slice(-semanas).reduce((s, h) => s + h.lancamentos.reduce((t, l) => t + (RECEITAS.has(l.categoria) ? l.valor : 0), 0), 0);
-}
-
 /** Resultado (lucro ou prejuízo) somado das últimas `semanas` fechadas. */
 export function resultadoRecente(e: Pick<GameState, 'historico'>, semanas: number): number {
   return e.historico.slice(-semanas).reduce((s, h) => s + h.lancamentos.reduce((t, l) => t + (l.resultado ? l.valor : 0), 0), 0);
-}
-
-export function receitaMediaSemanal(e: Pick<GameState, 'historico'>): number {
-  const n = Math.min(e.historico.length, CREDITO.janelaReceitaSemanas);
-  return n === 0 ? 0 : receitaRecente(e, n) / n;
 }
 
 export interface Patrimonio {

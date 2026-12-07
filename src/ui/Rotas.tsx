@@ -38,7 +38,7 @@ import {
   type OfertaContrato,
   type Rota,
   type TipoCarga,
-  type TipoImplemento,
+  IMPLEMENTO_PADRAO,
 } from '../sim';
 import { useJogo } from '../store';
 import { Confirmar } from './Dialogo';
@@ -47,7 +47,6 @@ import { TabelaPrevisao } from './Previsao';
 import { nomeCarga, nomeCidade, nomeRota } from './rotulos';
 
 const CIDADES_ORDENADAS = [...CIDADES].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
-const IMPLEMENTO_PADRAO: Record<TipoCarga, TipoImplemento> = { seca: 'carreta', granel: 'bitrem', refrigerada: 'bau-refrigerado' };
 
 function conjuntosOciosos(jogo: GameState): Conjunto[] {
   const alocados = rotaDoCavalo(jogo);

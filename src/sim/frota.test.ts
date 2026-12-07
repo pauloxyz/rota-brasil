@@ -1,6 +1,6 @@
 import { ARRENDAMENTO, FINANCIAMENTO, VEICULOS } from './balance';
 import { criarPartida } from './criar';
-import { cotarArrendamento, cotarFinanciamento } from './financas-calc';
+import { cotarArrendamento, cotarFinanciamento, folgaArrendamento } from './financas-calc';
 import { acoplar, comprarVeiculo, desacoplar, devolverArrendado, montarConjuntos, precoRevenda, valorMercado, venderVeiculo } from './frota';
 import { avancarSemana, resultadoDaSemana } from './turno';
 import type { GameState, Resultado } from './tipos';
@@ -157,5 +157,30 @@ describe('turno', () => {
     const h = e.historico.at(-1)!;
     const delta = h.lancamentos.reduce((s, l) => s + (l.caixa ? l.valor : 0), 0);
     expect(h.caixaInicial + delta).toBeCloseTo(h.caixaFinal, 6);
+  });
+});
+
+describe('limite de arrendamento', () => {
+  it('o arrendador recusa quando as parcelas passam da base mais a fração da receita', () => {
+    let e = novo();
+    let aprovados = 0;
+    for (let i = 0; i < 20; i++) {
+      const r = comprarVeiculo(e, 'cavalo', { tipo: 'arrendamento' });
+      if (!r.ok) {
+        expect(r.erro).toMatch(/arrendador recusou/);
+        break;
+      }
+      e = r.estado;
+      aprovados++;
+    }
+    const parcela = cotarArrendamento('cavalo').parcela;
+    expect(aprovados).toBe(Math.floor(ARRENDAMENTO.limiteBaseSemanal / parcela));
+    expect(folgaArrendamento(e)).toBeLessThan(parcela);
+  });
+
+  it('o limite cresce com a receita média', () => {
+    const e = novo();
+    const comReceita = { ...e, historico: [{ semana: 0, caixaInicial: 0, caixaFinal: 0, lancamentos: [{ categoria: 'receita-frete' as const, descricao: '', valor: 100_000, caixa: true, resultado: true }] }] };
+    expect(folgaArrendamento(comReceita) - folgaArrendamento(e)).toBeCloseTo(100_000 * ARRENDAMENTO.limiteSobreReceita);
   });
 });

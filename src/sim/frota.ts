@@ -1,5 +1,5 @@
 import { ARRENDAMENTO, CALENDARIO, DESGASTE, FINANCIAMENTO, MERCADO_USADO, VEICULOS, type TipoImplemento, type TipoVeiculo } from './balance';
-import { cotarArrendamento, cotarFinanciamento, motivoCreditoBloqueado } from './financas-calc';
+import { cotarArrendamento, cotarFinanciamento, folgaArrendamento, motivoCreditoBloqueado } from './financas-calc';
 import { alocarMotoristasEm } from './pessoas';
 import type { GameState, Lancamento, Resultado, Veiculo } from './tipos';
 
@@ -118,6 +118,7 @@ export function comprarVeiculo(estado: GameState, tipo: TipoVeiculo, modalidade:
     registrar(e, { categoria: 'compra-veiculo', descricao: `Entrada do financiamento: ${nome}`, valor: -c.entrada, caixa: true, resultado: false });
   } else {
     const c = cotarArrendamento(tipo);
+    if (c.parcela > folgaArrendamento(e)) return { ok: false, erro: 'O arrendador recusou: as parcelas de arrendamento passariam do limite aprovado para a sua receita.' };
     criarVeiculo(e, tipo, e.semana, 0, { tipo: 'arrendado', parcela: c.parcela, semanasRestantes: c.prazoSemanas });
   }
   alocarMotoristasEm(e);
