@@ -303,7 +303,7 @@ export const MERCADO = {
   escalaDemanda: 30,
   decaimentoKm: 1500,
   /** Fatia do mercado que o jogador captura: de inicial (rota nova) a máxima (rota madura). */
-  fatiaInicial: 0.08,
+  fatiaInicial: 0.14,
   fatiaMaxima: 0.32,
   /** Semanas para a maturidade chegar a ~63% (constante de tempo). */
   constanteMaturidadeSemanas: 12,
@@ -716,10 +716,19 @@ export const CONSULTORA = {
 /** Implemento mais indicado para cada carga (ofertas, previsões e robôs). */
 export const IMPLEMENTO_PADRAO: Record<TipoCarga, TipoImplemento> = { seca: 'carreta', granel: 'bitrem', refrigerada: 'bau-refrigerado' };
 
-/** Sugestão de rotas novas (aba Rotas): nota = peso × lucro agora + (1 − peso) × lucro com a rota madura. */
+/** Pré-seleção de rotas novas: nota = peso × lucro agora + (1 − peso) × lucro com a rota madura. */
 export const SUGESTOES = {
   pesoAgora: 0.3,
-  quantas: 5,
+} as const;
+
+/** Planejador de rotas: a curva de maturação que a tela mostra. */
+export const PLANEJADOR = {
+  /** Semanas de operação somadas no resultado acumulado. */
+  horizonteSemanas: 26,
+  /** Rotas pré-selecionadas pela nota que ganham a curva completa (as outras sairiam do topo de qualquer jeito). */
+  candidatos: 22,
+  /** Linhas na tabela. */
+  quantas: 8,
 } as const;
 
 /* ───────────────────────────── ROBÔS DE BALANCEAMENTO ───────────────────────────── */

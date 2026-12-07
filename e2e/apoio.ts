@@ -38,12 +38,12 @@ export async function capturar(page: Page, etapa: string, nome: string, opcoes: 
 }
 
 /** Funda uma empresa pela interface, com semente fixa. */
-export async function fundarEmpresa(page: Page, filial = 'Curitiba', nome = 'Expresso Teste') {
+export async function fundarEmpresa(page: Page, filial = 'Curitiba', nome = 'Expresso Teste', semente = '7') {
   await page.goto('/');
   await page.getByLabel('Nome da empresa').fill(nome);
   await page.getByRole('radio', { name: new RegExp(filial) }).check();
   await page.getByText('Opções avançadas').click();
-  await page.getByLabel('Semente da partida (opcional)').fill('7');
+  await page.getByLabel('Semente da partida (opcional)').fill(semente);
   await page.getByRole('button', { name: 'Fundar empresa' }).click();
   await expect(page.getByRole('heading', { name: 'Painel' })).toBeVisible();
 }

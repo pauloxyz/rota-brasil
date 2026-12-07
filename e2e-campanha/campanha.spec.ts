@@ -8,8 +8,12 @@ import { capturar, fundarEmpresa, irPara, semViolacoesAxe, test } from '../e2e/a
  */
 
 const SEMANAS = 100;
-const ETAPA = `etapa-11/${process.env.PERFIL === 'ousado' ? 'ousado' : 'cauteloso'}`;
 const PERFIL = process.env.PERFIL === 'ousado' ? 'ousado' : 'cauteloso';
+/** Cidade da sede: define a dificuldade. Curitiba é o padrão; CIDADE=Recife joga o começo mais duro. */
+const CIDADE = process.env.CIDADE ?? 'Curitiba';
+const SEMENTE = process.env.SEMENTE ?? '7';
+const SUFIXO = `${PERFIL}${CIDADE === 'Curitiba' ? '' : `-${CIDADE.toLowerCase()}`}${SEMENTE === '7' ? '' : `-s${SEMENTE}`}`;
+const ETAPA = `etapa-11/${SUFIXO}`;
 /** Cauteloso: só financia com folga grande. Ousado: reserva menor e arrenda quando não dá para financiar. */
 const RESERVA = PERFIL === 'ousado' ? 60_000 : 180_000;
 const FOLGA_COMPRA = PERFIL === 'ousado' ? 0 : 70_000;
@@ -81,15 +85,18 @@ async function seguirConsultora(page: Page, semana: number, acoes: string[]) {
 /** Abre a melhor rota sugerida para o primeiro conjunto ocioso. */
 async function abrirMelhorRota(page: Page, acoes: string[]): Promise<boolean> {
   await irPara(page, 'Rotas');
-  const tabela = page.getByRole('table', { name: /Melhores rotas novas para: .*\(ocioso\)/ });
+  const tabela = page.getByRole('table', { name: /Melhores rotas para: .*\(ocioso\)/ });
   if (!(await tabela.count())) return false;
   const linha = tabela.getByRole('row').nth(1);
-  const agora = moeda(await linha.getByRole('cell').nth(2).innerText());
-  const madura = moeda(await linha.getByRole('cell').nth(3).innerText());
-  const nota = 0.3 * agora + 0.7 * madura;
-  if (nota < (PERFIL === 'ousado' ? 0 : 800)) return false;
+  // Colunas: carga, distância, lucro na 1ª semana, fica positiva em, consome até virar, lucro maduro, acumulado, ação.
+  const consome = moeda(await linha.getByRole('cell').nth(4).innerText());
+  const acumulado = moeda(await linha.getByRole('cell').nth(6).innerText());
+  if (acumulado / 26 < (PERFIL === 'ousado' ? 0 : 800)) return false;
+  // O caminhão parado custa de qualquer jeito: só não abre a rota se o buraco até virar não couber no caixa.
+  const caixa = (await estado(page)).caixa;
+  if (consome > Math.max(0, caixa - RESERVA)) return false;
   await linha.getByRole('button', { name: /^Abrir/ }).click();
-  acoes.push(`rota: ${await aviso(page)} (nota prevista ${Math.round(nota)}/sem)`);
+  acoes.push(`rota: ${await aviso(page)} (acumulado previsto ${Math.round(acumulado)} em 26 semanas, consome ${Math.round(consome)})`);
   return true;
 }
 
@@ -159,11 +166,11 @@ async function ocuparRotasParadas(page: Page, acoes: string[]) {
   }
 }
 
-test(`campanha de 100 semanas pela interface (${PERFIL})`, async ({ page }) => {
+test(`campanha de 100 semanas pela interface (${SUFIXO})`, async ({ page }) => {
   test.setTimeout(60 * 60_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   mkdirSync(`docs/capturas/${ETAPA}`, { recursive: true });
-  await fundarEmpresa(page, 'Curitiba', 'Transportes Araucária');
+  await fundarEmpresa(page, CIDADE, 'Transportes Araucária', SEMENTE);
   const diario: Diario[] = [];
   let ultimaCompra = -10;
 
@@ -251,7 +258,7 @@ test(`campanha de 100 semanas pela interface (${PERFIL})`, async ({ page }) => {
     });
 
     mkdirSync('docs/campanha', { recursive: true });
-    writeFileSync(`docs/campanha/diario-${PERFIL}.json`, JSON.stringify(diario, null, 1));
+    writeFileSync(`docs/campanha/diario-${SUFIXO}.json`, JSON.stringify(diario, null, 1));
     if ([1, 25, 50, 75, 100].includes(e.semana)) {
       for (const aba of ['Painel', 'Semana', 'Rotas', 'Finanças', 'Mapa', 'Consultora']) {
         await irPara(page, aba);
@@ -261,9 +268,9 @@ test(`campanha de 100 semanas pela interface (${PERFIL})`, async ({ page }) => {
     }
   }
   mkdirSync('docs/campanha', { recursive: true });
-  writeFileSync(`docs/campanha/diario-${PERFIL}.json`, JSON.stringify(diario, null, 1));
+  writeFileSync(`docs/campanha/diario-${SUFIXO}.json`, JSON.stringify(diario, null, 1));
   const fim = await estado(page);
-  writeFileSync(`docs/campanha/estado-final-${PERFIL}.json`, JSON.stringify({ semana: fim.semana, caixa: fim.caixa, nivel: fim.nivel, encerrada: fim.encerrada, recuperacao: fim.recuperacao, noticias: fim.noticias.slice(-30) }, null, 1));
+  writeFileSync(`docs/campanha/estado-final-${SUFIXO}.json`, JSON.stringify({ semana: fim.semana, caixa: fim.caixa, nivel: fim.nivel, encerrada: fim.encerrada, recuperacao: fim.recuperacao, noticias: fim.noticias.slice(-30) }, null, 1));
 
   if (fim.encerrada) return;
   // Celular no fim

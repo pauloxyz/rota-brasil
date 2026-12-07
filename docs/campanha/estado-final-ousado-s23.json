@@ -1,0 +1,159 @@
+{
+ "semana": 100,
+ "caixa": -42420,
+ "nivel": "regional",
+ "encerrada": null,
+ "recuperacao": null,
+ "noticias": [
+  {
+   "semana": 21,
+   "tipo": "alerta",
+   "texto": "Chuva forte e estradas interditadas no Nordeste: rotas da região rodam com menos viagens nesta semana."
+  },
+  {
+   "semana": 22,
+   "tipo": "alerta",
+   "texto": "Chuva forte e estradas interditadas no Nordeste: rotas da região rodam com menos viagens nesta semana."
+  },
+  {
+   "semana": 25,
+   "tipo": "alerta",
+   "texto": "Chuva forte e estradas interditadas no Nordeste: rotas da região rodam com menos viagens nesta semana."
+  },
+  {
+   "semana": 25,
+   "tipo": "info",
+   "texto": "Terminou o contrato com Peças Motorforte, que não quis renovar. A rota segue no spot."
+  },
+  {
+   "semana": 27,
+   "tipo": "alerta",
+   "texto": "Chuva forte e estradas interditadas no Sul: rotas da região rodam com menos viagens nesta semana."
+  },
+  {
+   "semana": 32,
+   "tipo": "ruim",
+   "texto": "Cerrado Express entrou em Curitiba → Caxias do Sul com frete mais barato. Sem resposta, você perde clientes do spot."
+  },
+  {
+   "semana": 40,
+   "tipo": "boa",
+   "texto": "Cerrado Express recuou em Curitiba → Caxias do Sul. O preço volta ao normal."
+  },
+  {
+   "semana": 41,
+   "tipo": "alerta",
+   "texto": "Chuva forte e estradas interditadas no Sul: rotas da região rodam com menos viagens nesta semana."
+  },
+  {
+   "semana": 47,
+   "tipo": "alerta",
+   "texto": "Chuva forte e estradas interditadas no Sudeste: rotas da região rodam com menos viagens nesta semana."
+  },
+  {
+   "semana": 51,
+   "tipo": "alerta",
+   "texto": "Chuva forte e estradas interditadas no Sudeste: rotas da região rodam com menos viagens nesta semana."
+  },
+  {
+   "semana": 51,
+   "tipo": "ruim",
+   "texto": "Um caminhão quebrou na estrada: guincho, reparo e dias parado."
+  },
+  {
+   "semana": 52,
+   "tipo": "alerta",
+   "texto": "Chuva forte e estradas interditadas no Norte: rotas da região rodam com menos viagens nesta semana."
+  },
+  {
+   "semana": 53,
+   "tipo": "alerta",
+   "texto": "Chuva forte e estradas interditadas no Sul: rotas da região rodam com menos viagens nesta semana."
+  },
+  {
+   "semana": 54,
+   "tipo": "alerta",
+   "texto": "Chuva forte e estradas interditadas no Sudeste: rotas da região rodam com menos viagens nesta semana."
+  },
+  {
+   "semana": 57,
+   "tipo": "ruim",
+   "texto": "Alta do diesel: a Petrobras reajustou o preço nas refinarias. O litro sobe 11%."
+  },
+  {
+   "semana": 57,
+   "tipo": "ruim",
+   "texto": "Assalto de carga! O seguro cobre a mercadoria, mas a franquia é sua."
+  },
+  {
+   "semana": 59,
+   "tipo": "ruim",
+   "texto": "Transvale Cargas entrou em Curitiba → Caxias do Sul com frete mais barato. Sem resposta, você perde clientes do spot."
+  },
+  {
+   "semana": 59,
+   "tipo": "ruim",
+   "texto": "Vanessa Alves pediu demissão; um terceirizado cobre a vaga até você contratar."
+  },
+  {
+   "semana": 62,
+   "tipo": "alerta",
+   "texto": "Chuva forte e estradas interditadas no Centro-Oeste: rotas da região rodam com menos viagens nesta semana."
+  },
+  {
+   "semana": 62,
+   "tipo": "info",
+   "texto": "Terminou o contrato com Bebidas Fonte Clara. O cliente propõe renovar: veja as ofertas."
+  },
+  {
+   "semana": 65,
+   "tipo": "alerta",
+   "texto": "Chuva forte e estradas interditadas no Norte: rotas da região rodam com menos viagens nesta semana."
+  },
+  {
+   "semana": 67,
+   "tipo": "ruim",
+   "texto": "Alta do diesel: a Petrobras reajustou o preço nas refinarias. O litro sobe 10%."
+  },
+  {
+   "semana": 69,
+   "tipo": "ruim",
+   "texto": "Alta do diesel: a Petrobras reajustou o preço nas refinarias. O litro sobe 13%."
+  },
+  {
+   "semana": 70,
+   "tipo": "alerta",
+   "texto": "Chuva forte e estradas interditadas no Sul: rotas da região rodam com menos viagens nesta semana."
+  },
+  {
+   "semana": 71,
+   "tipo": "boa",
+   "texto": "Transvale Cargas recuou em Curitiba → Caxias do Sul. O preço volta ao normal."
+  },
+  {
+   "semana": 76,
+   "tipo": "ruim",
+   "texto": "Greve dos caminhoneiros! Bloqueios nas rodovias por 2 semanas: a frota quase não roda."
+  },
+  {
+   "semana": 81,
+   "tipo": "alerta",
+   "texto": "Chuva forte e estradas interditadas no Sul: rotas da região rodam com menos viagens nesta semana."
+  },
+  {
+   "semana": 84,
+   "tipo": "alerta",
+   "texto": "Chuva forte e estradas interditadas no Sudeste: rotas da região rodam com menos viagens nesta semana."
+  },
+  {
+   "semana": 91,
+   "tipo": "ruim",
+   "texto": "Transvale Cargas entrou em São Paulo → Vitória com frete mais barato. Sem resposta, você perde clientes do spot."
+  },
+  {
+   "semana": 99,
+   "tipo": "alerta",
+   "texto": "Chuva forte e estradas interditadas no Centro-Oeste: rotas da região rodam com menos viagens nesta semana."
+  }
+ ]
+}

@@ -36,10 +36,3 @@ export function rotasNovasPossiveis(e: GameState, c: Conjunto, soCargaPrincipal 
   }
   return r;
 }
-
-/** As melhores rotas novas para o conjunto, pela nota. */
-export function melhoresRotasNovas(e: GameState, c: Conjunto, quantas: number = SUGESTOES.quantas): RotaSugerida[] {
-  return rotasNovasPossiveis(e, c)
-    .sort((a, b) => b.nota - a.nota)
-    .slice(0, quantas);
-}

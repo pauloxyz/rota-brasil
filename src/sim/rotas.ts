@@ -212,7 +212,7 @@ export interface Previsao {
   ataque: Cenario;
 }
 
-function cenario(p: ParametrosRota): Cenario {
+export function cenario(p: ParametrosRota): Cenario {
   const sim = simularRota(p);
   const fixos = custosFixosConjuntos(p, sim.kmPorConjunto);
   const riscos = p.conjuntos.reduce((s, c) => s + riscoEsperado(c, { ...p, jornada: p.jornada ?? 'padrao', sobrepeso: p.sobrepeso ?? false }), 0);

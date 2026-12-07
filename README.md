@@ -13,6 +13,17 @@ npm run e2e        # Playwright: fluxo, axe (zero violações) e capturas em doc
 
 No ambiente de nuvem, o Chromium pré-instalado é usado com `PW_CHROMIUM=/opt/pw-browsers/chromium npm run e2e`.
 
+Campanhas de 100 semanas jogadas pela interface (relatório em `docs/RELATORIO-CAMPANHA.md`):
+
+```bash
+PERFIL=cauteloso                npx playwright test -c playwright.campanha.config.ts
+PERFIL=ousado                   npx playwright test -c playwright.campanha.config.ts
+PERFIL=cauteloso CIDADE=Recife  npx playwright test -c playwright.campanha.config.ts
+```
+
+`SEMENTE=99` repete a campanha com outra semente (o padrão é 7) e grava os arquivos com o sufixo da
+semente, para comparar campanhas entre si.
+
 ## Regras de arquitetura (verificadas por teste)
 
 - `src/sim` é a simulação pura: não importa React/Zustand/UI, não usa `Math.random` nem `Date.now`; é determinística pela semente (`Rng` com estado no save).
@@ -36,3 +47,4 @@ No ambiente de nuvem, o Chromium pré-instalado é usado com `PW_CHROMIUM=/opt/p
 12. ✅ Correções do relatório — consultora atenta a contrato parado e arrendado sem par, rescisão de contrato, compra de conjunto completo, melhores rotas, agenda de despesas e IPVA parcelado, contrato de partida e entrada de 10%.
 13. ✅ Começo personalizado — caixa, número de conjuntos e frota nova ou usada na criação da empresa (save v9).
 14. ✅ Repaginada visual — tema "estrada à noite": asfalto azulado, faixa amarela de rodovia, tipografia Barlow (letra de placa de estrada) servida pelo próprio site, mapa iluminado e painel reorganizado.
+15. ✅ Planejador de rotas e entrada de mercado — estudo em `docs/ESTUDO-ROTAS.md`: nenhuma rota nova dava lucro na primeira semana em nenhuma cidade; a fatia inicial de mercado subiu de 8% para 14% e a aba Rotas ganhou o planejador, que simula 26 semanas de maturação e ordena pelo resultado acumulado.

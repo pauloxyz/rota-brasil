@@ -1,0 +1,159 @@
+{
+ "semana": 100,
+ "caixa": 200818,
+ "nivel": "regional",
+ "encerrada": null,
+ "recuperacao": null,
+ "noticias": [
+  {
+   "semana": 61,
+   "tipo": "alerta",
+   "texto": "Chuva forte e estradas interditadas no Norte: rotas da região rodam com menos viagens nesta semana."
+  },
+  {
+   "semana": 61,
+   "tipo": "alerta",
+   "texto": "Chuva forte e estradas interditadas no Nordeste: rotas da região rodam com menos viagens nesta semana."
+  },
+  {
+   "semana": 61,
+   "tipo": "ruim",
+   "texto": "Rodosul Logística entrou em Paranaguá → São Paulo com frete mais barato. Sem resposta, você perde clientes do spot."
+  },
+  {
+   "semana": 62,
+   "tipo": "boa",
+   "texto": "Transvale Cargas recuou em Santos → Curitiba. O preço volta ao normal."
+  },
+  {
+   "semana": 64,
+   "tipo": "ruim",
+   "texto": "Greve dos caminhoneiros! Bloqueios nas rodovias por 2 semanas: a frota quase não roda."
+  },
+  {
+   "semana": 64,
+   "tipo": "alerta",
+   "texto": "Chuva forte e estradas interditadas no Centro-Oeste: rotas da região rodam com menos viagens nesta semana."
+  },
+  {
+   "semana": 64,
+   "tipo": "ruim",
+   "texto": "Assalto de carga! O seguro cobre a mercadoria, mas a franquia é sua."
+  },
+  {
+   "semana": 65,
+   "tipo": "alerta",
+   "texto": "Chuva forte e estradas interditadas no Norte: rotas da região rodam com menos viagens nesta semana."
+  },
+  {
+   "semana": 65,
+   "tipo": "alerta",
+   "texto": "Chuva forte e estradas interditadas no Nordeste: rotas da região rodam com menos viagens nesta semana."
+  },
+  {
+   "semana": 68,
+   "tipo": "ruim",
+   "texto": "Um caminhão quebrou na estrada: guincho, reparo e dias parado."
+  },
+  {
+   "semana": 69,
+   "tipo": "alerta",
+   "texto": "Chuva forte e estradas interditadas no Norte: rotas da região rodam com menos viagens nesta semana."
+  },
+  {
+   "semana": 70,
+   "tipo": "ruim",
+   "texto": "Transvale Cargas entrou em Joinville → Curitiba com frete mais barato. Sua equipe comercial responde baixando o preço."
+  },
+  {
+   "semana": 73,
+   "tipo": "boa",
+   "texto": "Transvale Cargas desistiu de Joinville → Curitiba depois da sua resposta no preço."
+  },
+  {
+   "semana": 74,
+   "tipo": "boa",
+   "texto": "Rodosul Logística recuou em Paranaguá → São Paulo. O preço volta ao normal."
+  },
+  {
+   "semana": 79,
+   "tipo": "ruim",
+   "texto": "Rodosul Logística entrou em Curitiba → Uberlândia com frete mais barato. Sem resposta, você perde clientes do spot."
+  },
+  {
+   "semana": 80,
+   "tipo": "alerta",
+   "texto": "Chuva forte e estradas interditadas no Sul: rotas da região rodam com menos viagens nesta semana."
+  },
+  {
+   "semana": 82,
+   "tipo": "alerta",
+   "texto": "Chuva forte e estradas interditadas no Nordeste: rotas da região rodam com menos viagens nesta semana."
+  },
+  {
+   "semana": 82,
+   "tipo": "ruim",
+   "texto": "Assalto de carga! O seguro cobre a mercadoria, mas a franquia é sua."
+  },
+  {
+   "semana": 83,
+   "tipo": "ruim",
+   "texto": "Transvale Cargas entrou em Joinville → Campinas com frete mais barato. Sem resposta, você perde clientes do spot."
+  },
+  {
+   "semana": 83,
+   "tipo": "ruim",
+   "texto": "Transvale Cargas entrou em Santos → Campinas com frete mais barato. Sem resposta, você perde clientes do spot."
+  },
+  {
+   "semana": 85,
+   "tipo": "ruim",
+   "texto": "Um caminhão quebrou na estrada: guincho, reparo e dias parado."
+  },
+  {
+   "semana": 88,
+   "tipo": "ruim",
+   "texto": "Transvale Cargas entrou em Joinville → Curitiba com frete mais barato. Sua equipe comercial responde baixando o preço."
+  },
+  {
+   "semana": 89,
+   "tipo": "ruim",
+   "texto": "Rodosul Logística entrou em Santos → Curitiba com frete mais barato. Sem resposta, você perde clientes do spot."
+  },
+  {
+   "semana": 91,
+   "tipo": "boa",
+   "texto": "Transvale Cargas recuou em Santos → Campinas. O preço volta ao normal."
+  },
+  {
+   "semana": 92,
+   "tipo": "boa",
+   "texto": "Transvale Cargas desistiu de Joinville → Curitiba depois da sua resposta no preço."
+  },
+  {
+   "semana": 92,
+   "tipo": "ruim",
+   "texto": "Cerrado Express entrou em Paranaguá → São Paulo com frete mais barato. Sem resposta, você perde clientes do spot."
+  },
+  {
+   "semana": 95,
+   "tipo": "ruim",
+   "texto": "Rosângela Silva pediu demissão; um terceirizado cobre a vaga até você contratar."
+  },
+  {
+   "semana": 97,
+   "tipo": "boa",
+   "texto": "Transvale Cargas recuou em Joinville → Campinas. O preço volta ao normal."
+  },
+  {
+   "semana": 98,
+   "tipo": "boa",
+   "texto": "Rodosul Logística recuou em Curitiba → Uberlândia. O preço volta ao normal."
+  },
+  {
+   "semana": 98,
+   "tipo": "ruim",
+   "texto": "Marcos Mendes pediu demissão; um terceirizado cobre a vaga até você contratar."
+  }
+ ]
+}

@@ -326,7 +326,10 @@ meter::-moz-meter-bar { background: var(--faixa); border-radius: 999px; }
 .rota-colunas h3:first-child { margin-top: 0; }
 .lista-simples { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.35rem; }
 .lista-simples li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 1rem; }
+.nota-parado { background: rgba(111, 168, 255, 0.1); border-left: 4px solid var(--azul); padding: 0.55rem 0.8rem; border-radius: 0 6px 6px 0; margin: 0 0 0.9rem; font-size: 0.95rem; }
+.resumo-maturacao { background: rgba(95, 214, 143, 0.1); border: 1px solid rgba(95, 214, 143, 0.35); color: var(--texto); padding: 0.55rem 0.8rem; border-radius: 6px; margin: 0.75rem 0 0; }
 .alerta-suave { background: rgba(255, 165, 89, 0.12); border: 1px solid rgba(255, 165, 89, 0.45); color: #ffd0a6; padding: 0.55rem 0.8rem; border-radius: 6px; margin: 0; }
+.resumo-maturacao.alerta-suave { margin: 0.75rem 0 0; }
 .botao-link.perigo { color: #ff9a9a; }
 .botao-link:disabled { color: #7e8b9c; cursor: not-allowed; text-decoration: none; }
 .em-rota { margin: 0.1rem 0; font-weight: 600; color: var(--verde); }
@@ -488,6 +491,7 @@ meter::-moz-meter-bar { background: var(--faixa); border-radius: 999px; }
 .tabela-rotas-mapa tbody th { white-space: normal; }
 .tabela-melhores caption { text-align: left; font-weight: 600; padding-bottom: 0.4rem; color: var(--texto-2); }
 .tabela-melhores tbody th { white-space: normal; min-width: 10rem; }
+.tabela-melhores td:last-child { white-space: nowrap; }
 .campo-semana { max-width: 320px; }
 .tabela-origem { width: 100%; border-collapse: collapse; font-size: 0.94rem; }
 .tabela-origem th, .tabela-origem td { padding: 0.4rem 0.5rem; border-bottom: 1px solid rgba(255, 255, 255, 0.06); text-align: left; vertical-align: middle; }

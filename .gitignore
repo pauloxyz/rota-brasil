@@ -3,3 +3,6 @@ dist
 test-results
 playwright-report
 *.log
+
+# capturas de campanhas de investigação com outras sementes
+docs/capturas/etapa-11/*-s[0-9]*/

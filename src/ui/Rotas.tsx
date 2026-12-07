@@ -42,7 +42,10 @@ import {
   CONTRATOS,
   custoRescisao,
   rescindirContrato,
-  melhoresRotasNovas,
+  planejarRotas,
+  curvaRota,
+  custoParado,
+  CARGAS,
   type TipoImplemento,
 } from '../sim';
 import { useJogo } from '../store';
@@ -452,63 +455,96 @@ const IMPLEMENTOS = (Object.keys(VEICULOS) as (keyof typeof VEICULOS)[]).filter(
 function MelhoresRotas({ jogo, ociosos }: { jogo: GameState; ociosos: Conjunto[] }) {
   const agir = useJogo((s) => s.agir);
   const idSel = useId();
+  const idCarga = useId();
   const idTabela = useId();
   const opcoes = [
     ...ociosos.map((c) => ({ valor: c.cavalo.id, rotulo: `${rotuloVeiculo(c.cavalo)} + ${rotuloVeiculo(c.implemento)} (ocioso)`, ocioso: c as Conjunto | null, impl: c.implemento.tipo as TipoImplemento })),
     ...IMPLEMENTOS.map((t) => ({ valor: `novo:${t}`, rotulo: `Conjunto novo com ${VEICULOS[t].nome.toLowerCase()}`, ocioso: null as Conjunto | null, impl: t })),
   ];
   const [escolha, setEscolha] = useState('');
+  const [filtroCarga, setFiltroCarga] = useState('');
   const atual = opcoes.find((o) => o.valor === escolha) ?? opcoes[0]!;
-  const lista = useMemo(
-    () => melhoresRotasNovas(jogo, atual.ocioso ?? conjuntoHipotetico(atual.impl, jogo.semana)),
+  const cargasDoConjunto = CARGAS.filter((c) => aceitaCarga(atual.impl, c));
+  const carga = cargasDoConjunto.includes(filtroCarga as TipoCarga) ? (filtroCarga as TipoCarga) : undefined;
+  const plano = useMemo(
+    () => planejarRotas(jogo, atual.ocioso ?? conjuntoHipotetico(atual.impl, jogo.semana), { carga }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [jogo, atual.valor],
+    [jogo, atual.valor, carga],
   );
 
-  function abrir(o: string, d: string, carga: TipoCarga) {
-    const c = atual.ocioso;
-    if (!c) return;
+  function abrir(o: string, d: string, c: TipoCarga) {
+    const conj = atual.ocioso;
+    if (!conj) return;
     agir((e) => {
-      const r = criarRota(e, o, d, carga);
+      const r = criarRota(e, o, d, c);
       if (!r.ok) return r;
-      return atribuirConjunto(r.estado, r.estado.rotas.at(-1)!.id, c.cavalo.id);
+      return atribuirConjunto(r.estado, r.estado.rotas.at(-1)!.id, conj.cavalo.id);
     }, `Rota aberta: ${nomeRota({ origemId: o, destinoId: d })}, com um conjunto rodando.`);
   }
 
+  const horizonte = plano.melhores[0]?.curva.horizonteSemanas ?? 0;
+  const parado = custoParado(jogo, atual.ocioso ?? conjuntoHipotetico(atual.impl, jogo.semana));
+
   return (
     <section className="cartao" aria-labelledby="t-melhores">
-      <h2 id="t-melhores">Melhores rotas novas</h2>
+      <h2 id="t-melhores">Planejador de rotas</h2>
       <p className="dica">
-        As rotas que este conjunto pode abrir a partir das suas filiais, pela previsão. Rota nova começa com pouca carga e melhora ao amadurecer.
+        Rota nova começa com pouca carga e melhora ao amadurecer, então o lucro da primeira semana engana. A coluna que decide é o{' '}
+        <strong>resultado acumulado</strong>, que já desconta o prejuízo do começo; a de <strong>consumo até virar</strong> diz quanto de caixa
+        a rota pede emprestado no caminho.
       </p>
-      <div className="campo">
-        <label htmlFor={idSel}>Para o conjunto</label>
-        <select id={idSel} value={atual.valor} onChange={(ev) => setEscolha(ev.target.value)}>
-          {opcoes.map((o) => (
-            <option key={o.valor} value={o.valor}>
-              {o.rotulo}
-            </option>
-          ))}
-        </select>
+      <div className="campos-linha">
+        <div className="campo">
+          <label htmlFor={idSel}>Para o conjunto</label>
+          <select id={idSel} value={atual.valor} onChange={(ev) => setEscolha(ev.target.value)}>
+            {opcoes.map((o) => (
+              <option key={o.valor} value={o.valor}>
+                {o.rotulo}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="campo">
+          <label htmlFor={idCarga}>Carga</label>
+          <select id={idCarga} value={carga ?? ''} onChange={(ev) => setFiltroCarga(ev.target.value)}>
+            <option value="">Todas que este conjunto leva</option>
+            {cargasDoConjunto.map((c) => (
+              <option key={c} value={c}>
+                {nomeCarga(c)}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
-      {lista.length === 0 ? (
-        <p>Nenhuma rota nova possível para este conjunto perto das filiais.</p>
+      <p className="dica">
+        {plano.possiveis} {plano.possiveis === 1 ? 'rota possível' : 'rotas possíveis'}{carga ? ` de ${nomeCarga(carga).toLowerCase()}` : ''} a partir das suas
+        filiais; {plano.promissoras} {plano.promissoras === 1 ? 'dá' : 'dão'} lucro com a rota madura.
+      </p>
+      <p className="nota-parado">
+        Parado, este conjunto custa <strong>{formatarMoeda(parado)}</strong> por semana em salário, estrutura, seguro e depreciação. O lucro abaixo já
+        desconta esse custo: rota que perde menos que isso ainda é melhor do que deixar o caminhão na garagem.
+      </p>
+      {plano.melhores.length === 0 ? (
+        <p>{carga ? `Nenhuma rota de ${nomeCarga(carga).toLowerCase()} perto das suas filiais: nem toda região gera essa carga.` : 'Nenhuma rota nova possível para este conjunto perto das filiais.'}</p>
       ) : (
         <div className="rolagem" tabIndex={0} role="region" aria-labelledby={idTabela}>
           <table className="tabela-previsao tabela-melhores">
-            <caption id={idTabela}>Melhores rotas novas para: {atual.rotulo}</caption>
+            <caption id={idTabela}>Melhores rotas para: {atual.rotulo}</caption>
             <thead>
               <tr>
                 <th scope="col">Rota</th>
                 <th scope="col">Carga</th>
                 <th scope="col">Distância</th>
-                <th scope="col">Lucro agora</th>
+                <th scope="col">Lucro na 1ª semana</th>
+                <th scope="col">Fica positiva em</th>
+                <th scope="col">Caixa que consome</th>
                 <th scope="col">Lucro com a rota madura</th>
+                <th scope="col">Acumulado em {horizonte} semanas</th>
                 {atual.ocioso && <th scope="col">Ação</th>}
               </tr>
             </thead>
             <tbody>
-              {lista.map((x) => {
+              {plano.melhores.map((x) => {
                 const nome = nomeRota(x);
                 return (
                   <tr key={`${x.origemId}-${x.destinoId}-${x.carga}`}>
@@ -516,7 +552,12 @@ function MelhoresRotas({ jogo, ociosos }: { jogo: GameState; ociosos: Conjunto[]
                     <td>{nomeCarga(x.carga)}</td>
                     <td>{formatarKm(distanciaKm(x.origemId, x.destinoId))}</td>
                     <td className={x.previsao.agora.lucro < 0 ? 'negativo' : ''}>{formatarMoeda(x.previsao.agora.lucro)}</td>
+                    <td>{rotuloSemanasAteLucro(x.curva.semanasAteLucro, horizonte)}</td>
+                    <td className={x.curva.buraco < 0 ? 'negativo' : ''}>{x.curva.buraco < 0 ? formatarMoeda(-x.curva.buraco) : '—'}</td>
                     <td className={x.previsao.madura.lucro < 0 ? 'negativo' : ''}>{formatarMoeda(x.previsao.madura.lucro)}</td>
+                    <td className={x.curva.acumulado < 0 ? 'negativo' : 'positivo'}>
+                      <strong>{formatarMoeda(x.curva.acumulado)}</strong>
+                    </td>
                     {atual.ocioso && (
                       <td>
                         <button type="button" className="botao-secundario pequeno" onClick={() => abrir(x.origemId, x.destinoId, x.carga)}>
@@ -534,6 +575,32 @@ function MelhoresRotas({ jogo, ociosos }: { jogo: GameState; ociosos: Conjunto[]
       {!atual.ocioso && <p className="dica">Para abrir uma destas rotas, compre o conjunto na aba Frota.</p>}
     </section>
   );
+}
+
+/**
+ * O que a tabela de uma semana não conta: quando a rota vira e quanto deixa no fim das contas.
+ * "Fica positiva" é a primeira semana no azul; a sazonalidade pode derrubar alguma semana depois,
+ * e é por isso que quem decide é o acumulado.
+ */
+function ResumoMaturacao({ jogo, origem, destino, carga, conjunto }: { jogo: GameState; origem: string; destino: string; carga: TipoCarga; conjunto: Conjunto }) {
+  const curva = useMemo(
+    () => curvaRota({ ...contextoRota(jogo, origem, destino), origemId: origem, destinoId: destino, carga, semana: jogo.semana, dificuldade: jogo.empresa.dificuldade, conjuntos: [conjunto] }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [jogo, origem, destino, carga, conjunto.cavalo.id],
+  );
+  return (
+    <p className={`resumo-maturacao${curva.acumulado < 0 ? ' alerta-suave' : ''}`}>
+      Rodando sempre, esta rota {curva.semanasAteLucro === null ? <>não fica positiva em {curva.horizonteSemanas} semanas</> : <>fica positiva na <strong>{rotuloSemanasAteLucro(curva.semanasAteLucro, curva.horizonteSemanas)}</strong> de operação</>}
+      {curva.buraco < 0 && <>, consome até <strong>{formatarMoeda(-curva.buraco)}</strong> de caixa no caminho</>} e acumula{' '}
+      <strong className={curva.acumulado < 0 ? 'negativo' : 'positivo'}>{formatarMoeda(curva.acumulado)}</strong> em {curva.horizonteSemanas} semanas.
+    </p>
+  );
+}
+
+function rotuloSemanasAteLucro(semanas: number | null, horizonte: number): string {
+  if (semanas === null) return `nunca em ${horizonte} semanas`;
+  if (semanas === 0) return 'já na 1ª semana';
+  return `${semanas + 1}ª semana`;
 }
 
 function NovaRota({ jogo, ociosos }: { jogo: GameState; ociosos: Conjunto[] }) {
@@ -632,6 +699,7 @@ function NovaRota({ jogo, ociosos }: { jogo: GameState; ociosos: Conjunto[] }) {
               :
             </p>
             <TabelaPrevisao previsao={previsao} titulo={`Previsão semanal da nova rota ${nomeRota({ origemId: origem, destinoId: destino })}`} />
+            <ResumoMaturacao jogo={jogo} origem={origem} destino={destino} carga={carga} conjunto={conjunto} />
           </>
         )
       )}

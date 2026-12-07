@@ -1,6 +1,6 @@
 {
  "semana": 100,
- "caixa": 289184,
+ "caixa": 270020,
  "nivel": "regional",
  "encerrada": null,
  "recuperacao": null,
@@ -132,8 +132,8 @@
   },
   {
    "semana": 97,
-   "tipo": "ruim",
-   "texto": "Alta do diesel: a Petrobras reajustou o preço nas refinarias. O litro sobe 10%."
+   "tipo": "alerta",
+   "texto": "Chuva forte e estradas interditadas no Sudeste: rotas da região rodam com menos viagens nesta semana."
   }
  ]
 }

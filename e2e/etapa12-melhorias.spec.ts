@@ -12,9 +12,9 @@ for (const tela of LARGURAS) {
 
       // Melhores rotas para o conjunto ocioso: abre a primeira
       await irPara(page, 'Rotas');
-      const melhores = page.locator('section', { has: page.getByRole('heading', { name: 'Melhores rotas novas' }) });
-      const tabela = melhores.getByRole('table', { name: /Melhores rotas novas para: Cavalo mecânico 01/ });
-      await expect(tabela.getByRole('row')).toHaveCount(6);
+      const melhores = page.locator('section', { has: page.getByRole('heading', { name: 'Planejador de rotas' }) });
+      const tabela = melhores.getByRole('table', { name: /Melhores rotas para: Cavalo mecânico 01/ });
+      await expect(tabela.getByRole('row')).toHaveCount(9);
       await semViolacoesAxe(page, `melhores rotas ${tela.nome}`);
       await capturar(page, ETAPA, `melhores-rotas-${tela.width}`);
       await tabela.getByRole('button', { name: /^Abrir/ }).first().click();

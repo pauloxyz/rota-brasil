@@ -113,3 +113,70 @@ Todas as metas continuam batendo (`docs/BALANCE.md`):
 - **O cauteloso estagna:** 3 conjuntos e um leve prejuízo em 100 semanas. É o comportamento esperado para quem guarda R$ 250 mil de reserva, mas um alerta da consultora do tipo "caixa parado demais" ajudaria esse jogador.
 - **A aba Rotas fica longa com muitas rotas**, com uma previsão completa por cartão. Um modo compacto (tabela) ajudaria a partir de 10 rotas.
 - **A abertura de filial pesa no resultado da semana** (cerca de −R$ 130 mil numa semana). Está correto contabilmente, mas assusta no resumo; dá para destacar como investimento.
+
+---
+
+# Depois da etapa 15
+
+Rejoguei as campanhas com o planejador de rotas e a fatia inicial de mercado em 14% (o estudo está em
+`docs/ESTUDO-ROTAS.md`). O script passou a decidir como o planejador manda: escolhe a rota pelo
+resultado acumulado em 26 semanas, não pelo lucro da primeira semana, e só abre rota cujo buraco de
+caixa cabe no que sobra da reserva. Entrou também uma terceira campanha, a partir de **Recife**, para
+medir a cidade difícil que motivou o estudo.
+
+| | Cauteloso | Ousado | Cauteloso em Recife |
+|---|---|---|---|
+| Fim | 100 semanas, Regional | 100 semanas, **Estadual (semana 88)** | 100 semanas, Regional |
+| Conjuntos / rotas / filiais | 3 / 2 / 1 | 9 / 8 / 2 | 3 / 2 / 1 |
+| Caixa no fim | R$ 270 mil | R$ 518 mil | R$ 272 mil |
+| Resultado acumulado | −R$ 50 mil | +R$ 418 mil | −R$ 8 mil |
+| Turno (mediana / máximo) | 61 / 106 ms | 72 / 106 ms | 60 / 89 ms |
+| Erros de console / axe | 0 / 0 | 0 / 0 | 0 / 0 |
+
+O resultado que importa para o estudo é o de Recife: **a campanha sobrevive as 100 semanas** com
+R$ 272 mil em caixa e quase no zero a zero, onde antes a rampa de entrada era um poço de R$ 7,4 mil
+por rota aberta. O jogador conservador no Nordeste ainda não cresce — continua Regional —, mas já não
+é um começo perdido.
+
+## O ousado terminou com menos caixa do que na etapa 12. Isso é regressão?
+
+Não é possível afirmar que seja, e vale explicar por quê, porque a comparação direta engana. Na etapa
+12 o ousado terminou Estadual na semana 49 com 24 conjuntos e +R$ 1,62 milhão; agora termina Estadual
+na semana 88 com 9 conjuntos e +R$ 418 mil. Duas medições feitas para investigar:
+
+**1. As quatro sementes do mesmo perfil ousado, com o mesmo código:**
+
+| Semente | 7 | 11 | 23 | 99 |
+|---|---|---|---|---|
+| Fim | Estadual (88) | Estadual (98) | Regional | Regional |
+| Conjuntos | 9 | 13 | 4 | 10 |
+| Caixa no fim | R$ 518 mil | R$ 461 mil | **−R$ 42 mil** | R$ 201 mil |
+| Acumulado | +R$ 418 mil | +R$ 350 mil | **−R$ 372 mil** | +R$ 124 mil |
+
+De uma semente para outra, o mesmo jogador vai de −R$ 372 mil a +R$ 418 mil. A dispersão é maior do
+que a diferença que se queria medir: **uma campanha isolada não mede balanceamento.** (Rodar com
+outra semente: `PERFIL=ousado SEMENTE=23 npx playwright test -c playwright.campanha.config.ts`.)
+
+**2. A medida que mede: os robôs.** São 8 sementes com política fixa, escrita em código — a decisão
+não muda com a interface, só os números do jogo mudam. Rodando `balanceamento.test.ts` com as duas
+fatias, o patrimônio líquido somado das oito campanhas do sensato vai de **R$ 42,3 milhões para
+R$ 46,7 milhões (+10%)**, e o sensato passa a chegar a Nacional em **8 de 8** campanhas em vez de
+7 de 8. Mas semente a semente a variação vai de **−55% a +226%**: a semente 6, que nunca chegava a
+Nacional, passa a chegar na semana 124; a semente 2 perde mais da metade do patrimônio. O jogo é
+caótico em relação às decisões, e mudar um número de entrada reembaralha tudo.
+
+Conclusão honesta: **o efeito da mudança no jogo longo não é mensurável com as amostras que tenho**;
+o agregado dos robôs melhorou um pouco, todas as metas continuam batendo e o que ficou claramente
+melhor é o começo, que era o problema relatado. Se o jogo longo do jogador agressivo precisar de
+ajuste, o lugar é o limite do arrendamento ou a meta de Nacional, não a fatia de entrada.
+
+## O que ainda pode melhorar
+
+- **O ousado chega a terminar com caixa negativo** (semente 23: −R$ 42 mil, 4 conjuntos, acumulado
+  −R$ 372 mil). Não é falência, mas é um jogador que passou 100 semanas se afundando sem que nada na
+  tela dissesse "pare de comprar". A consultora olha rota e contrato, não ritmo de compra.
+- **O cauteloso continua estagnado** (3 conjuntos, leve prejuízo), em Curitiba e em Recife. Falta o
+  alerta "caixa parado demais": R$ 270 mil dormindo em caixa por 60 semanas é a decisão errada, e
+  nada na tela diz isso.
+- **O planejador só olha rotas novas** e um conjunto por vez. Falta comparar uma rota aberta com a
+  alternativa de trocar de trecho, e um "distribua os ociosos pelas melhores rotas".

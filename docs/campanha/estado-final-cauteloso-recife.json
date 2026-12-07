@@ -1,0 +1,119 @@
+{
+ "semana": 100,
+ "caixa": 272487,
+ "nivel": "regional",
+ "encerrada": null,
+ "recuperacao": null,
+ "noticias": [
+  {
+   "semana": 0,
+   "tipo": "info",
+   "texto": "Transportes Araucária abre as portas com um caminhão e José Oliveira ao volante."
+  },
+  {
+   "semana": 0,
+   "tipo": "boa",
+   "texto": "Móveis Pinho Novo quer um parceiro de confiança na região e oferece um contrato de partida de 26 semanas, do tamanho de um caminhão. Veja em Rotas."
+  },
+  {
+   "semana": 1,
+   "tipo": "ruim",
+   "texto": "José Oliveira pediu demissão; um terceirizado cobre a vaga até você contratar."
+  },
+  {
+   "semana": 14,
+   "tipo": "alerta",
+   "texto": "Chuva forte e estradas interditadas no Norte: rotas da região rodam com menos viagens nesta semana."
+  },
+  {
+   "semana": 14,
+   "tipo": "alerta",
+   "texto": "Chuva forte e estradas interditadas no Centro-Oeste: rotas da região rodam com menos viagens nesta semana."
+  },
+  {
+   "semana": 16,
+   "tipo": "alerta",
+   "texto": "Chuva forte e estradas interditadas no Norte: rotas da região rodam com menos viagens nesta semana."
+  },
+  {
+   "semana": 23,
+   "tipo": "alerta",
+   "texto": "Chuva forte e estradas interditadas no Sul: rotas da região rodam com menos viagens nesta semana."
+  },
+  {
+   "semana": 25,
+   "tipo": "info",
+   "texto": "Terminou o contrato com Distribuidora Rota Certa. O cliente propõe renovar: veja as ofertas."
+  },
+  {
+   "semana": 38,
+   "tipo": "ruim",
+   "texto": "Rodosul Logística entrou em Recife → Fortaleza com frete mais barato. Sem resposta, você perde clientes do spot."
+  },
+  {
+   "semana": 45,
+   "tipo": "alerta",
+   "texto": "Chuva forte e estradas interditadas no Nordeste: rotas da região rodam com menos viagens nesta semana."
+  },
+  {
+   "semana": 52,
+   "tipo": "alerta",
+   "texto": "Chuva forte e estradas interditadas no Centro-Oeste: rotas da região rodam com menos viagens nesta semana."
+  },
+  {
+   "semana": 53,
+   "tipo": "alerta",
+   "texto": "Chuva forte e estradas interditadas no Sul: rotas da região rodam com menos viagens nesta semana."
+  },
+  {
+   "semana": 53,
+   "tipo": "boa",
+   "texto": "Rodosul Logística recuou em Recife → Fortaleza. O preço volta ao normal."
+  },
+  {
+   "semana": 59,
+   "tipo": "alerta",
+   "texto": "Chuva forte e estradas interditadas no Centro-Oeste: rotas da região rodam com menos viagens nesta semana."
+  },
+  {
+   "semana": 61,
+   "tipo": "ruim",
+   "texto": "Atlântico Norte Transportes entrou em Recife → Salvador com frete mais barato. Sem resposta, você perde clientes do spot."
+  },
+  {
+   "semana": 71,
+   "tipo": "boa",
+   "texto": "Atlântico Norte Transportes recuou em Recife → Salvador. O preço volta ao normal."
+  },
+  {
+   "semana": 73,
+   "tipo": "alerta",
+   "texto": "Chuva forte e estradas interditadas no Nordeste: rotas da região rodam com menos viagens nesta semana."
+  },
+  {
+   "semana": 76,
+   "tipo": "alerta",
+   "texto": "Chuva forte e estradas interditadas no Sudeste: rotas da região rodam com menos viagens nesta semana."
+  },
+  {
+   "semana": 83,
+   "tipo": "alerta",
+   "texto": "Chuva forte e estradas interditadas no Sudeste: rotas da região rodam com menos viagens nesta semana."
+  },
+  {
+   "semana": 92,
+   "tipo": "ruim",
+   "texto": "Alta do diesel: a Petrobras reajustou o preço nas refinarias. O litro sobe 11%."
+  },
+  {
+   "semana": 93,
+   "tipo": "ruim",
+   "texto": "Transvale Cargas entrou em Recife → Fortaleza com frete mais barato. Sem resposta, você perde clientes do spot."
+  },
+  {
+   "semana": 97,
+   "tipo": "alerta",
+   "texto": "Chuva forte e estradas interditadas no Sudeste: rotas da região rodam com menos viagens nesta semana."
+  }
+ ]
+}
