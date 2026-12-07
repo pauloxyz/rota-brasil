@@ -6,7 +6,11 @@ import {
   cargasDaOrigem,
   CIDADES,
   conjuntoHipotetico,
+  contextoRota,
   criarRota,
+  FISCALIZACAO,
+  mudarSobrepeso,
+  SOBREPESO,
   distanciaKm,
   excluirRota,
   JORNADAS,
@@ -185,6 +189,23 @@ function CartaoRota({ jogo, rota, ociosos }: { jogo: GameState; rota: Rota; ocio
             </select>
             <p className={JORNADAS[rota.jornada].legal ? 'dica' : 'erro-campo'}>{JORNADAS[rota.jornada].descricao}</p>
           </div>
+          <div className="campo-check">
+            <input
+              id={`${idJornada}-peso`}
+              type="checkbox"
+              checked={rota.sobrepeso}
+              onChange={(ev) =>
+                agir(
+                  (e) => mudarSobrepeso(e, rota.id, ev.target.checked),
+                  ev.target.checked ? `${nome}: carregando acima do limite de peso.` : `${nome}: carga dentro do limite legal.`,
+                )
+              }
+            />
+            <label htmlFor={`${idJornada}-peso`}>
+              Carregar acima do limite de peso (+{formatarPct(SOBREPESO.cargaExtra)} de carga, mais desgaste e multa de {formatarMoeda(FISCALIZACAO.multaPeso)} se a
+              balança pegar)
+            </label>
+          </div>
 
           <h3>Última semana</h3>
           {u ? (
@@ -324,7 +345,16 @@ function NovaRota({ jogo, ociosos }: { jogo: GameState; ociosos: Conjunto[] }) {
   const conjunto = usaOcioso ?? conjuntoHipotetico(IMPLEMENTO_PADRAO[carga], jogo.semana);
   const previsao = erro || destino === ''
     ? null
-    : preverRota({ origemId: origem, destinoId: destino, carga, semana: jogo.semana, dificuldade: jogo.empresa.dificuldade, maturidade: 0, conjuntos: [conjunto] });
+    : preverRota({
+        ...contextoRota(jogo, origem, destino),
+        origemId: origem,
+        destinoId: destino,
+        carga,
+        semana: jogo.semana,
+        dificuldade: jogo.empresa.dificuldade,
+        maturidade: 0,
+        conjuntos: [conjunto],
+      });
 
   function abrir() {
     const deuCerto = agir((e) => {

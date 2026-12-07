@@ -19,7 +19,7 @@ const CAMINHO =
   }).join(' ') + ' Z';
 
 /** Rótulos à esquerda perto da borda leste; ajustes finos onde cidades vizinhas colidem. */
-const DESLOCAMENTO_Y: Readonly<Record<string, number>> = { 'sao-paulo': -6, curitiba: 10 };
+const DESLOCAMENTO_Y: Readonly<Record<string, number>> = { 'sao-paulo': -6, curitiba: 10, florianopolis: 12 };
 function posicaoRotulo(id: string, x: number, y: number) {
   const aEsquerda = x > LARGURA * 0.8;
   return {
@@ -34,12 +34,22 @@ interface Props {
   /** Cidades em destaque (ex.: opções de filial). */
   destaques?: readonly string[];
   selecionada?: string;
+  /** Linhas de rota (origem → destino). */
+  linhas?: readonly { de: string; para: string; ativa: boolean }[];
 }
 
-export function MapaBrasil({ titulo, destaques = [], selecionada }: Props) {
+export function MapaBrasil({ titulo, destaques = [], selecionada, linhas = [] }: Props) {
   return (
     <svg className="mapa" viewBox={`0 0 ${LARGURA.toFixed(0)} ${ALTURA.toFixed(0)}`} role="img" aria-label={titulo}>
       <path d={CAMINHO} className="mapa-pais" />
+      {linhas.map((l) => {
+        const a = CIDADES.find((c) => c.id === l.de);
+        const b = CIDADES.find((c) => c.id === l.para);
+        if (!a || !b) return null;
+        const [x1, y1] = projetar(a.lon, a.lat);
+        const [x2, y2] = projetar(b.lon, b.lat);
+        return <line key={`${l.de}-${l.para}`} x1={x1} y1={y1} x2={x2} y2={y2} className={l.ativa ? 'mapa-rota' : 'mapa-rota parada'} />;
+      })}
       {CIDADES.map((c) => {
         const [x, y] = projetar(c.lon, c.lat);
         const destaque = destaques.includes(c.id);

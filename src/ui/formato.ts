@@ -8,6 +8,8 @@ const pct = new Intl.NumberFormat('pt-BR', { style: 'percent', maximumFractionDi
 export const formatarMoeda = (v: number) => moeda.format(Math.round(v) === 0 ? 0 : v);
 export const formatarNumero = (v: number) => numero.format(v);
 export const formatarDecimal = (v: number) => decimal.format(v);
+const litro = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 2, maximumFractionDigits: 2 });
+export const formatarPrecoLitro = (v: number) => `${litro.format(v)}/l`;
 export const formatarPct = (v: number) => pct.format(v);
 export const formatarKm = (v: number) => `${numero.format(v)} km`;
 

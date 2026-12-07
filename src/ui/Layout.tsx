@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
-import { rotuloData, type GameState } from '../sim';
+import { greveAtiva, regioesComChuva, rotuloData, type GameState } from '../sim';
 import { useJogo, type Tela } from '../store';
-import { formatarMoeda } from './formato';
+import { formatarMoeda, formatarPrecoLitro } from './formato';
 
 const ABAS: { id: Tela; rotulo: string }[] = [
   { id: 'painel', rotulo: 'Painel' },
+  { id: 'mapa', rotulo: 'Mapa' },
   { id: 'frota', rotulo: 'Frota' },
   { id: 'rotas', rotulo: 'Rotas' },
   { id: 'pessoas', rotulo: 'Pessoas' },
@@ -32,6 +33,10 @@ export function Layout({ jogo, children }: { jogo: GameState; children: ReactNod
             <dd>{rotuloData(jogo.semana)}</dd>
           </div>
           <div>
+            <dt>Diesel</dt>
+            <dd>{formatarPrecoLitro(jogo.diesel)}</dd>
+          </div>
+          <div>
             <dt>Caixa</dt>
             <dd className={jogo.caixa < 0 ? 'negativo' : ''}>{formatarMoeda(jogo.caixa)}</dd>
           </div>
@@ -51,6 +56,7 @@ export function Layout({ jogo, children }: { jogo: GameState; children: ReactNod
           ))}
         </ul>
       </nav>
+      <EventosAtivos jogo={jogo} />
       <div className="aviso-regiao" role="status" aria-live="polite">
         {aviso && (
           <p key={aviso.n} className={`aviso aviso-${aviso.tipo}`}>
@@ -60,5 +66,21 @@ export function Layout({ jogo, children }: { jogo: GameState; children: ReactNod
       </div>
       <main className="conteudo">{children}</main>
     </div>
+  );
+}
+
+function EventosAtivos({ jogo }: { jogo: GameState }) {
+  const chuva = [...regioesComChuva(jogo)];
+  const greve = greveAtiva(jogo);
+  if (!greve && chuva.length === 0) return null;
+  return (
+    <section className="faixa-eventos" aria-label="Eventos em curso">
+      <ul aria-label="Eventos em curso">
+        {greve && <li>Greve dos caminhoneiros em curso: a frota quase não roda.</li>}
+        {chuva.map((r) => (
+          <li key={r}>Chuva forte e estradas interditadas: {r}.</li>
+        ))}
+      </ul>
+    </section>
   );
 }

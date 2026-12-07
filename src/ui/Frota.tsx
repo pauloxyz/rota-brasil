@@ -1,7 +1,11 @@
 import { useId, useState, type ReactNode } from 'react';
 import {
   acoplar,
+  chanceQuebra,
   comprarVeiculo,
+  custoRevisao,
+  revisar,
+  tetoCondicao,
   cotarArrendamento,
   cotarFinanciamento,
   desacoplar,
@@ -104,6 +108,9 @@ export function Frota({ jogo }: { jogo: GameState }) {
               </h3>
               <p className={rotaDe.has(cavalo.id) ? 'em-rota' : 'ocioso'}>
                 {rotaDe.has(cavalo.id) ? `Rodando em ${nomeRota(rotaDe.get(cavalo.id)!)}` : 'Ocioso: coloque em uma rota na aba Rotas'}
+              </p>
+              <p className={chanceQuebra({ cavalo, implemento }) > 0.02 ? 'ocioso' : 'dica'}>
+                Risco de quebra: {formatarPct(chanceQuebra({ cavalo, implemento }))} por semana
               </p>
               <p className="dica">
                 {VEICULOS[implemento.tipo].capacidadeT} t · {formatarDecimal(VEICULOS[implemento.tipo].kmPorLitro)} km/l carregado · carga{' '}
@@ -217,6 +224,8 @@ function TextoPedido({ pedido, semana }: { pedido: NonNullable<Pedido>; semana: 
 }
 
 function FichaVeiculo({ v, semana, acao }: { v: Veiculo; semana: number; acao: ReactNode }) {
+  const agir = useJogo((s) => s.agir);
+  const emDia = v.condicao >= tetoCondicao(v, semana) - 0.01;
   return (
     <div className="ficha-veiculo">
       <p className="ficha-titulo">
@@ -235,7 +244,17 @@ function FichaVeiculo({ v, semana, acao }: { v: Veiculo; semana: number; acao: R
         <dt>Contrato</dt>
         <dd>{descreverAquisicao(v)}</dd>
       </dl>
-      {acao}
+      <div className="acoes-linha">
+        {acao}
+        <button
+          type="button"
+          className="botao-secundario pequeno"
+          disabled={emDia}
+          onClick={() => agir((e) => revisar(e, v.id), `Revisão feita: ${rotuloVeiculo(v)}.`)}
+        >
+          {emDia ? 'Revisão em dia' : `Revisão (${formatarMoeda(custoRevisao(v))})`} <span className="sr-only">{rotuloVeiculo(v)}</span>
+        </button>
+      </div>
     </div>
   );
 }

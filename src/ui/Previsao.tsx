@@ -19,6 +19,7 @@ const LINHAS: { rotulo: string; valor: (c: Cenario) => number; tipo: 'moeda' | '
   { rotulo: 'Estrutura', valor: (c) => -c.fixos.estrutura, tipo: 'moeda', sub: true },
   { rotulo: 'Seguro e depreciação', valor: (c) => -(c.fixos.seguro + c.fixos.depreciacao), tipo: 'moeda', sub: true },
   { rotulo: 'Juros e arrendamento', valor: (c) => -c.fixos.financiamento, tipo: 'moeda', sub: true },
+  { rotulo: 'Riscos esperados (quebra, assalto, multas)', valor: (c) => -c.riscos, tipo: 'moeda', sub: true },
   { rotulo: 'Lucro semanal', valor: (c) => c.lucro, tipo: 'moeda', destaque: true },
   { rotulo: 'Margem', valor: (c) => c.margem, tipo: 'pct', destaque: true },
 ];
