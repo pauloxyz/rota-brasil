@@ -9,3 +9,7 @@ export { CIDADES, CONTORNO_BRASIL, cidade, type Cidade, type Regiao, type Perfil
 export * from './financas-calc';
 export * from './frota';
 export * from './turno';
+export * from './contratos';
+export * from './mercado';
+export * from './rotas';
+export { CLIENTES } from './data/clientes';

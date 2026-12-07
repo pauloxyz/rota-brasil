@@ -1,5 +1,7 @@
 import { DESGASTE, DIFICULDADES, FROTA_INICIAL, OPCOES_INICIAIS } from './balance';
+import { gerarOfertas } from './contratos';
 import { criarVeiculo } from './frota';
+import { Rng } from './rng';
 import type { ConfigNovaPartida, GameState } from './tipos';
 
 export const NOME_EMPRESA_MAX = 40; // fixo: limite de interface, não afeta o jogo
@@ -29,8 +31,14 @@ export function criarPartida(config: ConfigNovaPartida): GameState {
     proximoId: 1,
     lancamentosPendentes: [],
     historico: [],
+    rotas: [],
+    contratos: [],
+    ofertas: [],
   };
   adicionarFrotaInicial(estado);
+  const rng = new Rng(estado.rng);
+  gerarOfertas(estado, rng);
+  estado.rng = rng.state;
   return estado;
 }
 

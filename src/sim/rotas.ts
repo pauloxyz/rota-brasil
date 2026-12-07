@@ -1,0 +1,298 @@
+import { ATAQUE_RIVAL, CALENDARIO, CUSTOS_FIXOS, DIESEL, OPERACAO, VEICULOS, type DificuldadeId, type TipoCarga, type TipoImplemento } from './balance';
+import { cidade } from './data/cidades';
+import { liberarCavaloEm, montarConjuntos, valorMercado, type Conjunto } from './frota';
+import { distanciaKm, pedagioViagem } from './geo';
+import { demandaMercado, fatiaMercado, maturidade, origemGera, precoSpotTonelada } from './mercado';
+import type { GameState, Resultado, Rota, Veiculo } from './tipos';
+
+/* ───────────────────────── Simulação de uma rota ───────────────────────── */
+
+export interface ParametrosRota {
+  origemId: string;
+  destinoId: string;
+  carga: TipoCarga;
+  semana: number;
+  dificuldade: DificuldadeId;
+  maturidade: number;
+  conjuntos: readonly Conjunto[];
+  contratoT?: number;
+  precoContrato?: number;
+  multaPorT?: number;
+  /** Ruído de demanda (1 = esperado). */
+  fatorDemanda?: number;
+  /** Ruído de preço (1 = esperado). */
+  fatorPreco?: number;
+  rivalAtaca?: boolean;
+  precoDiesel?: number;
+}
+
+export interface KmConjunto {
+  cavaloId: string;
+  km: number;
+}
+
+export interface SimulacaoRota {
+  distanciaKm: number;
+  capacidadeT: number;
+  demandaSpotT: number;
+  spotT: number;
+  contratoT: number;
+  contratoFaltaT: number;
+  viagens: number;
+  receitaSpot: number;
+  receitaContrato: number;
+  receitaRetorno: number;
+  diesel: number;
+  pedagio: number;
+  manutencao: number;
+  pneus: number;
+  multa: number;
+  receita: number;
+  custosVariaveis: number;
+  contribuicao: number;
+  kmPorConjunto: KmConjunto[];
+}
+
+export function aceitaCarga(implemento: Veiculo | TipoImplemento, carga: TipoCarga): boolean {
+  const tipo = typeof implemento === 'string' ? implemento : implemento.tipo;
+  return VEICULOS[tipo].cargas.includes(carga);
+}
+
+/** Viagens de ida e volta possíveis por semana para um conjunto nesta distância. */
+export function viagensMaximas(km: number, ocupacaoRetorno: number): number {
+  if (km <= 0) return 0;
+  const horas = (2 * km) / OPERACAO.velocidadeMediaKmH + OPERACAO.horasTerminalPorPerna * (1 + ocupacaoRetorno);
+  return OPERACAO.horasOperacaoSemana / horas;
+}
+
+/** Núcleo único: usado tanto pela previsão (sem ruído) quanto pelo turno (com ruído). */
+export function simularRota(p: ParametrosRota): SimulacaoRota {
+  const km = distanciaKm(p.origemId, p.destinoId);
+  const fatorDemanda = p.fatorDemanda ?? 1;
+  const fatorPreco = (p.fatorPreco ?? 1) * (p.rivalAtaca ? 1 - ATAQUE_RIVAL.quedaPreco : 1);
+  const diesel = p.precoDiesel ?? DIESEL.precoBase;
+  const ocupRetBase = OPERACAO.ocupacaoRetorno * (0.5 + 0.5 * p.maturidade); // fixo: metade vem com a maturidade
+  const precoRetorno = precoSpotTonelada(p.destinoId, p.origemId, 'seca', p.semana) * OPERACAO.fatorPrecoRetorno * (p.fatorPreco ?? 1);
+  const pedagioIda = pedagioViagem(p.origemId, p.destinoId);
+
+  const linhas = p.conjuntos.map((c) => {
+    const ocup = aceitaCarga(c.implemento, 'seca') ? ocupRetBase : 0;
+    const vMax = viagensMaximas(km, ocup);
+    return { c, ocup, vMax, cap: vMax * VEICULOS[c.implemento.tipo].capacidadeT };
+  });
+  const capacidadeT = linhas.reduce((s, l) => s + l.cap, 0);
+
+  let demandaSpotT = demandaMercado(p.origemId, p.destinoId, p.carga, p.semana, p.dificuldade) * fatiaMercado(p.maturidade) * fatorDemanda;
+  if (p.rivalAtaca) demandaSpotT *= 1 - ATAQUE_RIVAL.quedaVolume;
+  const contratoPedidoT = p.contratoT ?? 0;
+  const contratoT = Math.min(capacidadeT, contratoPedidoT);
+  const spotT = Math.min(capacidadeT - contratoT, demandaSpotT);
+  const transportadoT = contratoT + spotT;
+  const uso = capacidadeT > 0 ? transportadoT / capacidadeT : 0;
+
+  const precoSpot = precoSpotTonelada(p.origemId, p.destinoId, p.carga, p.semana) * fatorPreco;
+  const r: SimulacaoRota = {
+    distanciaKm: km,
+    capacidadeT,
+    demandaSpotT,
+    spotT,
+    contratoT,
+    contratoFaltaT: contratoPedidoT - contratoT,
+    viagens: 0,
+    receitaSpot: spotT * precoSpot,
+    receitaContrato: contratoT * (p.precoContrato ?? 0),
+    receitaRetorno: 0,
+    diesel: 0,
+    pedagio: 0,
+    manutencao: 0,
+    pneus: 0,
+    multa: (contratoPedidoT - contratoT) * (p.multaPorT ?? 0),
+    receita: 0,
+    custosVariaveis: 0,
+    contribuicao: 0,
+    kmPorConjunto: [],
+  };
+
+  for (const l of linhas) {
+    const ec = VEICULOS[l.c.cavalo.tipo];
+    const ei = VEICULOS[l.c.implemento.tipo];
+    const viagens = l.vMax * uso;
+    const kmRodados = viagens * 2 * km;
+    const litros = viagens * (km / ei.kmPorLitro + km / (ei.kmPorLitro * (1 + OPERACAO.ganhoConsumoVazio * (1 - l.ocup))));
+    r.viagens += viagens;
+    r.receitaRetorno += viagens * ei.capacidadeT * l.ocup * precoRetorno;
+    r.diesel += litros * diesel;
+    r.pedagio += viagens * 2 * pedagioIda * ei.fatorPedagio;
+    r.manutencao += kmRodados * (ec.manutencaoPorKm + ei.manutencaoPorKm);
+    r.pneus += kmRodados * (ec.pneusPorKm + ei.pneusPorKm);
+    r.kmPorConjunto.push({ cavaloId: l.c.cavalo.id, km: kmRodados });
+  }
+  r.receita = r.receitaSpot + r.receitaContrato + r.receitaRetorno;
+  r.custosVariaveis = r.diesel + r.pedagio + r.manutencao + r.pneus;
+  r.contribuicao = r.receita - r.custosVariaveis - r.multa;
+  return r;
+}
+
+/* ─────────────────────── Custos fixos dos conjuntos ─────────────────────── */
+
+export interface CustosFixos {
+  motoristas: number;
+  estrutura: number;
+  seguro: number;
+  /** Depreciação por idade e pelos km rodados na semana. */
+  depreciacao: number;
+  /** Juros de financiamento + parcelas de arrendamento. */
+  financiamento: number;
+  total: number;
+}
+
+export function custosFixosConjuntos(conjuntos: readonly Conjunto[], kms: readonly KmConjunto[], semana: number): CustosFixos {
+  const f: CustosFixos = { motoristas: 0, estrutura: 0, seguro: 0, depreciacao: 0, financiamento: 0, total: 0 };
+  for (const c of conjuntos) {
+    f.motoristas += CUSTOS_FIXOS.motoristaSemana;
+    f.estrutura += CUSTOS_FIXOS.estruturaPorCavaloSemana;
+    const kmC = kms.find((k) => k.cavaloId === c.cavalo.id)?.km ?? 0;
+    for (const v of [c.cavalo, c.implemento]) {
+      const aq = v.aquisicao;
+      if (aq.tipo === 'arrendado') {
+        f.financiamento += aq.parcela;
+        continue;
+      }
+      if (aq.tipo === 'financiado') f.financiamento += aq.saldo * aq.jurosSemanal;
+      const valor = valorMercado(v, semana);
+      f.seguro += (valor * VEICULOS[v.tipo].seguroAnual) / CALENDARIO.semanasPorAno;
+      f.depreciacao += valor - valorMercado({ ...v, km: v.km + kmC }, semana + 1);
+    }
+  }
+  f.total = f.motoristas + f.estrutura + f.seguro + f.depreciacao + f.financiamento;
+  return f;
+}
+
+/* ───────────────────────────── Previsão ───────────────────────────── */
+
+export interface Cenario {
+  sim: SimulacaoRota;
+  fixos: CustosFixos;
+  lucro: number;
+  margem: number;
+}
+
+export interface Previsao {
+  agora: Cenario;
+  madura: Cenario;
+  ataque: Cenario;
+}
+
+function cenario(p: ParametrosRota): Cenario {
+  const sim = simularRota(p);
+  const fixos = custosFixosConjuntos(p.conjuntos, sim.kmPorConjunto, p.semana);
+  const lucro = sim.contribuicao - fixos.total;
+  return { sim, fixos, lucro, margem: sim.receita > 0 ? lucro / sim.receita : 0 };
+}
+
+/** Previsão semanal esperada (sem ruído) nos cenários: agora, rota madura e “se um rival atacar”. */
+export function preverRota(base: Omit<ParametrosRota, 'fatorDemanda' | 'fatorPreco' | 'rivalAtaca'>): Previsao {
+  return {
+    agora: cenario(base),
+    madura: cenario({ ...base, maturidade: Math.max(base.maturidade, 1 - Math.exp(-4)) }), // fixo: ~4 constantes de tempo ≈ 98%
+    ataque: cenario({ ...base, rivalAtaca: true }),
+  };
+}
+
+/** Conjunto novo e quitado, para prever uma rota antes de ter o caminhão. */
+export function conjuntoHipotetico(implemento: TipoImplemento, semana: number): Conjunto {
+  const base = { fabricadoEm: semana, km: 0, condicao: 1, aquisicao: { tipo: 'proprio' as const } };
+  return {
+    cavalo: { ...base, id: 'hip-c', tipo: 'cavalo', acopladoA: 'hip-i' },
+    implemento: { ...base, id: 'hip-i', tipo: implemento, acopladoA: 'hip-c' },
+  };
+}
+
+/** Conjuntos de uma rota, ignorando os que não existem mais ou não levam a carga. */
+export function conjuntosDaRota(e: GameState, rota: Rota): Conjunto[] {
+  const porCavalo = new Map(montarConjuntos(e.frota).conjuntos.map((c) => [c.cavalo.id, c]));
+  return rota.conjuntos.map((id) => porCavalo.get(id)).filter((c): c is Conjunto => !!c && aceitaCarga(c.implemento, rota.carga));
+}
+
+export function preverRotaExistente(e: GameState, rota: Rota, conjuntos: readonly Conjunto[] = conjuntosDaRota(e, rota)): Previsao {
+  const contrato = e.contratos.find((c) => c.rotaId === rota.id);
+  return preverRota({
+    origemId: rota.origemId,
+    destinoId: rota.destinoId,
+    carga: rota.carga,
+    semana: e.semana,
+    dificuldade: e.empresa.dificuldade,
+    maturidade: maturidade(rota.semanasOperacao),
+    conjuntos,
+    contratoT: contrato?.toneladasSemana,
+    precoContrato: contrato?.precoTonelada,
+    multaPorT: contrato?.multaPorTonelada,
+  });
+}
+
+/* ───────────────────────────── Ações ───────────────────────────── */
+
+function clonarRotas(e: GameState): GameState {
+  return { ...e, rotas: e.rotas.map((r) => ({ ...r, conjuntos: [...r.conjuntos] })) };
+}
+
+export function pertoDeFilial(e: GameState, cidadeId: string): boolean {
+  return e.filiais.some((f) => distanciaKm(f.cidadeId, cidadeId) <= OPERACAO.raioFilialKm);
+}
+
+export function validarNovaRota(e: GameState, origemId: string, destinoId: string, carga: TipoCarga): string | null {
+  if (origemId === destinoId) return 'Origem e destino precisam ser diferentes.';
+  if (distanciaKm(origemId, destinoId) < OPERACAO.distanciaMinimaKm) return 'Cidades perto demais para uma rota rodoviária de carreta.';
+  if (!origemGera(origemId, carga)) return `${cidade(origemId).nome} não gera carga deste tipo.`;
+  if (!pertoDeFilial(e, origemId) && !pertoDeFilial(e, destinoId))
+    return `Origem ou destino precisa ficar a até ${OPERACAO.raioFilialKm} km de uma filial.`;
+  if (e.rotas.some((r) => r.origemId === origemId && r.destinoId === destinoId && r.carga === carga)) return 'Você já opera esta rota.';
+  return null;
+}
+
+export function novaRotaEm(e: GameState, origemId: string, destinoId: string, carga: TipoCarga): Rota {
+  const rota: Rota = { id: `r${e.proximoId}`, origemId, destinoId, carga, criadaEm: e.semana, semanasOperacao: 0, conjuntos: [], ultima: null };
+  e.proximoId += 1;
+  e.rotas.push(rota);
+  return rota;
+}
+
+export function criarRota(estado: GameState, origemId: string, destinoId: string, carga: TipoCarga): Resultado<GameState & { novaRotaId: string }> {
+  const erro = validarNovaRota(estado, origemId, destinoId, carga);
+  if (erro) return { ok: false, erro };
+  const e = clonarRotas(estado);
+  const rota = novaRotaEm(e, origemId, destinoId, carga);
+  return { ok: true, estado: { ...e, novaRotaId: rota.id } };
+}
+
+export function excluirRota(estado: GameState, rotaId: string): Resultado {
+  if (!estado.rotas.some((r) => r.id === rotaId)) return { ok: false, erro: 'Rota não encontrada.' };
+  if (estado.contratos.some((c) => c.rotaId === rotaId)) return { ok: false, erro: 'A rota tem contrato ativo; só pode ser fechada quando ele terminar.' };
+  return { ok: true, estado: { ...estado, rotas: estado.rotas.filter((r) => r.id !== rotaId) } };
+}
+
+export function atribuirConjunto(estado: GameState, rotaId: string, cavaloId: string): Resultado {
+  const rota = estado.rotas.find((r) => r.id === rotaId);
+  if (!rota) return { ok: false, erro: 'Rota não encontrada.' };
+  const conj = montarConjuntos(estado.frota).conjuntos.find((c) => c.cavalo.id === cavaloId);
+  if (!conj) return { ok: false, erro: 'Só conjuntos completos (cavalo + implemento) podem rodar.' };
+  if (!aceitaCarga(conj.implemento, rota.carga)) return { ok: false, erro: `${VEICULOS[conj.implemento.tipo].nome} não leva esta carga.` };
+  const e = clonarRotas(estado);
+  liberarCavaloEm(e, cavaloId);
+  e.rotas.find((r) => r.id === rotaId)!.conjuntos.push(cavaloId);
+  return { ok: true, estado: e };
+}
+
+export function retirarConjunto(estado: GameState, cavaloId: string): Resultado {
+  const e = clonarRotas(estado);
+  liberarCavaloEm(e, cavaloId);
+  return { ok: true, estado: e };
+}
+
+/** Cavalo → rota, para saber quem está alocado. */
+export function rotaDoCavalo(e: GameState): Map<string, Rota> {
+  const m = new Map<string, Rota>();
+  for (const r of e.rotas) for (const id of r.conjuntos) m.set(id, r);
+  return m;
+}
+

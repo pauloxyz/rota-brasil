@@ -1,0 +1,78 @@
+import { CONTRATOS, type TipoCarga } from './balance';
+import { CIDADES } from './data/cidades';
+import { CLIENTES } from './data/clientes';
+import { distanciaKm } from './geo';
+import { afinidadeDestino, CARGAS, origemGera, precoBaseTonelada } from './mercado';
+import type { Rng } from './rng';
+import { novaRotaEm, pertoDeFilial } from './rotas';
+import type { Contrato, GameState, OfertaContrato, Resultado } from './tipos';
+
+/** Gera novas ofertas de contrato perto das filiais (muta o estado clonado). */
+export function gerarOfertas(e: GameState, rng: Rng) {
+  const origens = CIDADES.filter((c) => pertoDeFilial(e, c.id));
+  for (let i = 0; i < CONTRATOS.ofertasPorRodada; i++) {
+    const origem = rng.pick(origens);
+    const cargas = CARGAS.filter((c) => origemGera(origem.id, c));
+    if (cargas.length === 0) continue;
+    const carga: TipoCarga = rng.pick(cargas);
+    const destinos = CIDADES.filter((d) => {
+      const km = distanciaKm(origem.id, d.id);
+      return km >= CONTRATOS.distanciaMinKm && km <= CONTRATOS.distanciaMaxKm && afinidadeDestino(d.id, carga) >= 0.5; // fixo: só destinos que de fato recebem a carga
+    });
+    if (destinos.length === 0) continue;
+    const destino = rng.pick(destinos);
+    const repetida = [...e.ofertas, ...e.contratos].some((o) => o.origemId === origem.id && o.destinoId === destino.id && o.carga === carga);
+    if (repetida) continue;
+    const preco = precoBaseTonelada(origem.id, destino.id, carga) * rng.range(CONTRATOS.descontoMin, CONTRATOS.descontoMax);
+    const passo = 10; // fixo: volumes redondos
+    const oferta: OfertaContrato = {
+      id: `o${e.proximoId}`,
+      cliente: rng.pick(CLIENTES[carga]),
+      origemId: origem.id,
+      destinoId: destino.id,
+      carga,
+      toneladasSemana: Math.round(rng.range(CONTRATOS.toneladasMin, CONTRATOS.toneladasMax) / passo) * passo,
+      precoTonelada: Math.round(preco * 100) / 100, // fixo: centavos
+      duracaoSemanas: rng.pick(CONTRATOS.duracoesSemanas),
+      multaPorTonelada: Math.round(preco * CONTRATOS.multaSobrePreco * 100) / 100, // fixo: centavos
+      expiraEm: e.semana + CONTRATOS.validadeOfertaSemanas,
+    };
+    e.proximoId += 1;
+    e.ofertas.push(oferta);
+  }
+}
+
+/** Aceita a oferta; se ainda não existe a rota correspondente, ela é aberta. */
+export function aceitarOferta(estado: GameState, ofertaId: string): Resultado<GameState & { rotaId: string }> {
+  const oferta = estado.ofertas.find((o) => o.id === ofertaId);
+  if (!oferta) return { ok: false, erro: 'Oferta não encontrada ou expirada.' };
+  const e: GameState = {
+    ...estado,
+    rotas: estado.rotas.map((r) => ({ ...r, conjuntos: [...r.conjuntos] })),
+    ofertas: estado.ofertas.filter((o) => o.id !== ofertaId),
+    contratos: [...estado.contratos],
+  };
+  const rota =
+    e.rotas.find((r) => r.origemId === oferta.origemId && r.destinoId === oferta.destinoId && r.carga === oferta.carga) ??
+    novaRotaEm(e, oferta.origemId, oferta.destinoId, oferta.carga);
+  const contrato: Contrato = {
+    id: oferta.id,
+    cliente: oferta.cliente,
+    origemId: oferta.origemId,
+    destinoId: oferta.destinoId,
+    carga: oferta.carga,
+    toneladasSemana: oferta.toneladasSemana,
+    precoTonelada: oferta.precoTonelada,
+    duracaoSemanas: oferta.duracaoSemanas,
+    multaPorTonelada: oferta.multaPorTonelada,
+    rotaId: rota.id,
+    inicioEm: e.semana,
+    semanasRestantes: oferta.duracaoSemanas,
+  };
+  e.contratos.push(contrato);
+  return { ok: true, estado: { ...e, rotaId: rota.id } };
+}
+
+export function recusarOferta(estado: GameState, ofertaId: string): Resultado {
+  return { ok: true, estado: { ...estado, ofertas: estado.ofertas.filter((o) => o.id !== ofertaId) } };
+}

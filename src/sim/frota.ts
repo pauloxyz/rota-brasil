@@ -49,8 +49,17 @@ function clonar(estado: GameState): GameState {
   return {
     ...estado,
     frota: estado.frota.map((v) => ({ ...v, aquisicao: { ...v.aquisicao } })),
+    rotas: estado.rotas.map((r) => ({ ...r, conjuntos: [...r.conjuntos] })),
     lancamentosPendentes: [...estado.lancamentosPendentes],
   };
+}
+
+/** Tira o cavalo (ou o cavalo do implemento) de qualquer rota, em um estado já clonado. */
+export function liberarCavaloEm(e: GameState, veiculoId: string) {
+  const v = e.frota.find((x) => x.id === veiculoId);
+  const cavaloId = v && !ehCavalo(v) ? v.acopladoA : veiculoId;
+  if (!cavaloId) return;
+  for (const r of e.rotas) if (r.conjuntos.includes(cavaloId)) r.conjuntos = r.conjuntos.filter((id) => id !== cavaloId);
 }
 
 function novoId(estado: GameState, prefixo: string): string {
@@ -109,6 +118,7 @@ export function comprarVeiculo(estado: GameState, tipo: TipoVeiculo, modalidade:
 }
 
 function removerVeiculo(e: GameState, id: string) {
+  liberarCavaloEm(e, id);
   const v = e.frota.find((x) => x.id === id);
   if (v?.acopladoA) {
     const par = e.frota.find((x) => x.id === v.acopladoA);
@@ -156,7 +166,10 @@ export function acoplar(estado: GameState, cavaloId: string, implementoId: strin
   const i = estado.frota.find((x) => x.id === implementoId);
   if (!c || !i || !ehCavalo(c) || ehCavalo(i)) return { ok: false, erro: 'Escolha um cavalo mecânico e um implemento.' };
   const e = clonar(estado);
-  for (const id of [cavaloId, implementoId]) desacoplarEm(e, id);
+  for (const id of [cavaloId, implementoId]) {
+    liberarCavaloEm(e, id);
+    desacoplarEm(e, id);
+  }
   const ce = e.frota.find((x) => x.id === cavaloId)!;
   const ie = e.frota.find((x) => x.id === implementoId)!;
   ce.acopladoA = ie.id;
@@ -175,6 +188,7 @@ function desacoplarEm(e: GameState, id: string) {
 export function desacoplar(estado: GameState, id: string): Resultado {
   if (!estado.frota.some((x) => x.id === id)) return { ok: false, erro: 'Veículo não encontrado.' };
   const e = clonar(estado);
+  liberarCavaloEm(e, id);
   desacoplarEm(e, id);
   return { ok: true, estado: e };
 }

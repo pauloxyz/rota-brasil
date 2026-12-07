@@ -60,3 +60,16 @@ describe('migração v1 → v2', () => {
     expect(desserializar(serializar(e))).toEqual(e);
   });
 });
+
+describe('migração v2 → v3', () => {
+  it('acrescenta rotas, contratos e ofertas vazios', () => {
+    const e = criarPartida({ nomeEmpresa: 'Antiga', opcaoInicial: 'recife', semente: 4 });
+    const { rotas: _r, contratos: _c, ofertas: _o, ...v2 } = e;
+    const texto = JSON.stringify({ jogo: 'rota-brasil', versao: 2, salvoEm: '2026-12-06T23:30:00.000Z', estado: v2 });
+    const m = desserializar(texto);
+    expect(m.rotas).toEqual([]);
+    expect(m.contratos).toEqual([]);
+    expect(m.ofertas).toEqual([]);
+    expect(m.frota).toEqual(e.frota);
+  });
+});

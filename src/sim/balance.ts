@@ -101,6 +101,8 @@ export interface EspecVeiculo {
   kmPorLitro: number;
   /** Só implementos: cargas que o implemento aceita. */
   cargas: readonly TipoCarga[];
+  /** Só implementos: multiplicador do pedágio pelo número de eixos (carreta de 5 eixos = 1). */
+  fatorPedagio: number;
 }
 
 export const VEICULOS: Record<TipoVeiculo, EspecVeiculo> = {
@@ -117,6 +119,7 @@ export const VEICULOS: Record<TipoVeiculo, EspecVeiculo> = {
     capacidadeT: 0,
     kmPorLitro: 0,
     cargas: [],
+    fatorPedagio: 0,
   },
   carreta: {
     nome: 'Carreta',
@@ -131,6 +134,7 @@ export const VEICULOS: Record<TipoVeiculo, EspecVeiculo> = {
     capacidadeT: 32,
     kmPorLitro: 2.45,
     cargas: ['seca', 'granel'],
+    fatorPedagio: 1,
   },
   bitrem: {
     nome: 'Bitrem',
@@ -145,11 +149,12 @@ export const VEICULOS: Record<TipoVeiculo, EspecVeiculo> = {
     capacidadeT: 38,
     kmPorLitro: 2.15,
     cargas: ['granel', 'seca'],
+    fatorPedagio: 1.4,
   },
   rodotrem: {
     nome: 'Rodotrem',
     descricao: 'Composição de 9 eixos para granel. Imbatível por tonelada, mas só leva granel.',
-    precoNovo: 400_000,
+    precoNovo: 380_000,
     depreciacaoAnual: 0.09,
     depreciacaoPorKm: 0.0000003,
     manutencaoPorKm: 0.15,
@@ -157,8 +162,9 @@ export const VEICULOS: Record<TipoVeiculo, EspecVeiculo> = {
     seguroAnual: 0.02,
     ipvaAnual: 0.01,
     capacidadeT: 50,
-    kmPorLitro: 1.85,
+    kmPorLitro: 1.95,
     cargas: ['granel'],
+    fatorPedagio: 1.5,
   },
   'bau-refrigerado': {
     nome: 'Baú refrigerado',
@@ -173,6 +179,7 @@ export const VEICULOS: Record<TipoVeiculo, EspecVeiculo> = {
     capacidadeT: 27,
     kmPorLitro: 2.2,
     cargas: ['refrigerada', 'seca'],
+    fatorPedagio: 1,
   },
 };
 
@@ -215,9 +222,127 @@ export const FROTA_INICIAL: readonly { tipo: TipoVeiculo; idadeSemanas: number; 
 export const HISTORICO = {
   /** Quantas semanas de resumo ficam guardadas no save. */
   semanasGuardadas: 156,
+  /** Semanas mais recentes que guardam o detalhe por rota; as mais antigas ficam só com totais por categoria. */
+  semanasDetalhadas: 12,
 } as const;
 
 export const DESGASTE = {
   /** Km em que a condição de um veículo cai para 50% sem reformas. condição = 1 − km / (km + ref). */
   referenciaKm: 600_000,
+} as const;
+
+/* ─────────────────────── OPERAÇÃO E MERCADO ─────────────────────── */
+
+export const DIESEL = {
+  /** Preço base do litro de diesel S10 (R$). */
+  precoBase: 6.2,
+} as const;
+
+export const OPERACAO = {
+  /** Horas de operação por conjunto por semana (direção + terminais), com um motorista. */
+  horasOperacaoSemana: 60,
+  velocidadeMediaKmH: 62,
+  /** Horas em terminal (carga + descarga) por perna carregada. */
+  horasTerminalPorPerna: 6,
+  /** Fração da capacidade ocupada na volta, quando o implemento aceita carga seca e a rota está madura. */
+  ocupacaoRetorno: 0.4,
+  /** Preço do frete de retorno como fração do frete normal no sentido inverso. */
+  fatorPrecoRetorno: 0.75,
+  /** Rodando vazio o conjunto faz mais km por litro: kmPorLitro × (1 + fator × fração vazia). */
+  ganhoConsumoVazio: 0.3,
+  /** Rota exige origem ou destino a até esta distância de uma filial. */
+  raioFilialKm: 450,
+  /** Distância mínima de uma rota. */
+  distanciaMinimaKm: 120,
+} as const;
+
+/** Frete por tonelada = fixo + porTkm × km (antes de sazonalidade e ruído). */
+export const FRETE: Record<TipoCarga, { nome: string; fixoPorT: number; porTkm: number }> = {
+  seca: { nome: 'Carga seca', fixoPorT: 32, porTkm: 0.25 },
+  granel: { nome: 'Granel (grãos)', fixoPorT: 18, porTkm: 0.235 },
+  refrigerada: { nome: 'Refrigerada', fixoPorT: 52, porTkm: 0.37 },
+};
+
+export const MERCADO = {
+  /** Demanda base (t/semana) = escala × peso(origem) × peso(destino) × afinidade / (1 + km / decaimentoKm). */
+  escalaDemanda: 30,
+  decaimentoKm: 1500,
+  /** Fatia do mercado que o jogador captura: de inicial (rota nova) a máxima (rota madura). */
+  fatiaInicial: 0.08,
+  fatiaMaxima: 0.32,
+  /** Semanas para a maturidade chegar a ~63% (constante de tempo). */
+  constanteMaturidadeSemanas: 12,
+  /** Sem conjunto rodando, a rota perde esta fração das semanas acumuladas por semana. */
+  perdaMaturidadeParada: 0.1,
+  /** Ruído semanal da demanda spot: ± esta fração. */
+  ruidoDemanda: 0.2,
+  /** Ruído semanal do preço spot: ± esta fração. */
+  ruidoPreco: 0.06,
+  /** Quanto da variação sazonal de demanda passa para o preço. */
+  elasticidadePreco: 0.38,
+  /** Afinidade (0–1) do destino com cada carga, conforme o perfil da cidade. */
+  afinidadeDestino: {
+    granel: { porto: 1, industrial: 0.5, graos: 0.15, varejo: 0.1, refrigerada: 0.2 },
+    refrigerada: { varejo: 1, porto: 0.7, industrial: 0.3, graos: 0.1, refrigerada: 0.2 },
+    seca: { varejo: 1, industrial: 0.8, porto: 0.7, graos: 0.4, refrigerada: 0.4 },
+  },
+  /** Perfis de origem que geram cada carga. */
+  origemGera: {
+    granel: ['graos'],
+    refrigerada: ['refrigerada'],
+    seca: ['varejo', 'industrial', 'porto'],
+  },
+} as const;
+
+/** Cenário "se um rival atacar" (usado na previsão; os rivais de verdade chegam na etapa 7). */
+export const ATAQUE_RIVAL = {
+  quedaVolume: 0.35,
+  quedaPreco: 0.1,
+} as const;
+
+/** Multiplicador mensal de demanda por carga (jan..dez). */
+export const SAZONALIDADE: Record<TipoCarga, readonly number[]> = {
+  // Safra de soja (fev–mai), safrinha de milho (jun–ago), entressafra no 2º semestre.
+  granel: [0.85, 1.4, 1.65, 1.55, 1.3, 1.0, 1.0, 0.9, 0.72, 0.68, 0.72, 0.8],
+  // Volta às aulas em fev, fim de ano forte de out a dez, janeiro fraco.
+  seca: [0.8, 0.95, 1.0, 1.0, 1.0, 0.95, 0.95, 1.0, 1.05, 1.15, 1.3, 1.35],
+  // Fim de ano (carnes, aves natalinas) e verão.
+  refrigerada: [1.05, 0.95, 1.0, 1.0, 0.95, 0.9, 0.9, 0.95, 1.0, 1.05, 1.2, 1.35],
+};
+
+/** Páscoa: janela de semanas do ano (0 = 1ª de janeiro) com demanda extra. */
+export const PASCOA = {
+  inicioSemana: 9,
+  fimSemana: 13,
+  extra: { seca: 0.2, refrigerada: 0.15, granel: 0 } as Record<TipoCarga, number>,
+} as const;
+
+/* ───────────── CUSTOS FIXOS (provisórios até as etapas 4 e 5) ───────────── */
+
+export const CUSTOS_FIXOS = {
+  /** Custo semanal de um motorista CLT com encargos, por cavalo mecânico. Substituído pela etapa Pessoas. */
+  motoristaSemana: 2200,
+  /** Estrutura por conjunto/semana: rastreamento, administrativo, pátio, licenças. */
+  estruturaPorCavaloSemana: 650,
+} as const;
+
+/* ───────────────────────────── CONTRATOS ───────────────────────────── */
+
+export const CONTRATOS = {
+  /** A cada quantas semanas chegam novas ofertas. */
+  intervaloOfertasSemanas: 4,
+  ofertasPorRodada: 3,
+  /** Semanas que uma oferta fica disponível. */
+  validadeOfertaSemanas: 4,
+  toneladasMin: 60,
+  toneladasMax: 220,
+  /** Preço do contrato como fração do frete base (sem sazonalidade). */
+  descontoMin: 0.9,
+  descontoMax: 1.0,
+  duracoesSemanas: [26, 39, 52] as readonly number[],
+  /** Multa por tonelada não entregue, como fração do preço por tonelada. */
+  multaSobrePreco: 0.3,
+  /** Distâncias aceitas para gerar ofertas. */
+  distanciaMinKm: 250,
+  distanciaMaxKm: 2600,
 } as const;

@@ -1,4 +1,4 @@
-import type { DificuldadeId, OpcaoInicialId, TipoVeiculo } from './balance';
+import type { DificuldadeId, OpcaoInicialId, TipoCarga, TipoVeiculo } from './balance';
 
 export interface Filial {
   cidadeId: string;
@@ -33,6 +33,13 @@ export interface Veiculo {
 
 export type CategoriaLancamento =
   | 'receita-frete'
+  | 'receita-contrato'
+  | 'diesel'
+  | 'pedagio'
+  | 'manutencao'
+  | 'pneus'
+  | 'motoristas'
+  | 'estrutura'
   | 'venda-veiculo'
   | 'compra-veiculo'
   | 'juros'
@@ -52,6 +59,54 @@ export interface Lancamento {
   caixa: boolean;
   /** Entra no resultado (lucro/prejuízo)? (amortização e compra de ativo não entram) */
   resultado: boolean;
+  /** Rota de origem do lançamento, quando houver. */
+  rotaId?: string;
+}
+
+export interface ResumoRota {
+  semana: number;
+  capacidadeT: number;
+  demandaSpotT: number;
+  spotT: number;
+  contratoT: number;
+  contratoFaltaT: number;
+  receita: number;
+  custosVariaveis: number;
+  /** Receita − custos variáveis − multas (antes dos custos fixos dos conjuntos). */
+  contribuicao: number;
+}
+
+export interface Rota {
+  id: string;
+  origemId: string;
+  destinoId: string;
+  carga: TipoCarga;
+  criadaEm: number;
+  /** Semanas de operação acumuladas (decaem quando a rota fica parada). Define a maturidade. */
+  semanasOperacao: number;
+  /** Ids dos cavalos mecânicos atribuídos. */
+  conjuntos: string[];
+  ultima: ResumoRota | null;
+}
+
+export interface OfertaContrato {
+  id: string;
+  cliente: string;
+  origemId: string;
+  destinoId: string;
+  carga: TipoCarga;
+  toneladasSemana: number;
+  precoTonelada: number;
+  duracaoSemanas: number;
+  multaPorTonelada: number;
+  /** Última semana em que a oferta pode ser aceita. */
+  expiraEm: number;
+}
+
+export interface Contrato extends Omit<OfertaContrato, 'expiraEm'> {
+  rotaId: string;
+  inicioEm: number;
+  semanasRestantes: number;
 }
 
 export interface ResumoSemana {
@@ -78,6 +133,9 @@ export interface GameState {
   lancamentosPendentes: Lancamento[];
   /** Resumos das semanas fechadas, do mais antigo ao mais recente. */
   historico: ResumoSemana[];
+  rotas: Rota[];
+  contratos: Contrato[];
+  ofertas: OfertaContrato[];
 }
 
 export interface ConfigNovaPartida {
