@@ -160,6 +160,7 @@ input[aria-invalid='true'] { border-color: var(--vermelho); }
 .linha-valor { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; border-bottom: 1px dashed var(--borda); padding-bottom: 0.25rem; }
 .linha-valor strong, .indicadores dd, .topo-status dd { white-space: nowrap; }
 .acoes-linha { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.lista-botoes { list-style: none; padding: 0; margin: 0.75rem 0 0; display: flex; flex-wrap: wrap; gap: 0.75rem; }
 .numero-grande { font-size: 1.3rem; font-weight: 700; margin: 0.25rem 0 0.75rem; }
 .negativo { color: var(--vermelho); }
 .positivo { color: var(--verde); }

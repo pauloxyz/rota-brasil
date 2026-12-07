@@ -2,7 +2,10 @@ import { useId, useState, type ReactNode } from 'react';
 import {
   acoplar,
   chanceQuebra,
+  comprarConjunto,
   comprarVeiculo,
+  saidaCompra,
+  type TipoImplemento,
   custoRevisao,
   revisar,
   tetoCondicao,
@@ -32,6 +35,7 @@ import { nomeRota } from './rotulos';
 import { formatarDecimal, formatarIdade, formatarKm, formatarMoeda, formatarPct, rotuloVeiculo } from './formato';
 
 const TIPOS = Object.keys(VEICULOS) as TipoVeiculo[];
+const IMPLEMENTOS = TIPOS.filter((t): t is TipoImplemento => t !== 'cavalo');
 const NOME_CARGA = { seca: 'seca', granel: 'granel', refrigerada: 'refrigerada' } as const;
 
 function descreverAquisicao(v: Veiculo): string {
@@ -46,6 +50,7 @@ type Pedido = { tipo: 'vender' | 'devolver'; veiculo: Veiculo } | null;
 export function Frota({ jogo }: { jogo: GameState }) {
   const agir = useJogo((s) => s.agir);
   const [comprando, setComprando] = useState<TipoVeiculo | null>(null);
+  const [conjuntoNovo, setConjuntoNovo] = useState<TipoImplemento | null>(null);
   const [pedido, setPedido] = useState<Pedido>(null);
   const { conjuntos, avulsos } = montarConjuntos(jogo.frota);
   const rotaDe = rotaDoCavalo(jogo);
@@ -149,8 +154,22 @@ export function Frota({ jogo }: { jogo: GameState }) {
         </section>
       )}
 
+      <section className="cartao" aria-labelledby="t-comprar-conjunto">
+        <h2 id="t-comprar-conjunto">Comprar conjunto completo</h2>
+        <p className="dica">Cavalo mecânico + implemento numa compra só, já acoplados. Se não couber no caixa ou no limite do arrendador, nada é comprado.</p>
+        <ul className="lista-botoes">
+          {IMPLEMENTOS.map((t) => (
+            <li key={t}>
+              <button type="button" className="botao-principal pequeno" onClick={() => setConjuntoNovo(t)}>
+                Conjunto com {VEICULOS[t].nome.toLowerCase()} · {formatarMoeda(VEICULOS.cavalo.precoNovo + VEICULOS[t].precoNovo)}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+
       <section className="cartao" aria-labelledby="t-comprar">
-        <h2 id="t-comprar">Comprar veículo novo</h2>
+        <h2 id="t-comprar">Comprar veículo avulso</h2>
         <ul className="catalogo">
           {TIPOS.map((t) => {
             const e = VEICULOS[t];
@@ -183,7 +202,8 @@ export function Frota({ jogo }: { jogo: GameState }) {
         </ul>
       </section>
 
-      {comprando && <DialogoCompra jogo={jogo} tipo={comprando} onFechar={() => setComprando(null)} />}
+      {comprando && <DialogoCompra jogo={jogo} tipos={[comprando]} onFechar={() => setComprando(null)} />}
+      {conjuntoNovo && <DialogoCompra jogo={jogo} tipos={['cavalo', conjuntoNovo]} onFechar={() => setConjuntoNovo(null)} />}
 
       <Confirmar
         aberto={pedido !== null}
@@ -294,31 +314,38 @@ function AcoplarForm({ v, candidatos }: { v: Veiculo; candidatos: Veiculo[] }) {
   );
 }
 
-function DialogoCompra({ jogo, tipo, onFechar }: { jogo: GameState; tipo: TipoVeiculo; onFechar: () => void }) {
+function DialogoCompra({ jogo, tipos, onFechar }: { jogo: GameState; tipos: TipoVeiculo[]; onFechar: () => void }) {
   const agir = useJogo((s) => s.agir);
-  const espec = VEICULOS[tipo];
-  const [modo, setModo] = useState<ModalidadeCompra['tipo']>(jogo.caixa >= espec.precoNovo ? 'avista' : 'financiamento');
+  const conjunto = tipos.length > 1 ? (tipos[1] as TipoImplemento) : null;
+  const tipo = tipos[0]!;
+  const nomeCompra = conjunto ? `conjunto com ${VEICULOS[conjunto].nome.toLowerCase()}` : VEICULOS[tipo].nome.toLowerCase();
+  const precoTotal = tipos.reduce((s, t) => s + VEICULOS[t].precoNovo, 0);
+  const [modo, setModo] = useState<ModalidadeCompra['tipo']>(jogo.caixa >= precoTotal ? 'avista' : 'financiamento');
   const [entrada, setEntrada] = useState(FINANCIAMENTO.entradaOpcoes[0]!);
   const [prazo, setPrazo] = useState(FINANCIAMENTO.prazoOpcoesSemanas[1]!);
   const idEntrada = useId();
   const idPrazo = useId();
-  const fin = cotarFinanciamento(tipo, jogo.empresa.dificuldade, entrada, prazo);
-  const arr = cotarArrendamento(tipo);
+  const somar = <T extends Record<K, number>, K extends keyof T>(cs: T[], ...ks: K[]) =>
+    Object.fromEntries(ks.map((k) => [k, cs.reduce((s, c) => s + c[k], 0)])) as Pick<T, K>;
+  const fins = tipos.map((t) => cotarFinanciamento(t, jogo.empresa.dificuldade, entrada, prazo));
+  const fin = { ...fins[0]!, ...somar(fins, 'entrada', 'parcela', 'totalPago') };
+  const arrs = tipos.map((t) => cotarArrendamento(t));
+  const arr = { ...arrs[0]!, ...somar(arrs, 'parcela', 'totalPago') };
   const modalidade: ModalidadeCompra =
     modo === 'avista' ? { tipo: 'avista' } : modo === 'financiamento' ? { tipo: 'financiamento', entradaPct: entrada, prazoSemanas: prazo } : { tipo: 'arrendamento' };
-  const saidaAgora = modo === 'avista' ? espec.precoNovo : modo === 'financiamento' ? fin.entrada : 0;
+  const saidaAgora = saidaCompra(tipos, modalidade, jogo.empresa.dificuldade);
   const falta = saidaAgora > jogo.caixa;
   const folgaLeasing = Math.max(0, folgaArrendamento(jogo));
   const semLimite = modo === 'arrendamento' && arr.parcela > folgaLeasing;
 
   return (
-    <Dialogo aberto titulo={`Comprar ${espec.nome.toLowerCase()}`} onFechar={onFechar}>
+    <Dialogo aberto titulo={`Comprar ${nomeCompra}`} onFechar={onFechar}>
       <div className="dialogo-corpo">
         <fieldset className="modos">
           <legend>Forma de aquisição</legend>
           {(
             [
-              ['avista', 'À vista', `${formatarMoeda(espec.precoNovo)} agora. Sem juros, mas consome o caixa.`],
+              ['avista', 'À vista', `${formatarMoeda(precoTotal)} agora. Sem juros, mas consome o caixa.`],
               ['financiamento', 'Financiar', `Entrada + parcelas semanais com juros de ${formatarPct(fin.taxaAnual)} ao ano. O veículo é seu.`],
               ['arrendamento', 'Arrendar (leasing)', `${formatarMoeda(arr.parcela)}/semana por ${arr.prazoSemanas} semanas, seguro incluso. Volta ao arrendador no fim. Limite livre: ${formatarMoeda(folgaLeasing)}/semana.`],
             ] as const
@@ -392,7 +419,8 @@ function DialogoCompra({ jogo, tipo, onFechar }: { jogo: GameState; tipo: TipoVe
           className="botao-principal"
           disabled={falta || semLimite}
           onClick={() => {
-            if (agir((e) => comprarVeiculo(e, tipo, modalidade), `Compra concluída: ${espec.nome.toLowerCase()}.`)) onFechar();
+            const r = conjunto ? (e: GameState) => comprarConjunto(e, conjunto, modalidade) : (e: GameState) => comprarVeiculo(e, tipo, modalidade);
+            if (agir(r, `Compra concluída: ${nomeCompra}.`)) onFechar();
           }}
         >
           Confirmar

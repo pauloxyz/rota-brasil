@@ -170,6 +170,36 @@ export function devolverArrendado(estado: GameState, id: string): Resultado {
   return { ok: true, estado: e };
 }
 
+/** O que sai do caixa agora ao comprar estes veículos nesta modalidade. */
+export function saidaCompra(tipos: readonly TipoVeiculo[], modalidade: ModalidadeCompra, dificuldade: GameState['empresa']['dificuldade']): number {
+  return tipos.reduce((s, t) => {
+    if (modalidade.tipo === 'avista') return s + VEICULOS[t].precoNovo;
+    if (modalidade.tipo === 'financiamento') return s + cotarFinanciamento(t, dificuldade, modalidade.entradaPct, modalidade.prazoSemanas).entrada;
+    return s;
+  }, 0);
+}
+
+/** Compra cavalo + implemento de uma vez (tudo ou nada) e acopla os dois. */
+export function comprarConjunto(estado: GameState, implemento: TipoImplemento, modalidade: ModalidadeCompra): Resultado {
+  const tipos: TipoVeiculo[] = ['cavalo', implemento];
+  const brl = (v: number) => `R$ ${Math.round(v).toLocaleString('pt-BR')}`;
+  if (modalidade.tipo === 'arrendamento') {
+    const parcelas = tipos.reduce((s, t) => s + cotarArrendamento(t).parcela, 0);
+    const folga = Math.max(0, folgaArrendamento(estado));
+    if (parcelas > folga) return { ok: false, erro: `O arrendador recusou: as parcelas do conjunto (${brl(parcelas)}/semana) passam do limite livre (${brl(folga)}/semana).` };
+  } else {
+    const saida = saidaCompra(tipos, modalidade, estado.empresa.dificuldade);
+    if (estado.caixa < saida) return { ok: false, erro: `Caixa insuficiente: o conjunto exige ${brl(saida)} agora.` };
+  }
+  const a = comprarVeiculo(estado, 'cavalo', modalidade);
+  if (!a.ok) return a;
+  const b = comprarVeiculo(a.estado, implemento, modalidade);
+  if (!b.ok) return b;
+  const [cav, imp] = b.estado.frota.slice(-2);
+  if (cav && imp && cav.acopladoA === null && imp.acopladoA === null) return acoplar(b.estado, cav.id, imp.id);
+  return b;
+}
+
 export function acoplar(estado: GameState, cavaloId: string, implementoId: string): Resultado {
   const c = estado.frota.find((x) => x.id === cavaloId);
   const i = estado.frota.find((x) => x.id === implementoId);

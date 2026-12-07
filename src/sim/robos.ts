@@ -9,7 +9,7 @@ import { criarPartida } from './criar';
 import { CIDADES, cidade } from './data/cidades';
 import { abrirFilial } from './filiais';
 import { limiteCredito, patrimonio, pedirRecuperacao, situacaoRecuperacao, tomarEmprestimo } from './financas';
-import { acoplar, comprarVeiculo, montarConjuntos, type Conjunto } from './frota';
+import { comprarConjunto as comprarConjuntoSim, montarConjuntos, type Conjunto } from './frota';
 import { distanciaKm } from './geo';
 import { cargasDaOrigem, precoSpotTonelada } from './mercado';
 import { contratar, mudarJornada, vagasDescobertas } from './pessoas';
@@ -101,12 +101,7 @@ const ociosos = (e: GameState) => {
 
 function comprarConjunto(e: GameState, impl: TipoImplemento, entradaPct: number, prazoSemanas: number, arrendar = false): GameState {
   const fin = arrendar ? { tipo: 'arrendamento' as const } : { tipo: 'financiamento' as const, entradaPct, prazoSemanas };
-  const a = comprarVeiculo(e, 'cavalo', fin);
-  if (!a.ok) return e;
-  const b = comprarVeiculo(a.estado, impl, fin);
-  if (!b.ok) return e;
-  const [cav, imp] = b.estado.frota.slice(-2);
-  return aplicar(b.estado, acoplar(b.estado, cav!.id, imp!.id));
+  return aplicar(e, comprarConjuntoSim(e, impl, fin));
 }
 
 /** Custo fixo semanal aproximado da empresa (para a reserva de caixa). */

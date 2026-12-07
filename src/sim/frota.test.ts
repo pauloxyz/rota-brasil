@@ -1,7 +1,7 @@
 import { ARRENDAMENTO, FINANCIAMENTO, VEICULOS } from './balance';
 import { criarPartida } from './criar';
 import { cotarArrendamento, cotarFinanciamento, folgaArrendamento } from './financas-calc';
-import { acoplar, comprarVeiculo, desacoplar, devolverArrendado, montarConjuntos, precoRevenda, valorMercado, venderVeiculo } from './frota';
+import { acoplar, comprarConjunto, comprarVeiculo, saidaCompra, desacoplar, devolverArrendado, montarConjuntos, precoRevenda, valorMercado, venderVeiculo } from './frota';
 import { avancarSemana, resultadoDaSemana } from './turno';
 import type { GameState, Resultado } from './tipos';
 
@@ -182,5 +182,29 @@ describe('limite de arrendamento', () => {
     const e = novo();
     const comReceita = { ...e, historico: [{ semana: 0, caixaInicial: 0, caixaFinal: 0, lancamentos: [{ categoria: 'receita-frete' as const, descricao: '', valor: 100_000, caixa: true, resultado: true }] }] };
     expect(folgaArrendamento(comReceita) - folgaArrendamento(e)).toBeCloseTo(100_000 * ARRENDAMENTO.limiteSobreReceita);
+  });
+});
+
+describe('compra de conjunto', () => {
+  it('compra cavalo e implemento acoplados numa operação', () => {
+    const antes = novo();
+    const e = ok(comprarConjunto(antes, 'bitrem', { tipo: 'financiamento', entradaPct: 0.2, prazoSemanas: 208 }));
+    expect(e.frota).toHaveLength(antes.frota.length + 2);
+    const [cav, imp] = e.frota.slice(-2);
+    expect(cav!.acopladoA).toBe(imp!.id);
+    expect(antes.caixa - e.caixa).toBeCloseTo(saidaCompra(['cavalo', 'bitrem'], { tipo: 'financiamento', entradaPct: 0.2, prazoSemanas: 208 }, antes.empresa.dificuldade));
+  });
+
+  it('tudo ou nada: sem limite para o par inteiro, não arrenda nenhum', () => {
+    // Usa parte do limite para que só o cavalo caiba
+    const e = { ...novo(), frota: [...novo().frota, { ...novo().frota[0]!, id: 'x', acopladoA: null, aquisicao: { tipo: 'arrendado' as const, parcela: 2000, semanasRestantes: 50 } }] };
+    const parcelas = cotarArrendamento('cavalo').parcela + cotarArrendamento('rodotrem').parcela;
+    expect(cotarArrendamento('cavalo').parcela).toBeLessThanOrEqual(folgaArrendamento(e));
+    expect(parcelas).toBeGreaterThan(folgaArrendamento(e));
+    const r = comprarConjunto(e, 'rodotrem', { tipo: 'arrendamento' });
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.erro).toMatch(/parcelas do conjunto/);
+    const pobre = comprarConjunto({ ...e, caixa: 1000 }, 'carreta', { tipo: 'avista' });
+    expect(pobre.ok).toBe(false);
   });
 });
