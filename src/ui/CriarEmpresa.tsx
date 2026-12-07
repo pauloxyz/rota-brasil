@@ -78,6 +78,7 @@ export function CriarEmpresa() {
         <p className="marca" aria-hidden="true">
           ROTA <span>BRASIL</span>
         </p>
+        <p className="marca-sub">Gestão de transportadora rodoviária de cargas</p>
       </header>
       <main className="criacao">
         <div className="criacao-form">

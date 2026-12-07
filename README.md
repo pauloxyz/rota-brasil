@@ -34,3 +34,5 @@ No ambiente de nuvem, o Chromium pré-instalado é usado com `PW_CHROMIUM=/opt/p
 10. ✅ Robôs de balanceamento e `docs/BALANCE.md` — sensato, imprudente e passivo jogam campanhas fixas; o teste regenera o relatório e confere as metas. Arrendamento com limite de crédito.
 11. ✅ Campanha de 100 semanas pela interface e relatório (`docs/RELATORIO-CAMPANHA.md`).
 12. ✅ Correções do relatório — consultora atenta a contrato parado e arrendado sem par, rescisão de contrato, compra de conjunto completo, melhores rotas, agenda de despesas e IPVA parcelado, contrato de partida e entrada de 10%.
+13. ✅ Começo personalizado — caixa, número de conjuntos e frota nova ou usada na criação da empresa (save v9).
+14. ✅ Repaginada visual — tema "estrada à noite": asfalto azulado, faixa amarela de rodovia, tipografia Barlow (letra de placa de estrada) servida pelo próprio site, mapa iluminado e painel reorganizado.

@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { CIDADES, CONTORNO_BRASIL } from '../sim';
 
 const LAT_REF = Math.cos((-15 * Math.PI) / 180);
@@ -49,9 +50,16 @@ interface Props {
 }
 
 export function MapaBrasil({ titulo, destaques = [], selecionada, linhas = [], rivais = [] }: Props) {
+  const idTerra = useId();
   return (
     <svg className="mapa" viewBox={`0 0 ${LARGURA.toFixed(0)} ${ALTURA.toFixed(0)}`} role="img" aria-label={titulo}>
-      <path d={CAMINHO} className="mapa-pais" />
+      <defs>
+        <linearGradient id={idTerra} x1="0" y1="0" x2="0.3" y2="1">
+          <stop offset="0%" stopColor="#2a3747" />
+          <stop offset="100%" stopColor="#19212c" />
+        </linearGradient>
+      </defs>
+      <path d={CAMINHO} className="mapa-pais" fill={`url(#${idTerra})`} />
       {linhas.map((l) => {
         const a = CIDADES.find((c) => c.id === l.de);
         const b = CIDADES.find((c) => c.id === l.para);
@@ -83,6 +91,7 @@ export function MapaBrasil({ titulo, destaques = [], selecionada, linhas = [], r
         const sel = c.id === selecionada;
         return (
           <g key={c.id} className={sel ? 'mapa-cidade sel' : destaque ? 'mapa-cidade destaque' : 'mapa-cidade'}>
+            {sel && <circle className="halo" cx={x} cy={y} r={9} />}
             <circle cx={x} cy={y} r={sel ? 9 : destaque ? 7 : 3.5} />
             {(destaque || sel) && (
               <text {...posicaoRotulo(c.id, x, y)}>
