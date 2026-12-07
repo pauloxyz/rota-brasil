@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { cidade, DIFICULDADES, montarConjuntos, resultadoDaSemana, rotuloData, type GameState } from '../sim';
+import { cidade, DIFICULDADES, montarConjuntos, receitaDaSemana, resultadoDaSemana, rotuloData, type CategoriaLancamento, type GameState, type Lancamento } from '../sim';
+import { ROTULO_CATEGORIA } from './rotulos';
 import { useJogo } from '../store';
 import { Confirmar } from './Dialogo';
 import { formatarMoeda } from './formato';
@@ -40,8 +41,8 @@ export function Painel({ jogo }: { jogo: GameState }) {
           </li>
         </ul>
         <div className="acoes-linha">
-          <button type="button" className="botao-principal" onClick={() => irPara('frota')}>
-            Ver frota
+          <button type="button" className="botao-principal" onClick={() => irPara('rotas')}>
+            Ver rotas
           </button>
           <button type="button" className="botao-secundario" onClick={() => setConfirmando(true)}>
             Abandonar empresa
@@ -57,10 +58,16 @@ export function Painel({ jogo }: { jogo: GameState }) {
             <p className="numero-grande">
               Resultado: <span className={resultadoDaSemana(ultima.lancamentos) < 0 ? 'negativo' : 'positivo'}>{formatarMoeda(resultadoDaSemana(ultima.lancamentos))}</span>
             </p>
+            <p>
+              Receita de fretes: <strong>{formatarMoeda(receitaDaSemana(ultima.lancamentos))}</strong>
+            </p>
             <ul className="lista-dados">
-              {ultima.lancamentos.map((l, i) => (
-                <li key={i} className="linha-valor">
-                  <span>{l.descricao}{!l.caixa && ' (sem saída de caixa)'}</span>
+              {agrupar(ultima.lancamentos).map((l) => (
+                <li key={`${l.categoria}-${l.caixa}`} className="linha-valor">
+                  <span>
+                    {ROTULO_CATEGORIA[l.categoria]}
+                    {!l.caixa && ' (sem saída de caixa)'}
+                  </span>
                   <strong>{formatarMoeda(l.valor)}</strong>
                 </li>
               ))}
@@ -70,7 +77,7 @@ export function Painel({ jogo }: { jogo: GameState }) {
             </p>
           </>
         ) : (
-          <p>Nenhuma semana fechada ainda. Os fretes chegam na próxima etapa; por enquanto o turno cobra só os custos da frota.</p>
+          <p>Nenhuma semana fechada ainda. Coloque seu conjunto numa rota (aba Rotas) e avance a semana.</p>
         )}
       </section>
 
@@ -95,4 +102,16 @@ export function Painel({ jogo }: { jogo: GameState }) {
       />
     </div>
   );
+}
+
+/** Soma por categoria (o detalhe por rota fica na aba Rotas). */
+function agrupar(lancamentos: readonly Lancamento[]): Lancamento[] {
+  const m = new Map<string, Lancamento>();
+  for (const l of lancamentos) {
+    const chave = `${l.categoria}|${l.caixa}`;
+    const a = m.get(chave);
+    if (a) a.valor += l.valor;
+    else m.set(chave, { ...l, categoria: l.categoria as CategoriaLancamento });
+  }
+  return [...m.values()].sort((a, b) => b.valor - a.valor);
 }

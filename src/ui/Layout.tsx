@@ -6,6 +6,7 @@ import { formatarMoeda } from './formato';
 const ABAS: { id: Tela; rotulo: string }[] = [
   { id: 'painel', rotulo: 'Painel' },
   { id: 'frota', rotulo: 'Frota' },
+  { id: 'rotas', rotulo: 'Rotas' },
 ];
 
 export function Layout({ jogo, children }: { jogo: GameState; children: ReactNode }) {

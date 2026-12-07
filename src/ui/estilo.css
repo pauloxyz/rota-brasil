@@ -181,13 +181,48 @@ input[aria-invalid='true'] { border-color: var(--vermelho); }
 .selo-arrendado { background: #5b3a8c; }
 .acoplar { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 0.75rem; }
 .acoplar label { font-weight: 600; }
-select { font: inherit; padding: 0.45rem 0.6rem; border: 1px solid #8b8f96; border-radius: 8px; background: #fff; color: var(--texto); }
+select { max-width: 100%; font: inherit; padding: 0.45rem 0.6rem; border: 1px solid #8b8f96; border-radius: 8px; background: #fff; color: var(--texto); }
 
 .catalogo { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 1rem; }
 .catalogo-item { border: 1px solid var(--borda); border-radius: var(--raio); padding: 1rem; display: flex; flex-direction: column; gap: 0.5rem; align-items: flex-start; background: #fbfaf7; }
 .catalogo-item h3 { font-size: 1.05rem; margin: 0; }
 .catalogo-item .dica { margin: 0; }
 .catalogo-item .ficha { margin-bottom: auto; }
+
+/* Rotas */
+h3 { font-size: 1.02rem; margin: 1rem 0 0.4rem; }
+.cartao-rota { display: flex; flex-direction: column; gap: 0.5rem; align-items: stretch; }
+.cartao-rota > .botao-link { align-self: flex-start; }
+.rota-topo { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem 1.5rem; }
+.rota-topo h2 { margin-bottom: 0.1rem; }
+.rota-topo .dica { margin: 0; }
+.maturidade { display: flex; flex-direction: column; gap: 0.25rem; min-width: 180px; font-weight: 600; font-size: 0.9rem; }
+.maturidade meter { width: 100%; height: 1rem; }
+.faixa-contrato { margin: 0; background: #e8eef7; border-left: 5px solid var(--azul); padding: 0.6rem 0.9rem; border-radius: 6px; }
+.rota-colunas { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 1.5rem; align-items: start; }
+.rota-colunas h3:first-child { margin-top: 0; }
+.lista-simples { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.35rem; }
+.lista-simples li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 1rem; }
+.alerta-suave { background: #fff4e0; border: 1px solid #c77d00; color: #5c3a00; padding: 0.5rem 0.75rem; border-radius: 6px; margin: 0; }
+.botao-link.perigo { color: var(--vermelho); }
+.botao-link:disabled { color: #6b7280; cursor: not-allowed; text-decoration: none; }
+.em-rota { margin: 0.1rem 0; font-weight: 600; color: var(--verde); }
+.ocioso { margin: 0.1rem 0; font-weight: 600; color: #8a4b00; }
+.oferta h3 { margin-top: 0; }
+.oferta p { margin: 0.25rem 0 0.5rem; }
+.oferta .acoes-linha { margin-top: 0.75rem; }
+
+.rolagem { overflow-x: auto; }
+.tabela-previsao { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.bloco-previsao { min-width: 0; }
+.titulo-previsao { font-weight: 700; margin: 0 0 0.4rem; }
+.tabela-previsao th, .tabela-previsao td { padding: 0.3rem 0.5rem; border-bottom: 1px solid #e4e0d6; white-space: nowrap; }
+.tabela-previsao thead th { text-align: right; font-size: 0.82rem; color: var(--texto-2); border-bottom: 2px solid var(--borda); }
+.tabela-previsao thead th:first-child, .tabela-previsao tbody th { text-align: left; }
+.tabela-previsao td { text-align: right; font-variant-numeric: tabular-nums; }
+.tabela-previsao tbody th { font-weight: 500; }
+.linha-sub th { padding-left: 1.2rem; color: var(--texto-2); }
+.linha-destaque th, .linha-destaque td { font-weight: 800; background: #f6f4ee; }
 
 /* Diálogo */
 .dialogo { border: 0; border-radius: 12px; padding: 1.5rem; width: min(560px, calc(100vw - 1.5rem)); max-height: calc(100vh - 2rem); color: var(--texto); }
@@ -213,7 +248,11 @@ select { font: inherit; padding: 0.45rem 0.6rem; border: 1px solid #8b8f96; bord
   .criacao, .grade-2 { grid-template-columns: 1fr; }
   .criacao { padding: 1.25rem 1rem 2rem; gap: 1.5rem; }
   .conteudo { padding: 1rem 1rem 2rem; }
-  .conjunto-partes { grid-template-columns: 1fr; }
+  .conjunto-partes, .rota-colunas { grid-template-columns: 1fr; }
+  .tabela-previsao { font-size: 0.82rem; }
+  .campos-linha .campo { width: 100%; }
+  .tabela-previsao th, .tabela-previsao td { padding: 0.3rem 0.35rem; }
+  .linha-sub th { padding-left: 0.6rem; }
   .botao-avancar { margin-left: 0; width: 100%; }
   .dialogo { padding: 1rem; }
   .criacao-mapa { position: static; order: -1; padding: 0.5rem; }

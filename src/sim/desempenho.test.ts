@@ -33,7 +33,7 @@ export function estadoGrande(): GameState {
         const r = criarRota(e, o.id, d.id, carga);
         if (r.ok) {
           e = r.estado;
-          rotaIds.push(r.estado.novaRotaId);
+          rotaIds.push(r.estado.rotas.at(-1)!.id);
           break;
         }
       }

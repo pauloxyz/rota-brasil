@@ -54,6 +54,8 @@ export const CIDADES: readonly Cidade[] = [
 
 const POR_ID = new Map(CIDADES.map((c) => [c.id, c]));
 
+export const existeCidade = (id: string) => POR_ID.has(id);
+
 export function cidade(id: string): Cidade {
   const c = POR_ID.get(id);
   if (!c) throw new Error(`Cidade desconhecida: ${id}`);

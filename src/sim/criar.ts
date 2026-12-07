@@ -29,6 +29,7 @@ export function criarPartida(config: ConfigNovaPartida): GameState {
     filiais: [{ cidadeId: opcao.cidadeId, abertaEm: 0, sede: true }],
     frota: [],
     proximoId: 1,
+    veiculosAdquiridos: 0,
     lancamentosPendentes: [],
     historico: [],
     rotas: [],

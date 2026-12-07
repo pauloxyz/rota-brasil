@@ -3,7 +3,7 @@ import { aceitarOferta } from './contratos';
 import { criarPartida } from './criar';
 import { comprarVeiculo, montarConjuntos, venderVeiculo } from './frota';
 import { demandaMercado, fatorSazonal, maturidade, origemGera } from './mercado';
-import { atribuirConjunto, conjuntoHipotetico, criarRota, excluirRota, preverRota, preverRotaExistente, simularRota } from './rotas';
+import { atribuirConjunto, conjuntoHipotetico, criarRota, excluirRota, preverRota, preverRotaExistente, simularRota, validarNovaRota } from './rotas';
 import { serializar } from './save';
 import { avancarSemana } from './turno';
 import type { GameState, Resultado } from './tipos';
@@ -20,10 +20,9 @@ function semanas(e: GameState, n: number) {
 }
 function comRota(origem = 'curitiba', destino = 'sao-paulo', carga: 'seca' | 'granel' | 'refrigerada' = 'seca') {
   let e = novo();
-  const r = ok(criarRota(e, origem, destino, carga));
-  e = r;
+  e = ok(criarRota(e, origem, destino, carga));
   const cavalo = montarConjuntos(e.frota).conjuntos[0]!.cavalo.id;
-  return ok(atribuirConjunto(e, r.novaRotaId, cavalo));
+  return ok(atribuirConjunto(e, e.rotas.at(-1)!.id, cavalo));
 }
 
 describe('mercado', () => {
@@ -79,6 +78,12 @@ describe('simulação de rota', () => {
     expect(p.agora.fixos.depreciacao).toBeGreaterThan(0);
   });
 
+  it('rota madura não transporta menos que a rota nova', () => {
+    const p = preverRota({ origemId: 'curitiba', destinoId: 'sao-paulo', carga: 'seca', semana: 20, dificuldade: 'normal', maturidade: 0, conjuntos: [conjuntoHipotetico('carreta', 20)] });
+    expect(p.madura.sim.capacidadeT).toBeCloseTo(p.agora.sim.capacidadeT, 6);
+    expect(p.madura.sim.spotT).toBeGreaterThanOrEqual(p.agora.sim.spotT);
+  });
+
   it('rota madura e boa dá lucro depois dos custos fixos', () => {
     const p = preverRota({ origemId: 'curitiba', destinoId: 'sao-paulo', carga: 'seca', semana: 20, dificuldade: 'normal', maturidade: 1, conjuntos: [conjuntoHipotetico('carreta', 20)] });
     expect(p.madura.margem).toBeGreaterThan(0.05);
@@ -96,6 +101,7 @@ describe('ações de rota', () => {
     const e2 = ok(criarRota(e, 'curitiba', 'sao-paulo', 'seca'));
     expect(criarRota(e2, 'curitiba', 'sao-paulo', 'seca').ok).toBe(false); // duplicada
     expect(criarRota(e, 'belem', 'curitiba', 'seca').ok).toBe(true); // destino perto da filial basta
+    expect(validarNovaRota(e, 'curitiba', '', 'seca')).toBe('Escolha a origem e o destino.'); // regressão: não lança
   });
 
   it('não atribui implemento incompatível', () => {
@@ -104,7 +110,7 @@ describe('ações de rota', () => {
     e = ok(venderVeiculo(e, e.frota[1]!.id)); // vende a carreta
     e = ok(comprarVeiculo(e, 'rodotrem', { tipo: 'avista' }));
     const r = ok(criarRota(e, 'goiania', 'sao-paulo', 'seca'));
-    expect(atribuirConjunto(r, r.novaRotaId, r.frota[0]!.id).ok).toBe(false);
+    expect(atribuirConjunto(r, r.rotas.at(-1)!.id, r.frota[0]!.id).ok).toBe(false);
   });
 
   it('vender o veículo tira o conjunto da rota', () => {
@@ -166,6 +172,14 @@ describe('turno com rotas', () => {
     expect(e.historico.at(-1)!.lancamentos.some((l) => l.categoria === 'multa-contratual')).toBe(true);
     e = semanas(e, oferta.duracaoSemanas);
     expect(e.contratos).toHaveLength(0);
+  });
+
+  it('ofertas são dimensionadas pela frota: empresa de 1 caminhão não recebe contrato gigante', () => {
+    let e = novo();
+    for (let i = 0; i < 40; i++) e = avancarSemana(e);
+    const todas = e.ofertas;
+    expect(todas.length).toBeGreaterThan(0);
+    for (const o of todas) expect(o.toneladasSemana).toBeLessThanOrEqual(130);
   });
 
   it('novas ofertas chegam periodicamente e expiram', () => {

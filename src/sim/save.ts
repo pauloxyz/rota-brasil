@@ -20,12 +20,16 @@ export type Migracao = (estado: Record<string, unknown>) => Record<string, unkno
 export const MIGRACOES: Readonly<Record<number, Migracao>> = {
   /** v1 → v2 (etapa 2): entra a frota, os lançamentos e o histórico; a empresa recebe o conjunto inicial. */
   1: (e) => {
-    const estado = { ...e, frota: [], proximoId: 1, lancamentosPendentes: [], historico: [] } as unknown as GameState;
+    const estado = { ...e, frota: [], proximoId: 1, veiculosAdquiridos: 0, lancamentosPendentes: [], historico: [] } as unknown as GameState;
     adicionarFrotaInicial(estado);
     return estado as unknown as Record<string, unknown>;
   },
-  /** v2 → v3 (etapa 3): entram rotas, contratos e ofertas (a primeira rodada chega no próximo ciclo). */
-  2: (e) => ({ ...e, rotas: [], contratos: [], ofertas: [] }),
+  /** v2 → v3 (etapa 3): entram rotas, contratos e ofertas; veículos ganham número de exibição. */
+  2: (e) => {
+    const frota = (e.frota as Record<string, unknown>[]).map((v) => ({ ...v, numero: Number(String(v.id).replace(/\D/g, '')) }));
+    const veiculosAdquiridos = frota.reduce((m, v) => Math.max(m, v.numero), 0);
+    return { ...e, frota, veiculosAdquiridos, rotas: [], contratos: [], ofertas: [] };
+  },
 };
 
 export class ErroSave extends Error {}
@@ -62,6 +66,7 @@ function validarEstado(e: Record<string, unknown>): GameState {
     Array.isArray(e.filiais) &&
     Array.isArray(e.frota) &&
     typeof e.proximoId === 'number' &&
+    typeof e.veiculosAdquiridos === 'number' &&
     Array.isArray(e.lancamentosPendentes) &&
     Array.isArray(e.historico) &&
     Array.isArray(e.rotas) &&

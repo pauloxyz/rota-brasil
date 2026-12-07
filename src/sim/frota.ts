@@ -83,7 +83,8 @@ function acoplarAutomatico(estado: GameState, v: Veiculo) {
 }
 
 export function criarVeiculo(estado: GameState, tipo: TipoVeiculo, fabricadoEm: number, km: number, aquisicao: Veiculo['aquisicao']): Veiculo {
-  const v: Veiculo = { id: novoId(estado, 'v'), tipo, fabricadoEm, km, condicao: 1, aquisicao, acopladoA: null };
+  estado.veiculosAdquiridos += 1;
+  const v: Veiculo = { id: novoId(estado, 'v'), numero: estado.veiculosAdquiridos, tipo, fabricadoEm, km, condicao: 1, aquisicao, acopladoA: null };
   estado.frota.push(v);
   acoplarAutomatico(estado, v);
   return v;

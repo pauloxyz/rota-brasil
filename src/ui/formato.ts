@@ -18,6 +18,6 @@ export function formatarIdade(semanas: number): string {
 }
 
 /** Nome curto e estável do veículo: “Carreta 02”. */
-export function rotuloVeiculo(v: Pick<Veiculo, 'id' | 'tipo'>): string {
-  return `${VEICULOS[v.tipo].nome} ${v.id.replace(/\D/g, '').padStart(2, '0')}`;
+export function rotuloVeiculo(v: Pick<Veiculo, 'numero' | 'tipo'>): string {
+  return `${VEICULOS[v.tipo].nome} ${String(v.numero).padStart(2, '0')}`;
 }

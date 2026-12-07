@@ -1,5 +1,5 @@
 import { ATAQUE_RIVAL, CALENDARIO, CUSTOS_FIXOS, DIESEL, OPERACAO, VEICULOS, type DificuldadeId, type TipoCarga, type TipoImplemento } from './balance';
-import { cidade } from './data/cidades';
+import { cidade, existeCidade } from './data/cidades';
 import { liberarCavaloEm, montarConjuntos, valorMercado, type Conjunto } from './frota';
 import { distanciaKm, pedagioViagem } from './geo';
 import { demandaMercado, fatiaMercado, maturidade, origemGera, precoSpotTonelada } from './mercado';
@@ -76,8 +76,10 @@ export function simularRota(p: ParametrosRota): SimulacaoRota {
   const pedagioIda = pedagioViagem(p.origemId, p.destinoId);
 
   const linhas = p.conjuntos.map((c) => {
-    const ocup = aceitaCarga(c.implemento, 'seca') ? ocupRetBase : 0;
-    const vMax = viagensMaximas(km, ocup);
+    const trazRetorno = aceitaCarga(c.implemento, 'seca');
+    const ocup = trazRetorno ? ocupRetBase : 0;
+    // O tempo de terminal da volta é reservado pela ocupação plena, para a capacidade não cair quando a rota amadurece.
+    const vMax = viagensMaximas(km, trazRetorno ? OPERACAO.ocupacaoRetorno : 0);
     return { c, ocup, vMax, cap: vMax * VEICULOS[c.implemento.tipo].capacidadeT };
   });
   const capacidadeT = linhas.reduce((s, l) => s + l.cap, 0);
@@ -203,8 +205,8 @@ export function preverRota(base: Omit<ParametrosRota, 'fatorDemanda' | 'fatorPre
 export function conjuntoHipotetico(implemento: TipoImplemento, semana: number): Conjunto {
   const base = { fabricadoEm: semana, km: 0, condicao: 1, aquisicao: { tipo: 'proprio' as const } };
   return {
-    cavalo: { ...base, id: 'hip-c', tipo: 'cavalo', acopladoA: 'hip-i' },
-    implemento: { ...base, id: 'hip-i', tipo: implemento, acopladoA: 'hip-c' },
+    cavalo: { ...base, id: 'hip-c', numero: 0, tipo: 'cavalo', acopladoA: 'hip-i' },
+    implemento: { ...base, id: 'hip-i', numero: 0, tipo: implemento, acopladoA: 'hip-c' },
   };
 }
 
@@ -241,6 +243,7 @@ export function pertoDeFilial(e: GameState, cidadeId: string): boolean {
 }
 
 export function validarNovaRota(e: GameState, origemId: string, destinoId: string, carga: TipoCarga): string | null {
+  if (!existeCidade(origemId) || !existeCidade(destinoId)) return 'Escolha a origem e o destino.';
   if (origemId === destinoId) return 'Origem e destino precisam ser diferentes.';
   if (distanciaKm(origemId, destinoId) < OPERACAO.distanciaMinimaKm) return 'Cidades perto demais para uma rota rodoviária de carreta.';
   if (!origemGera(origemId, carga)) return `${cidade(origemId).nome} não gera carga deste tipo.`;
@@ -257,12 +260,13 @@ export function novaRotaEm(e: GameState, origemId: string, destinoId: string, ca
   return rota;
 }
 
-export function criarRota(estado: GameState, origemId: string, destinoId: string, carga: TipoCarga): Resultado<GameState & { novaRotaId: string }> {
+/** Abre a rota; ela fica no fim de `estado.rotas`. */
+export function criarRota(estado: GameState, origemId: string, destinoId: string, carga: TipoCarga): Resultado {
   const erro = validarNovaRota(estado, origemId, destinoId, carga);
   if (erro) return { ok: false, erro };
   const e = clonarRotas(estado);
-  const rota = novaRotaEm(e, origemId, destinoId, carga);
-  return { ok: true, estado: { ...e, novaRotaId: rota.id } };
+  novaRotaEm(e, origemId, destinoId, carga);
+  return { ok: true, estado: e };
 }
 
 export function excluirRota(estado: GameState, rotaId: string): Resultado {

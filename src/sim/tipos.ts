@@ -20,6 +20,8 @@ export type Aquisicao =
 
 export interface Veiculo {
   id: string;
+  /** Número de exibição (“Carreta 03”), sequencial só entre veículos. */
+  numero: number;
   tipo: TipoVeiculo;
   /** Semana (do jogo) equivalente à fabricação; pode ser negativa para veículos usados. */
   fabricadoEm: number;
@@ -129,6 +131,8 @@ export interface GameState {
   frota: Veiculo[];
   /** Contador para ids determinísticos. */
   proximoId: number;
+  /** Quantos veículos a empresa já teve (numeração de exibição). */
+  veiculosAdquiridos: number;
   /** Lançamentos da semana corrente, feitos fora do turno (compras, vendas). */
   lancamentosPendentes: Lancamento[];
   /** Resumos das semanas fechadas, do mais antigo ao mais recente. */

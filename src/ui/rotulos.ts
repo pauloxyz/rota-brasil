@@ -1,0 +1,32 @@
+import { cidade, FRETE, type CategoriaLancamento, type Rota, type TipoCarga } from '../sim';
+
+export const ROTULO_CATEGORIA: Record<CategoriaLancamento, string> = {
+  'receita-frete': 'Fretes spot',
+  'receita-contrato': 'Fretes de contrato',
+  diesel: 'Diesel',
+  pedagio: 'Pedágio',
+  manutencao: 'Manutenção',
+  pneus: 'Pneus',
+  motoristas: 'Motoristas',
+  estrutura: 'Estrutura por caminhão',
+  'venda-veiculo': 'Venda de veículos',
+  'compra-veiculo': 'Compra de veículos',
+  juros: 'Juros de financiamento',
+  amortizacao: 'Amortização de financiamento',
+  arrendamento: 'Arrendamento',
+  'multa-contratual': 'Multas contratuais',
+  seguro: 'Seguro',
+  ipva: 'IPVA',
+  depreciacao: 'Depreciação',
+};
+
+export const nomeCarga = (c: TipoCarga) => FRETE[c].nome;
+
+export function nomeCidade(id: string): string {
+  const c = cidade(id);
+  return `${c.nome} (${c.uf})`;
+}
+
+export function nomeRota(r: Pick<Rota, 'origemId' | 'destinoId'>): string {
+  return `${cidade(r.origemId).nome} → ${cidade(r.destinoId).nome}`;
+}

@@ -1,10 +1,11 @@
-import { CONTRATOS, type TipoCarga } from './balance';
+import { CONTRATOS, VEICULOS, type TipoCarga } from './balance';
+import { montarConjuntos } from './frota';
 import { CIDADES } from './data/cidades';
 import { CLIENTES } from './data/clientes';
 import { distanciaKm } from './geo';
 import { afinidadeDestino, CARGAS, origemGera, precoBaseTonelada } from './mercado';
 import type { Rng } from './rng';
-import { novaRotaEm, pertoDeFilial } from './rotas';
+import { novaRotaEm, pertoDeFilial, viagensMaximas } from './rotas';
 import type { Contrato, GameState, OfertaContrato, Resultado } from './tipos';
 
 /** Gera novas ofertas de contrato perto das filiais (muta o estado clonado). */
@@ -24,6 +25,9 @@ export function gerarOfertas(e: GameState, rng: Rng) {
     const repetida = [...e.ofertas, ...e.contratos].some((o) => o.origemId === origem.id && o.destinoId === destino.id && o.carga === carga);
     if (repetida) continue;
     const preco = precoBaseTonelada(origem.id, destino.id, carga) * rng.range(CONTRATOS.descontoMin, CONTRATOS.descontoMax);
+    const km = distanciaKm(origem.id, destino.id);
+    const capacidadeFrota = montarConjuntos(e.frota).conjuntos.reduce((s, c) => s + viagensMaximas(km, 0) * VEICULOS[c.implemento.tipo].capacidadeT, 0);
+    const maxT = Math.min(CONTRATOS.toneladasMax, Math.max(CONTRATOS.toneladasMin, capacidadeFrota * CONTRATOS.fatorTamanhoFrota));
     const passo = 10; // fixo: volumes redondos
     const oferta: OfertaContrato = {
       id: `o${e.proximoId}`,
@@ -31,7 +35,7 @@ export function gerarOfertas(e: GameState, rng: Rng) {
       origemId: origem.id,
       destinoId: destino.id,
       carga,
-      toneladasSemana: Math.round(rng.range(CONTRATOS.toneladasMin, CONTRATOS.toneladasMax) / passo) * passo,
+      toneladasSemana: Math.max(passo, Math.round(rng.range(CONTRATOS.toneladasMin, Math.max(CONTRATOS.toneladasMin, maxT)) / passo) * passo),
       precoTonelada: Math.round(preco * 100) / 100, // fixo: centavos
       duracaoSemanas: rng.pick(CONTRATOS.duracoesSemanas),
       multaPorTonelada: Math.round(preco * CONTRATOS.multaSobrePreco * 100) / 100, // fixo: centavos
@@ -43,7 +47,7 @@ export function gerarOfertas(e: GameState, rng: Rng) {
 }
 
 /** Aceita a oferta; se ainda não existe a rota correspondente, ela é aberta. */
-export function aceitarOferta(estado: GameState, ofertaId: string): Resultado<GameState & { rotaId: string }> {
+export function aceitarOferta(estado: GameState, ofertaId: string): Resultado {
   const oferta = estado.ofertas.find((o) => o.id === ofertaId);
   if (!oferta) return { ok: false, erro: 'Oferta não encontrada ou expirada.' };
   const e: GameState = {
@@ -70,7 +74,7 @@ export function aceitarOferta(estado: GameState, ofertaId: string): Resultado<Ga
     semanasRestantes: oferta.duracaoSemanas,
   };
   e.contratos.push(contrato);
-  return { ok: true, estado: { ...e, rotaId: rota.id } };
+  return { ok: true, estado: e };
 }
 
 export function recusarOferta(estado: GameState, ofertaId: string): Resultado {

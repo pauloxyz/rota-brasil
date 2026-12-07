@@ -334,8 +334,10 @@ export const CONTRATOS = {
   ofertasPorRodada: 3,
   /** Semanas que uma oferta fica disponível. */
   validadeOfertaSemanas: 4,
-  toneladasMin: 60,
+  toneladasMin: 40,
   toneladasMax: 220,
+  /** Volume máximo da oferta: capacidade semanal da frota atual na rota × este fator (ofertas crescem com a empresa). */
+  fatorTamanhoFrota: 1.3,
   /** Preço do contrato como fração do frete base (sem sazonalidade). */
   descontoMin: 0.9,
   descontoMax: 1.0,

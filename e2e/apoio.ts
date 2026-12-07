@@ -28,6 +28,8 @@ export async function semViolacoesAxe(page: Page, contexto: string) {
   const r = await new AxeBuilder({ page }).analyze();
   const resumo = r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);
   expect(resumo, `violações axe em ${contexto}`).toEqual([]);
+  const larguras = await page.evaluate(() => ({ doc: document.documentElement.scrollWidth, janela: window.innerWidth }));
+  expect(larguras.doc, `rolagem horizontal em ${contexto}`).toBeLessThanOrEqual(larguras.janela);
 }
 
 /** Captura a página inteira; com diálogo aberto, só a área visível (o modal é fixo na tela). */
@@ -44,4 +46,9 @@ export async function fundarEmpresa(page: Page, filial = 'Curitiba', nome = 'Exp
   await page.getByLabel('Semente da partida (opcional)').fill('7');
   await page.getByRole('button', { name: 'Fundar empresa' }).click();
   await expect(page.getByRole('heading', { name: 'Painel' })).toBeVisible();
+}
+
+export async function irPara(page: Page, aba: string) {
+  await page.getByRole('navigation', { name: 'Seções' }).getByRole('button', { name: aba }).click();
+  await expect(page.getByRole('heading', { name: aba, level: 1 })).toBeVisible();
 }

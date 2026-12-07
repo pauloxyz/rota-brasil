@@ -56,8 +56,8 @@ for (const tela of LARGURAS) {
       await expect(page.getByText('Ano 1 · semana 2 (janeiro)')).toBeVisible();
       await page.getByRole('navigation', { name: 'Seções' }).getByRole('button', { name: 'Painel' }).click();
       await expect(page.getByRole('heading', { name: 'Última semana' })).toBeVisible();
-      await expect(page.getByText('Parcelas de arrendamento')).toBeVisible();
-      await expect(page.getByText('Venda: carreta', { exact: true })).toBeVisible();
+      await expect(page.getByText('Arrendamento', { exact: true })).toBeVisible();
+      await expect(page.getByText('Venda de veículos', { exact: true })).toBeVisible();
       await semViolacoesAxe(page, `painel após turno ${tela.nome}`);
       await capturar(page, ETAPA, `painel-apos-turno-${tela.width}`);
 

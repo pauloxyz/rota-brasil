@@ -12,6 +12,7 @@ import {
   montarConjuntos,
   multaDevolucao,
   precoRevenda,
+  rotaDoCavalo,
   valorMercado,
   VEICULOS,
   venderVeiculo,
@@ -22,6 +23,7 @@ import {
 } from '../sim';
 import { useJogo } from '../store';
 import { Confirmar, Dialogo } from './Dialogo';
+import { nomeRota } from './rotulos';
 import { formatarDecimal, formatarIdade, formatarKm, formatarMoeda, formatarPct, rotuloVeiculo } from './formato';
 
 const TIPOS = Object.keys(VEICULOS) as TipoVeiculo[];
@@ -41,6 +43,7 @@ export function Frota({ jogo }: { jogo: GameState }) {
   const [comprando, setComprando] = useState<TipoVeiculo | null>(null);
   const [pedido, setPedido] = useState<Pedido>(null);
   const { conjuntos, avulsos } = montarConjuntos(jogo.frota);
+  const rotaDe = rotaDoCavalo(jogo);
 
   const valorFrota = jogo.frota.reduce((s, v) => s + (v.aquisicao.tipo === 'arrendado' ? 0 : valorMercado(v, jogo.semana)), 0);
   const dividas = jogo.frota.reduce((s, v) => s + (v.aquisicao.tipo === 'financiado' ? v.aquisicao.saldo : 0), 0);
@@ -99,6 +102,9 @@ export function Frota({ jogo }: { jogo: GameState }) {
               <h3>
                 {rotuloVeiculo(cavalo)} + {rotuloVeiculo(implemento)}
               </h3>
+              <p className={rotaDe.has(cavalo.id) ? 'em-rota' : 'ocioso'}>
+                {rotaDe.has(cavalo.id) ? `Rodando em ${nomeRota(rotaDe.get(cavalo.id)!)}` : 'Ocioso: coloque em uma rota na aba Rotas'}
+              </p>
               <p className="dica">
                 {VEICULOS[implemento.tipo].capacidadeT} t · {formatarDecimal(VEICULOS[implemento.tipo].kmPorLitro)} km/l carregado · carga{' '}
                 {VEICULOS[implemento.tipo].cargas.map((c) => NOME_CARGA[c]).join(' ou ')}

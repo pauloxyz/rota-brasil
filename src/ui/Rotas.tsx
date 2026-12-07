@@ -1,0 +1,385 @@
+import { useId, useState } from 'react';
+import {
+  aceitaCarga,
+  aceitarOferta,
+  atribuirConjunto,
+  cargasDaOrigem,
+  CIDADES,
+  conjuntoHipotetico,
+  criarRota,
+  distanciaKm,
+  excluirRota,
+  maturidade,
+  montarConjuntos,
+  precoSpotTonelada,
+  preverRota,
+  preverRotaExistente,
+  recusarOferta,
+  retirarConjunto,
+  rotaDoCavalo,
+  validarNovaRota,
+  VEICULOS,
+  viagensMaximas,
+  type Conjunto,
+  type GameState,
+  type OfertaContrato,
+  type Rota,
+  type TipoCarga,
+  type TipoImplemento,
+} from '../sim';
+import { useJogo } from '../store';
+import { Confirmar } from './Dialogo';
+import { formatarKm, formatarMoeda, formatarNumero, formatarPct, rotuloVeiculo } from './formato';
+import { TabelaPrevisao } from './Previsao';
+import { nomeCarga, nomeCidade, nomeRota } from './rotulos';
+
+const CIDADES_ORDENADAS = [...CIDADES].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+const IMPLEMENTO_PADRAO: Record<TipoCarga, TipoImplemento> = { seca: 'carreta', granel: 'bitrem', refrigerada: 'bau-refrigerado' };
+
+function conjuntosOciosos(jogo: GameState): Conjunto[] {
+  const alocados = rotaDoCavalo(jogo);
+  return montarConjuntos(jogo.frota).conjuntos.filter((c) => !alocados.has(c.cavalo.id));
+}
+
+export function Rotas({ jogo }: { jogo: GameState }) {
+  const ociosos = conjuntosOciosos(jogo);
+  const alocados = montarConjuntos(jogo.frota).conjuntos.length - ociosos.length;
+
+  return (
+    <div className="pilha">
+      <h1 className="titulo-tela">Rotas</h1>
+      <dl className="indicadores">
+        <div>
+          <dt>Rotas abertas</dt>
+          <dd>{jogo.rotas.length}</dd>
+        </div>
+        <div>
+          <dt>Conjuntos rodando</dt>
+          <dd>{alocados}</dd>
+        </div>
+        <div>
+          <dt>Conjuntos ociosos</dt>
+          <dd className={ociosos.length > 0 ? 'negativo' : ''}>{ociosos.length}</dd>
+        </div>
+        <div>
+          <dt>Contratos ativos</dt>
+          <dd>{jogo.contratos.length}</dd>
+        </div>
+      </dl>
+
+      {jogo.rotas.length === 0 && (
+        <p className="cartao">Nenhuma rota aberta. Abra uma rota abaixo ou aceite um contrato, e coloque seu conjunto para rodar.</p>
+      )}
+      {jogo.rotas.map((r) => (
+        <CartaoRota key={r.id} jogo={jogo} rota={r} ociosos={ociosos} />
+      ))}
+
+      <Ofertas jogo={jogo} />
+      <NovaRota jogo={jogo} ociosos={ociosos} />
+    </div>
+  );
+}
+
+function CartaoRota({ jogo, rota, ociosos }: { jogo: GameState; rota: Rota; ociosos: Conjunto[] }) {
+  const agir = useJogo((s) => s.agir);
+  const [fechando, setFechando] = useState(false);
+  const idSel = useId();
+  const idTitulo = useId();
+  const conjuntos = montarConjuntos(jogo.frota).conjuntos.filter((c) => rota.conjuntos.includes(c.cavalo.id));
+  const compativeis = ociosos.filter((c) => aceitaCarga(c.implemento, rota.carga));
+  const [escolhido, setEscolhido] = useState('');
+  const alvo = compativeis.find((c) => c.cavalo.id === escolhido) ?? compativeis[0];
+  const contrato = jogo.contratos.find((c) => c.rotaId === rota.id);
+  const mat = maturidade(rota.semanasOperacao);
+  const previsao = preverRotaExistente(jogo, rota, conjuntos);
+  const u = rota.ultima;
+  const nome = nomeRota(rota);
+
+  return (
+    <section className="cartao cartao-rota" aria-labelledby={idTitulo}>
+      <div className="rota-topo">
+        <div>
+          <h2 id={idTitulo}>{nome}</h2>
+          <p className="dica">
+            {nomeCarga(rota.carga)} · {formatarKm(distanciaKm(rota.origemId, rota.destinoId))} · frete spot hoje{' '}
+            {formatarMoeda(precoSpotTonelada(rota.origemId, rota.destinoId, rota.carga, jogo.semana))}/t
+          </p>
+        </div>
+        <div className="maturidade">
+          <label htmlFor={`${idTitulo}-mat`}>Maturidade {formatarPct(mat)}</label>
+          <meter id={`${idTitulo}-mat`} min={0} max={1} value={mat} />
+        </div>
+      </div>
+
+      {contrato && (
+        <p className="faixa-contrato">
+          Contrato com <strong>{contrato.cliente}</strong>: {formatarNumero(contrato.toneladasSemana)} t/semana a {formatarMoeda(contrato.precoTonelada)}/t,
+          faltam {contrato.semanasRestantes} semanas. Multa de {formatarMoeda(contrato.multaPorTonelada)} por tonelada não entregue.
+        </p>
+      )}
+
+      <div className="rota-colunas">
+        <div>
+          <h3>Conjuntos ({conjuntos.length})</h3>
+          {conjuntos.length === 0 ? (
+            <p className="alerta-suave">Rota parada: sem conjunto ela perde maturidade{contrato ? ' e gera multa do contrato' : ''}.</p>
+          ) : (
+            <ul className="lista-simples">
+              {conjuntos.map((c) => (
+                <li key={c.cavalo.id}>
+                  <span>
+                    {rotuloVeiculo(c.cavalo)} + {rotuloVeiculo(c.implemento)} · {formatarNumero(viagensMaximas(distanciaKm(rota.origemId, rota.destinoId), 0) * VEICULOS[c.implemento.tipo].capacidadeT)} t/sem no máximo
+                  </span>
+                  <button
+                    type="button"
+                    className="botao-link"
+                    onClick={() => agir((e) => retirarConjunto(e, c.cavalo.id), `Conjunto retirado de ${nome}.`)}
+                  >
+                    Retirar <span className="sr-only">{rotuloVeiculo(c.cavalo)} de {nome}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {compativeis.length > 0 && alvo ? (
+            <div className="acoplar">
+              <label htmlFor={idSel}>Colocar na rota</label>
+              <select id={idSel} value={alvo.cavalo.id} onChange={(e) => setEscolhido(e.target.value)}>
+                {compativeis.map((c) => (
+                  <option key={c.cavalo.id} value={c.cavalo.id}>
+                    {rotuloVeiculo(c.cavalo)} + {rotuloVeiculo(c.implemento)}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                className="botao-secundario pequeno"
+                onClick={() => agir((e) => atribuirConjunto(e, rota.id, alvo.cavalo.id), `Conjunto colocado em ${nome}.`)}
+              >
+                Colocar <span className="sr-only">em {nome}</span>
+              </button>
+            </div>
+          ) : (
+            <p className="dica">Nenhum conjunto ocioso que leve {nomeCarga(rota.carga).toLowerCase()}.</p>
+          )}
+
+          <h3>Última semana</h3>
+          {u ? (
+            <dl className="ficha">
+              <dt>Capacidade</dt>
+              <dd>{formatarNumero(u.capacidadeT)} t</dd>
+              <dt>Demanda spot</dt>
+              <dd>{formatarNumero(u.demandaSpotT)} t</dd>
+              <dt>Transportado</dt>
+              <dd>
+                {formatarNumero(u.spotT + u.contratoT)} t{u.contratoFaltaT > 0 && <span className="negativo"> (faltaram {formatarNumero(u.contratoFaltaT)} t do contrato)</span>}
+              </dd>
+              <dt>Receita</dt>
+              <dd>{formatarMoeda(u.receita)}</dd>
+              <dt>Contribuição</dt>
+              <dd className={u.contribuicao < 0 ? 'negativo' : ''}>{formatarMoeda(u.contribuicao)}</dd>
+            </dl>
+          ) : (
+            <p className="dica">Ainda não rodou.</p>
+          )}
+        </div>
+        <TabelaPrevisao previsao={previsao} titulo={`Previsão semanal de ${nome}, incluindo custos fixos dos conjuntos`} />
+      </div>
+
+      <button type="button" className="botao-link perigo" onClick={() => setFechando(true)} disabled={!!contrato} title={contrato ? 'Há contrato ativo' : undefined}>
+        Fechar rota <span className="sr-only">{nome}</span>
+      </button>
+      <Confirmar
+        aberto={fechando}
+        titulo={`Fechar ${nome}?`}
+        texto={<p>Os conjuntos ficam ociosos e a maturidade da rota se perde.</p>}
+        confirmar="Fechar rota"
+        perigo
+        onFechar={() => setFechando(false)}
+        onConfirmar={() => {
+          setFechando(false);
+          agir((e) => excluirRota(e, rota.id), `Rota fechada: ${nome}.`);
+        }}
+      />
+    </section>
+  );
+}
+
+function Ofertas({ jogo }: { jogo: GameState }) {
+  const agir = useJogo((s) => s.agir);
+  return (
+    <section className="cartao" aria-labelledby="t-ofertas">
+      <h2 id="t-ofertas">Ofertas de contrato ({jogo.ofertas.length})</h2>
+      <p className="dica">
+        Contrato garante volume e preço fixo o ano todo, sem sazonalidade. Volume não entregue paga multa. Novas ofertas chegam a cada 4 semanas.
+      </p>
+      {jogo.ofertas.length === 0 ? (
+        <p>Nenhuma oferta no momento.</p>
+      ) : (
+        <ul className="lista-cartoes">
+          {jogo.ofertas.map((o) => (
+            <CartaoOferta key={o.id} jogo={jogo} oferta={o} ociosos={conjuntosOciosos(jogo)} onAceitar={() => agir((e) => aceitarOferta(e, o.id), `Contrato fechado com ${o.cliente}.`)} onRecusar={() => agir((e) => recusarOferta(e, o.id), 'Oferta recusada.')} />
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function CartaoOferta({
+  jogo,
+  oferta: o,
+  ociosos,
+  onAceitar,
+  onRecusar,
+}: {
+  jogo: GameState;
+  oferta: OfertaContrato;
+  ociosos: Conjunto[];
+  onAceitar: () => void;
+  onRecusar: () => void;
+}) {
+  const km = distanciaKm(o.origemId, o.destinoId);
+  const impl = IMPLEMENTO_PADRAO[o.carga];
+  const porConjunto = viagensMaximas(km, 0) * VEICULOS[impl].capacidadeT;
+  const necessarios = Math.ceil(o.toneladasSemana / porConjunto);
+  const spot = precoSpotTonelada(o.origemId, o.destinoId, o.carga, jogo.semana);
+  const livres = ociosos.filter((c) => aceitaCarga(c.implemento, o.carga)).length;
+  return (
+    <li className="oferta">
+      <h3>{o.cliente}</h3>
+      <p>
+        <strong>{nomeRota(o)}</strong> · {nomeCarga(o.carga)} · {formatarKm(km)}
+      </p>
+      <dl className="ficha">
+        <dt>Volume</dt>
+        <dd>{formatarNumero(o.toneladasSemana)} t/semana por {o.duracaoSemanas} semanas</dd>
+        <dt>Preço</dt>
+        <dd>
+          {formatarMoeda(o.precoTonelada)}/t (spot hoje: {formatarMoeda(spot)}/t)
+        </dd>
+        <dt>Receita semanal</dt>
+        <dd>{formatarMoeda(o.toneladasSemana * o.precoTonelada)}</dd>
+        <dt>Multa</dt>
+        <dd>{formatarMoeda(o.multaPorTonelada)} por t não entregue</dd>
+        <dt>Precisa de</dt>
+        <dd>
+          ~{necessarios} {necessarios === 1 ? 'conjunto' : 'conjuntos'} com {VEICULOS[impl].nome.toLowerCase()}
+        </dd>
+        <dt>Válida até</dt>
+        <dd>semana {o.expiraEm + 1}</dd>
+      </dl>
+      {livres < necessarios && (
+        <p className="alerta-suave">
+          Você tem {livres === 0 ? 'nenhum conjunto ocioso' : livres === 1 ? '1 conjunto ocioso' : `${livres} conjuntos ociosos`} para esta carga. Sem capacidade,
+          a multa chega a {formatarMoeda(o.toneladasSemana * o.multaPorTonelada)} por semana.
+        </p>
+      )}
+      <div className="acoes-linha">
+        <button type="button" className="botao-principal pequeno" onClick={onAceitar}>
+          Aceitar <span className="sr-only">contrato de {o.cliente}</span>
+        </button>
+        <button type="button" className="botao-secundario pequeno" onClick={onRecusar}>
+          Recusar <span className="sr-only">contrato de {o.cliente}</span>
+        </button>
+      </div>
+    </li>
+  );
+}
+
+function NovaRota({ jogo, ociosos }: { jogo: GameState; ociosos: Conjunto[] }) {
+  const agir = useJogo((s) => s.agir);
+  const sede = jogo.filiais.find((f) => f.sede)?.cidadeId ?? CIDADES_ORDENADAS[0]!.id;
+  const [origem, setOrigem] = useState(sede);
+  const cargasPossiveis = cargasDaOrigem(origem);
+  const [destino, setDestino] = useState(CIDADES_ORDENADAS.find((c) => c.id !== sede && distanciaKm(sede, c.id) >= 300)?.id ?? '');
+  const [cargaEscolhida, setCarga] = useState<TipoCarga>('seca');
+  const carga = cargasPossiveis.includes(cargaEscolhida) ? cargaEscolhida : (cargasPossiveis[0] ?? 'seca');
+  const ids = { o: useId(), d: useId(), c: useId(), e: useId() };
+  const erro = destino === '' ? null : validarNovaRota(jogo, origem, destino, carga);
+  const usaOcioso = ociosos.find((c) => aceitaCarga(c.implemento, carga));
+  const conjunto = usaOcioso ?? conjuntoHipotetico(IMPLEMENTO_PADRAO[carga], jogo.semana);
+  const previsao = erro || destino === ''
+    ? null
+    : preverRota({ origemId: origem, destinoId: destino, carga, semana: jogo.semana, dificuldade: jogo.empresa.dificuldade, maturidade: 0, conjuntos: [conjunto] });
+
+  function abrir() {
+    const deuCerto = agir((e) => {
+      const r = criarRota(e, origem, destino, carga);
+      if (!r.ok) return r;
+      if (usaOcioso) {
+        const a = atribuirConjunto(r.estado, r.estado.rotas.at(-1)!.id, usaOcioso.cavalo.id);
+        if (a.ok) return a;
+      }
+      return r;
+    }, `Rota aberta: ${nomeRota({ origemId: origem, destinoId: destino })}${usaOcioso ? ', com um conjunto rodando' : ''}.`);
+    if (deuCerto) setDestino('');
+  }
+
+  return (
+    <section className="cartao" aria-labelledby="t-nova-rota">
+      <h2 id="t-nova-rota">Abrir nova rota</h2>
+      <p className="dica">Origem ou destino precisa ficar perto de uma filial. Veja a previsão antes de abrir.</p>
+      <div className="campos-linha">
+        <div className="campo">
+          <label htmlFor={ids.o}>Origem</label>
+          <select id={ids.o} value={origem} onChange={(e) => setOrigem(e.target.value)}>
+            {CIDADES_ORDENADAS.map((c) => (
+              <option key={c.id} value={c.id}>
+                {nomeCidade(c.id)}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="campo">
+          <label htmlFor={ids.d}>Destino</label>
+          <select id={ids.d} value={destino} onChange={(e) => setDestino(e.target.value)}>
+            <option value="">Escolha…</option>
+            {CIDADES_ORDENADAS.filter((c) => c.id !== origem).map((c) => (
+              <option key={c.id} value={c.id}>
+                {nomeCidade(c.id)} — {formatarKm(distanciaKm(origem, c.id))}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="campo">
+          <label htmlFor={ids.c}>Carga</label>
+          <select id={ids.c} value={carga} onChange={(e) => setCarga(e.target.value as TipoCarga)} disabled={cargasPossiveis.length === 0}>
+            {cargasPossiveis.map((c) => (
+              <option key={c} value={c}>
+                {nomeCarga(c)}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+      {destino === '' ? (
+        <p className="dica">Escolha o destino para ver a previsão.</p>
+      ) : erro ? (
+        <p id={ids.e} className="erro-campo">
+          {erro}
+        </p>
+      ) : (
+        previsao && (
+          <>
+            <p>
+              Previsão com{' '}
+              {usaOcioso ? (
+                <>
+                  seu conjunto ocioso <strong>{rotuloVeiculo(usaOcioso.cavalo)} + {rotuloVeiculo(usaOcioso.implemento)}</strong>
+                </>
+              ) : (
+                <>um conjunto novo de {VEICULOS[IMPLEMENTO_PADRAO[carga]].nome.toLowerCase()} (você não tem conjunto ocioso compatível)</>
+              )}
+              :
+            </p>
+            <TabelaPrevisao previsao={previsao} titulo={`Previsão semanal da nova rota ${nomeRota({ origemId: origem, destinoId: destino })}`} />
+          </>
+        )
+      )}
+      <button type="button" className="botao-principal" onClick={abrir} disabled={destino === '' || !!erro} aria-describedby={erro && destino ? ids.e : undefined}>
+        Abrir rota
+      </button>
+    </section>
+  );
+}
