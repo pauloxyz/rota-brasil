@@ -7,16 +7,22 @@ import {
   fecharFilial,
   FILIAIS,
   OPERACAO,
+  cargasDaOrigem,
+  contribuicaoPorRota,
+  distanciaKm,
   forcaRival,
+  pertoDeFilial,
   regioesComChuva,
   RIVAIS,
+  rivalMaisForte,
   rotuloData,
+  type GameState,
 } from '../sim';
 import { useJogo } from '../store';
 import { Confirmar } from './Dialogo';
-import { formatarDecimal, formatarMoeda, formatarPct } from './formato';
+import { formatarDecimal, formatarKm, formatarMoeda, formatarNumero, formatarPct } from './formato';
 import { MapaBrasil } from './MapaBrasil';
-import { nomeCidade, nomeRota } from './rotulos';
+import { nomeCarga, nomeCidade, nomeRota } from './rotulos';
 
 export function Mapa() {
   const jogo = useJogo((s) => s.jogo)!;
@@ -28,6 +34,15 @@ export function Mapa() {
   const disponiveis = CIDADES.filter((c) => !filiais.some((f) => f.cidadeId === c.id)).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
   const chuva = regioesComChuva(jogo);
   const semCaixa = jogo.caixa < FILIAIS.custoAbertura;
+  const ultima = jogo.historico.at(-1);
+  const contrib = ultima ? contribuicaoPorRota(ultima) : new Map<string, number>();
+  const maxT = Math.max(1, ...jogo.rotas.map((r) => (r.ultima ? r.ultima.spotT + r.ultima.contratoT : 0)));
+  const linhas = jogo.rotas.map((r) => ({
+    de: r.origemId,
+    para: r.destinoId,
+    situacao: r.conjuntos.length === 0 ? ('parada' as const) : (contrib.get(r.id) ?? 0) >= 0 ? ('lucro' as const) : ('prejuizo' as const),
+    peso: r.ultima ? (r.ultima.spotT + r.ultima.contratoT) / maxT : 0,
+  }));
 
   return (
     <div className="grade-2">
@@ -38,7 +53,7 @@ export function Mapa() {
           <MapaBrasil
             titulo={`Mapa com ${filiais.length} ${filiais.length === 1 ? 'unidade' : 'unidades'} e ${jogo.rotas.length} ${jogo.rotas.length === 1 ? 'rota' : 'rotas'}`}
             destaques={filiais.map((f) => f.cidadeId)}
-            linhas={jogo.rotas.map((r) => ({ de: r.origemId, para: r.destinoId, ativa: r.conjuntos.length > 0 }))}
+            linhas={linhas}
             rivais={RIVAIS.map((r) => r.sedeId)}
           />
           <ul className="legenda-mapa" aria-label="Legenda do mapa">
@@ -49,10 +64,22 @@ export function Mapa() {
               Suas unidades
             </li>
             <li>
-              <svg width="22" height="10" aria-hidden="true">
-                <line x1="1" y1="5" x2="21" y2="5" stroke="#1d2228" strokeWidth="3" />
+              <svg width="24" height="10" aria-hidden="true">
+                <line x1="2" y1="5" x2="22" y2="5" stroke="#2a64ad" strokeWidth="4" strokeLinecap="round" />
               </svg>
-              Rotas
+              Rota com ganho na última semana
+            </li>
+            <li>
+              <svg width="24" height="10" aria-hidden="true">
+                <line x1="2" y1="5" x2="22" y2="5" stroke="#b25a00" strokeWidth="4" strokeLinecap="round" strokeDasharray="2 7" />
+              </svg>
+              Rota com perda
+            </li>
+            <li>
+              <svg width="24" height="10" aria-hidden="true">
+                <line x1="2" y1="5" x2="22" y2="5" stroke="#6b7280" strokeWidth="4" strokeDasharray="10 7" />
+              </svg>
+              Rota parada
             </li>
             <li>
               <svg width="14" height="14" aria-hidden="true">
@@ -61,18 +88,43 @@ export function Mapa() {
               Sede de rival
             </li>
           </ul>
+          <p className="dica">A espessura da linha mostra as toneladas levadas na última semana.</p>
           {jogo.rotas.length > 0 && (
-            <ul className="lista-simples">
-              {jogo.rotas.map((r) => (
-                <li key={r.id}>
-                  {nomeRota(r)}
-                  {r.conjuntos.length === 0 && <span className="ocioso"> (parada)</span>}
-                  {jogo.ataques.some((a) => a.rotaId === r.id) && <span className="negativo"> · sob ataque</span>}
-                  {chuva.has(cidade(r.origemId).regiao) || chuva.has(cidade(r.destinoId).regiao) ? <span className="ocioso"> · chuva</span> : null}
-                </li>
-              ))}
-            </ul>
+            <div className="rolagem" tabIndex={0} role="region" aria-label="Rotas no mapa">
+              <table className="tabela-previsao tabela-rotas-mapa">
+                <thead>
+                  <tr>
+                    <th scope="col">Rota</th>
+                    <th scope="col">Toneladas</th>
+                    <th scope="col">Contribuição</th>
+                    <th scope="col">Situação</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {jogo.rotas.map((r) => {
+                    const c = contrib.get(r.id);
+                    const situacao = [
+                      r.conjuntos.length === 0 ? 'parada' : null,
+                      jogo.ataques.some((a) => a.rotaId === r.id) ? 'sob ataque' : null,
+                      chuva.has(cidade(r.origemId).regiao) || chuva.has(cidade(r.destinoId).regiao) ? 'chuva' : null,
+                    ].filter(Boolean);
+                    return (
+                      <tr key={r.id}>
+                        <th scope="row">
+                          {nomeRota(r)}
+                          <span className="dica"> · {nomeCarga(r.carga)}</span>
+                        </th>
+                        <td>{r.ultima ? formatarNumero(r.ultima.spotT + r.ultima.contratoT) : '—'}</td>
+                        <td className={c !== undefined && c < 0 ? 'negativo' : ''}>{c !== undefined ? formatarMoeda(c) : '—'}</td>
+                        <td>{situacao.length > 0 ? situacao.join(', ') : 'normal'}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           )}
+          <ExplorarCidade jogo={jogo} />
         </section>
 
         <div className="pilha">
@@ -170,6 +222,48 @@ export function Mapa() {
         }}
         onFechar={() => setFechar(null)}
       />
+    </div>
+  );
+}
+
+function ExplorarCidade({ jogo }: { jogo: GameState }) {
+  const id = useId();
+  const [sel, setSel] = useState('');
+  const ordenadas = [...CIDADES].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+  const c = sel ? cidade(sel) : null;
+  const sede = jogo.filiais.find((f) => f.sede);
+  const rotas = c ? jogo.rotas.filter((r) => r.origemId === c.id || r.destinoId === c.id) : [];
+  const forte = c ? rivalMaisForte(c.id, c.id, jogo.semana) : null;
+  return (
+    <div className="explorar">
+      <h3>Explorar cidade</h3>
+      <div className="campo">
+        <label htmlFor={id}>Cidade para explorar</label>
+        <select id={id} value={sel} onChange={(ev) => setSel(ev.target.value)}>
+          <option value="">Escolha…</option>
+          {ordenadas.map((x) => (
+            <option key={x.id} value={x.id}>
+              {x.nome} ({x.uf})
+            </option>
+          ))}
+        </select>
+      </div>
+      {c && (
+        <dl className="ficha">
+          <dt>Região</dt>
+          <dd>{c.regiao}</dd>
+          <dt>Gera carga</dt>
+          <dd>{cargasDaOrigem(c.id).map(nomeCarga).join(', ') || 'nenhuma (só recebe)'}</dd>
+          <dt>Distância da sede</dt>
+          <dd>{sede ? formatarKm(distanciaKm(sede.cidadeId, c.id)) : '—'}</dd>
+          <dt>Pode abrir rota</dt>
+          <dd>{pertoDeFilial(jogo, c.id) ? 'sim, está no raio de uma unidade' : `não: fica a mais de ${OPERACAO.raioFilialKm} km das unidades`}</dd>
+          <dt>Rival mais forte</dt>
+          <dd>{forte?.nome}</dd>
+          <dt>Suas rotas</dt>
+          <dd>{rotas.length > 0 ? rotas.map(nomeRota).join('; ') : 'nenhuma'}</dd>
+        </dl>
+      )}
     </div>
   );
 }

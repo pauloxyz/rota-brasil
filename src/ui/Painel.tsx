@@ -80,6 +80,9 @@ export function Painel({ jogo }: { jogo: GameState }) {
             <p>
               Caixa: {formatarMoeda(ultima.caixaInicial)} → <strong>{formatarMoeda(ultima.caixaFinal)}</strong>
             </p>
+            <button type="button" className="botao-secundario" onClick={() => irPara('semana')}>
+              De onde vem o resultado
+            </button>
           </>
         ) : (
           <p>Nenhuma semana fechada ainda. Coloque seu conjunto numa rota (aba Rotas) e avance a semana.</p>

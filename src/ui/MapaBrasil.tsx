@@ -29,13 +29,21 @@ function posicaoRotulo(id: string, x: number, y: number) {
   };
 }
 
+export interface LinhaMapa {
+  de: string;
+  para: string;
+  situacao: 'lucro' | 'prejuizo' | 'parada';
+  /** Espessura relativa (1 = normal). */
+  peso?: number;
+}
+
 interface Props {
   titulo: string;
   /** Cidades em destaque (ex.: opções de filial). */
   destaques?: readonly string[];
   selecionada?: string;
   /** Linhas de rota (origem → destino). */
-  linhas?: readonly { de: string; para: string; ativa: boolean }[];
+  linhas?: readonly LinhaMapa[];
   /** Sedes de rivais (losangos vermelhos). */
   rivais?: readonly string[];
 }
@@ -50,7 +58,17 @@ export function MapaBrasil({ titulo, destaques = [], selecionada, linhas = [], r
         if (!a || !b) return null;
         const [x1, y1] = projetar(a.lon, a.lat);
         const [x2, y2] = projetar(b.lon, b.lat);
-        return <line key={`${l.de}-${l.para}`} x1={x1} y1={y1} x2={x2} y2={y2} className={l.ativa ? 'mapa-rota' : 'mapa-rota parada'} />;
+        return (
+          <line
+            key={`${l.de}-${l.para}`}
+            x1={x1}
+            y1={y1}
+            x2={x2}
+            y2={y2}
+            className={`mapa-rota ${l.situacao}`}
+            style={{ strokeWidth: 2 + 4 * Math.min(1, l.peso ?? 0.25) }}
+          />
+        );
       })}
       {rivais.map((id) => {
         const c = CIDADES.find((x) => x.id === id);

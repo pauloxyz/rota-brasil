@@ -1,9 +1,9 @@
 import { create } from 'zustand';
-import { avancarSemana, criarPartida, desserializar, ErroSave, serializar, type ConfigNovaPartida, type GameState, type Resultado } from './sim';
+import { avancarSemana, criarPartida, resultadoDaSemana, desserializar, ErroSave, serializar, type ConfigNovaPartida, type GameState, type Resultado } from './sim';
 
 export const CHAVE_SAVE = 'rota-brasil:save';
 
-export type Tela = 'painel' | 'mapa' | 'frota' | 'rotas' | 'pessoas' | 'financas' | 'consultora';
+export type Tela = 'painel' | 'mapa' | 'frota' | 'rotas' | 'pessoas' | 'financas' | 'consultora' | 'semana';
 export interface Aviso {
   tipo: 'ok' | 'erro';
   texto: string;
@@ -84,6 +84,9 @@ export const useJogo = create<Loja>((set, get) => ({
     if (!jogo) return;
     const novo = avancarSemana(jogo);
     gravar(novo);
-    set({ jogo: novo, aviso: aviso('ok', `Semana ${jogo.semana + 1} fechada.`) });
+    const fechada = novo.historico.at(-1);
+    const r = fechada ? resultadoDaSemana(fechada.lancamentos) : 0;
+    const valor = `R$ ${Math.abs(Math.round(r)).toLocaleString('pt-BR')}`;
+    set({ jogo: novo, aviso: aviso('ok', `Semana ${jogo.semana + 1} fechada: ${r >= 0 ? 'lucro' : 'prejuízo'} de ${valor}. Detalhes na aba Semana.`) });
   },
 }));

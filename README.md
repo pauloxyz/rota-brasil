@@ -30,6 +30,6 @@ No ambiente de nuvem, o Chromium pré-instalado é usado com `PW_CHROMIUM=/opt/p
 6. ✅ Finanças — crédito, recuperação judicial, falência, metas por nível.
 7. ✅ Concorrentes — rivais atacam rotas, resposta no preço, disputa e renovação de contratos.
 8. ✅ Consultora — diagnostica prejuízos, aponta a causa e oferece a ação de maior ganho.
-9. Mapa e resumo da semana.
+9. ✅ Mapa e resumo da semana — rotas por ganho/perda e volume, explorar cidades; resultado separado por rotas, multas, filiais, estrutura e mais.
 10. Robôs de balanceamento e `docs/BALANCE.md`.
 11. Campanha de 100 semanas pela interface e relatório.

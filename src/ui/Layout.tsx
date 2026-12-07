@@ -5,6 +5,7 @@ import { formatarMoeda, formatarPrecoLitro } from './formato';
 
 const ABAS: { id: Tela; rotulo: string }[] = [
   { id: 'painel', rotulo: 'Painel' },
+  { id: 'semana', rotulo: 'Semana' },
   { id: 'mapa', rotulo: 'Mapa' },
   { id: 'frota', rotulo: 'Frota' },
   { id: 'rotas', rotulo: 'Rotas' },

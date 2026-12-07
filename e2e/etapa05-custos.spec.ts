@@ -36,7 +36,7 @@ for (const tela of LARGURAS) {
       await fundarEmpresa(page);
       await irPara(page, 'Mapa');
       await expect(page.getByRole('heading', { name: 'Mapa e filiais' })).toBeVisible();
-      await page.getByLabel('Cidade').selectOption('florianopolis');
+      await page.getByLabel('Cidade', { exact: true }).selectOption('florianopolis');
       await page.getByRole('button', { name: 'Abrir filial' }).click();
       await expect(page.getByRole('status')).toContainText('Filial aberta em Florianópolis (SC).');
       const unidades = page.locator('section', { has: page.getByRole('heading', { name: 'Unidades' }) });

@@ -13,6 +13,9 @@
   --laranja: #8a4b00;
   --vermelho: #a11d1d;
   --raio: 10px;
+  /* Par divergente do resultado (validado para daltonismo): azul = ganho, laranja = perda. */
+  --ganho: #2a64ad;
+  --perda: #b25a00;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color: var(--texto);
   background: var(--fundo);
@@ -256,8 +259,10 @@ h3 { font-size: 1.02rem; margin: 1rem 0 0.4rem; }
 
 /* Mapa */
 .mapa { width: 100%; height: auto; display: block; }
-.mapa-rota { stroke: var(--asfalto); stroke-width: 3; stroke-linecap: round; opacity: 0.75; }
-.mapa-rota.parada { stroke-dasharray: 8 6; opacity: 0.45; }
+.mapa-rota { stroke: var(--asfalto); stroke-width: 3; stroke-linecap: round; opacity: 0.85; }
+.mapa-rota.lucro { stroke: var(--ganho); }
+.mapa-rota.prejuizo { stroke: var(--perda); stroke-dasharray: 2 7; }
+.mapa-rota.parada { stroke: #6b7280; stroke-dasharray: 10 7; opacity: 0.6; }
 .lista-filiais { list-style: none; padding: 0; margin: 0.5rem 0 0; display: grid; gap: 0.6rem; }
 .lista-filiais li { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; border-top: 1px solid var(--borda, #ddd); padding-top: 0.5rem; }
 .lista-filiais p { margin: 0.15rem 0 0; }
@@ -332,3 +337,35 @@ h3 { font-size: 1.02rem; margin: 1rem 0 0.4rem; }
 .selo-gravidade-media { background: var(--laranja); display: inline-block; margin: 0; }
 .selo-gravidade-baixa { background: var(--azul); display: inline-block; margin: 0; }
 .contador { display: inline-block; min-width: 1.4em; margin-left: 0.35rem; padding: 0 0.35em; border-radius: 999px; background: var(--faixa); color: var(--asfalto); font-size: 0.8rem; font-weight: 800; text-align: center; }
+.explorar { margin-top: 1.25rem; border-top: 1px solid var(--borda); padding-top: 0.75rem; }
+.explorar h3 { margin: 0 0 0.5rem; }
+.tabela-rotas-mapa tbody th { white-space: normal; }
+.campo-semana { max-width: 320px; }
+.tabela-origem { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+.tabela-origem th, .tabela-origem td { padding: 0.35rem 0.5rem; border-bottom: 1px solid #e4e0d6; text-align: left; vertical-align: middle; }
+.tabela-origem thead th { font-size: 0.82rem; color: var(--texto-2); border-bottom: 2px solid var(--borda); }
+.tabela-origem .valor { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tabela-origem thead th:last-child { text-align: right; }
+.tabela-origem tbody th { font-weight: 500; }
+.tabela-origem .linha-grupo th, .tabela-origem .linha-grupo .valor { font-weight: 700; }
+.tabela-origem .linha-item th { padding-left: 1.5rem; color: var(--texto-2); }
+.tabela-origem .linha-total { background: #f4f2ec; }
+.tabela-origem .linha-total th, .tabela-origem .linha-total .valor { font-weight: 800; }
+.col-barra { width: 40%; }
+.barra-trilho { position: relative; height: 14px; }
+.barra-zero { position: absolute; left: 50%; top: -4px; bottom: -4px; width: 1px; background: #9a927e; }
+.barra { position: absolute; top: 2px; height: 10px; }
+.barra-ganho { background: var(--ganho); border-radius: 0 4px 4px 0; }
+.barra-perda { background: var(--perda); border-radius: 4px 0 0 4px; }
+.legenda-barras { display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 500; }
+.amostra { display: inline-block; width: 12px; height: 10px; border-radius: 2px; margin-left: 0.5rem; }
+.amostra-ganho { background: var(--ganho); }
+.amostra-perda { background: var(--perda); }
+@media (max-width: 800px) {
+  .col-barra { width: 28%; }
+  .tabela-origem { font-size: 0.85rem; }
+  .tabela-origem th, .tabela-origem td { padding: 0.3rem 0.25rem; }
+  .tabela-origem .linha-item th { padding-left: 0.75rem; }
+  .legenda-barras { flex-wrap: wrap; }
+}
+.indicadores dd.dica { white-space: normal; font-size: 0.85rem; font-weight: 400; margin-top: 0.15rem; }
