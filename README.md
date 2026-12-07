@@ -28,7 +28,7 @@ No ambiente de nuvem, o Chromium pré-instalado é usado com `PW_CHROMIUM=/opt/p
 4. **Pessoas** — motoristas, jornada pela lei do descanso (padrão, estendida, dupla, irregular), treinamento, rotatividade, terceirizados, notícias. ✅
 5. ✅ Custos e eventos — diesel variável, pneus, seguro, IPVA, multas, filiais; greve, chuva, quebra, assalto, fiscalização.
 6. ✅ Finanças — crédito, recuperação judicial, falência, metas por nível.
-7. Concorrentes.
+7. ✅ Concorrentes — rivais atacam rotas, resposta no preço, disputa e renovação de contratos.
 8. Consultora.
 9. Mapa e resumo da semana.
 10. Robôs de balanceamento e `docs/BALANCE.md`.

@@ -36,9 +36,11 @@ interface Props {
   selecionada?: string;
   /** Linhas de rota (origem → destino). */
   linhas?: readonly { de: string; para: string; ativa: boolean }[];
+  /** Sedes de rivais (losangos vermelhos). */
+  rivais?: readonly string[];
 }
 
-export function MapaBrasil({ titulo, destaques = [], selecionada, linhas = [] }: Props) {
+export function MapaBrasil({ titulo, destaques = [], selecionada, linhas = [], rivais = [] }: Props) {
   return (
     <svg className="mapa" viewBox={`0 0 ${LARGURA.toFixed(0)} ${ALTURA.toFixed(0)}`} role="img" aria-label={titulo}>
       <path d={CAMINHO} className="mapa-pais" />
@@ -49,6 +51,13 @@ export function MapaBrasil({ titulo, destaques = [], selecionada, linhas = [] }:
         const [x1, y1] = projetar(a.lon, a.lat);
         const [x2, y2] = projetar(b.lon, b.lat);
         return <line key={`${l.de}-${l.para}`} x1={x1} y1={y1} x2={x2} y2={y2} className={l.ativa ? 'mapa-rota' : 'mapa-rota parada'} />;
+      })}
+      {rivais.map((id) => {
+        const c = CIDADES.find((x) => x.id === id);
+        if (!c) return null;
+        const [x, y] = projetar(c.lon, c.lat);
+        const d = 11;
+        return <path key={`rival-${id}`} className="mapa-rival" d={`M${x},${y - d - 8} l${d},${d} l${-d},${d} l${-d},${-d} Z`} />;
       })}
       {CIDADES.map((c) => {
         const [x, y] = projetar(c.lon, c.lat);

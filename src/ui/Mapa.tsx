@@ -7,12 +7,14 @@ import {
   fecharFilial,
   FILIAIS,
   OPERACAO,
+  forcaRival,
   regioesComChuva,
+  RIVAIS,
   rotuloData,
 } from '../sim';
 import { useJogo } from '../store';
 import { Confirmar } from './Dialogo';
-import { formatarMoeda, formatarPct } from './formato';
+import { formatarDecimal, formatarMoeda, formatarPct } from './formato';
 import { MapaBrasil } from './MapaBrasil';
 import { nomeCidade, nomeRota } from './rotulos';
 
@@ -37,13 +39,35 @@ export function Mapa() {
             titulo={`Mapa com ${filiais.length} ${filiais.length === 1 ? 'unidade' : 'unidades'} e ${jogo.rotas.length} ${jogo.rotas.length === 1 ? 'rota' : 'rotas'}`}
             destaques={filiais.map((f) => f.cidadeId)}
             linhas={jogo.rotas.map((r) => ({ de: r.origemId, para: r.destinoId, ativa: r.conjuntos.length > 0 }))}
+            rivais={RIVAIS.map((r) => r.sedeId)}
           />
+          <ul className="legenda-mapa" aria-label="Legenda do mapa">
+            <li>
+              <svg width="14" height="14" aria-hidden="true">
+                <circle cx="7" cy="7" r="6" fill="#1d2228" />
+              </svg>
+              Suas unidades
+            </li>
+            <li>
+              <svg width="22" height="10" aria-hidden="true">
+                <line x1="1" y1="5" x2="21" y2="5" stroke="#1d2228" strokeWidth="3" />
+              </svg>
+              Rotas
+            </li>
+            <li>
+              <svg width="14" height="14" aria-hidden="true">
+                <path d="M7,0 l7,7 l-7,7 l-7,-7 Z" fill="#a11d1d" />
+              </svg>
+              Sede de rival
+            </li>
+          </ul>
           {jogo.rotas.length > 0 && (
             <ul className="lista-simples">
               {jogo.rotas.map((r) => (
                 <li key={r.id}>
                   {nomeRota(r)}
                   {r.conjuntos.length === 0 && <span className="ocioso"> (parada)</span>}
+                  {jogo.ataques.some((a) => a.rotaId === r.id) && <span className="negativo"> · sob ataque</span>}
                   {chuva.has(cidade(r.origemId).regiao) || chuva.has(cidade(r.destinoId).regiao) ? <span className="ocioso"> · chuva</span> : null}
                 </li>
               ))}
@@ -69,6 +93,27 @@ export function Mapa() {
                   )}
                 </li>
               ))}
+            </ul>
+          </section>
+
+          <section className="cartao" aria-labelledby="rivais-titulo">
+            <h2 id="rivais-titulo">Rivais</h2>
+            <ul className="lista-rivais">
+              {RIVAIS.map((r) => {
+                const ataques = jogo.ataques.filter((a) => a.rivalId === r.id);
+                return (
+                  <li key={r.id}>
+                    <strong>{r.nome}</strong> · sede em {nomeCidade(r.sedeId)} · força {formatarDecimal(forcaRival(r, jogo.semana))}
+                    <p className="dica">{r.perfil}</p>
+                    {ataques.length > 0 && (
+                      <p className="negativo">
+                        Atacando: {ataques.map((a) => nomeRota(jogo.rotas.find((x) => x.id === a.rotaId)!)).join(', ')} (até{' '}
+                        {rotuloData(Math.max(...ataques.map((a) => a.ate)))})
+                      </p>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           </section>
 

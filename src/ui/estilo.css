@@ -311,3 +311,11 @@ h3 { font-size: 1.02rem; margin: 1rem 0 0.4rem; }
 }
 .marca.escura span { color: #8a6400; }
 .tabela-dre tbody th { white-space: normal; min-width: 9rem; }
+.faixa-ataque { margin: 0; background: #fbe9e7; border-left: 5px solid var(--vermelho); padding: 0.6rem 0.9rem; border-radius: 6px; color: #5a1010; }
+.selo-renovacao { background: var(--azul); margin-left: 0.5rem; vertical-align: middle; }
+.mapa-rival { fill: var(--vermelho); stroke: #fff; stroke-width: 2; }
+.lista-rivais { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.75rem; }
+.lista-rivais li { border-top: 1px solid var(--borda); padding-top: 0.5rem; }
+.lista-rivais p { margin: 0.2rem 0 0; }
+.legenda-mapa { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; margin: 0.5rem 0 0; padding: 0; list-style: none; font-size: 0.9rem; color: var(--texto-2); }
+.legenda-mapa svg { vertical-align: middle; margin-right: 0.35rem; }

@@ -2,6 +2,11 @@ import { useId, useState } from 'react';
 import {
   aceitaCarga,
   aceitarOferta,
+  ATAQUE_RIVAL,
+  ataqueNaRota,
+  mudarDefesa,
+  rival,
+  rotuloData,
   atribuirConjunto,
   cargasDaOrigem,
   CIDADES,
@@ -73,6 +78,10 @@ export function Rotas({ jogo }: { jogo: GameState }) {
           <dt>Contratos ativos</dt>
           <dd>{jogo.contratos.length}</dd>
         </div>
+        <div>
+          <dt>Rotas sob ataque</dt>
+          <dd className={jogo.ataques.length > 0 ? 'negativo' : ''}>{jogo.ataques.length}</dd>
+        </div>
       </dl>
 
       {jogo.rotas.length === 0 && (
@@ -120,6 +129,8 @@ function CartaoRota({ jogo, rota, ociosos }: { jogo: GameState; rota: Rota; ocio
           <meter id={`${idTitulo}-mat`} min={0} max={1} value={mat} />
         </div>
       </div>
+
+      <SituacaoRival jogo={jogo} rota={rota} />
 
       {contrato && (
         <p className="faixa-contrato">
@@ -206,6 +217,23 @@ function CartaoRota({ jogo, rota, ociosos }: { jogo: GameState; rota: Rota; ocio
               balança pegar)
             </label>
           </div>
+          <div className="campo-check">
+            <input
+              id={`${idJornada}-defesa`}
+              type="checkbox"
+              checked={rota.defesaPreco}
+              onChange={(ev) =>
+                agir(
+                  (e) => mudarDefesa(e, rota.id, ev.target.checked),
+                  ev.target.checked ? `${nome}: ataques de rivais serão respondidos no preço.` : `${nome}: sem resposta no preço a ataques.`,
+                )
+              }
+            />
+            <label htmlFor={`${idJornada}-defesa`}>
+              Responder a ataques de rivais baixando o preço (perde {formatarPct(ATAQUE_RIVAL.quedaVolumeDefendida)} do spot em vez de{' '}
+              {formatarPct(ATAQUE_RIVAL.quedaVolume)}, mas o frete cai {formatarPct(ATAQUE_RIVAL.quedaPrecoDefendida)}; o rival tende a desistir antes)
+            </label>
+          </div>
 
           <h3>Última semana</h3>
           {u ? (
@@ -270,6 +298,23 @@ function Ofertas({ jogo }: { jogo: GameState }) {
   );
 }
 
+function SituacaoRival({ jogo, rota }: { jogo: GameState; rota: Rota }) {
+  const a = ataqueNaRota(jogo, rota.id);
+  if (a) {
+    const queda = rota.defesaPreco ? ATAQUE_RIVAL.quedaVolumeDefendida : ATAQUE_RIVAL.quedaVolume;
+    const preco = rota.defesaPreco ? ATAQUE_RIVAL.quedaPrecoDefendida : ATAQUE_RIVAL.quedaPreco;
+    return (
+      <p className="faixa-ataque">
+        <strong>{rival(a.rivalId).nome}</strong> está atacando esta rota até {rotuloData(a.ate)}: {formatarPct(queda)} a menos de carga spot e frete{' '}
+        {formatarPct(preco)} mais barato.{' '}
+        {rota.defesaPreco ? 'Você está respondendo no preço.' : 'Sem resposta, a rota também perde maturidade.'} Contratos não são afetados.
+      </p>
+    );
+  }
+  if (rota.protegidaAte > jogo.semana) return <p className="dica">Trégua dos rivais até {rotuloData(rota.protegidaAte)}.</p>;
+  return null;
+}
+
 function CartaoOferta({
   jogo,
   oferta: o,
@@ -291,7 +336,10 @@ function CartaoOferta({
   const livres = ociosos.filter((c) => aceitaCarga(c.implemento, o.carga)).length;
   return (
     <li className="oferta">
-      <h3>{o.cliente}</h3>
+      <h3>
+        {o.cliente}
+        {o.renovacao && <span className="selo selo-renovacao">Renovação</span>}
+      </h3>
       <p>
         <strong>{nomeRota(o)}</strong> · {nomeCarga(o.carga)} · {formatarKm(km)}
       </p>
@@ -313,6 +361,11 @@ function CartaoOferta({
         <dt>Validade</dt>
         <dd>{textoValidade(o.expiraEm - jogo.semana)}</dd>
       </dl>
+      {o.disputadaPor && (
+        <p className="alerta-suave">
+          Disputada por <strong>{rival(o.disputadaPor).nome}</strong>: o rival pode fechar com o cliente antes de você.
+        </p>
+      )}
       {livres < necessarios && (
         <p className="alerta-suave">
           {livres === 0 ? 'Você não tem conjunto ocioso' : livres === 1 ? 'Você só tem 1 conjunto ocioso' : `Você só tem ${livres} conjuntos ociosos`} para esta
