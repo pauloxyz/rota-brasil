@@ -45,6 +45,8 @@ import {
   planejarRotas,
   planejarFrota,
   distribuirOciosos,
+  compararTrechos,
+  trocarTrecho,
   type PlanoFrota,
   curvaRota,
   custoParado,
@@ -119,6 +121,7 @@ function CartaoRota({ jogo, rota, ociosos }: { jogo: GameState; rota: Rota; ocio
   const conjuntos = montarConjuntos(jogo.frota).conjuntos.filter((c) => rota.conjuntos.includes(c.cavalo.id));
   const compativeis = ociosos.filter((c) => aceitaCarga(c.implemento, rota.carga));
   const [escolhido, setEscolhido] = useState('');
+  const [comparando, setComparando] = useState(false);
   const alvo = compativeis.find((c) => c.cavalo.id === escolhido) ?? compativeis[0];
   const contrato = jogo.contratos.find((c) => c.rotaId === rota.id);
   const mat = maturidade(rota.semanasOperacao);
@@ -292,9 +295,21 @@ function CartaoRota({ jogo, rota, ociosos }: { jogo: GameState; rota: Rota; ocio
         <TabelaPrevisao previsao={previsao} titulo={`Previsão semanal de ${nome}, incluindo custos fixos dos conjuntos`} />
       </div>
 
-      <button type="button" className="botao-link perigo" onClick={() => setFechando(true)} disabled={!!contrato} title={contrato ? 'Há contrato ativo: rescinda antes de fechar' : undefined}>
-        Fechar rota <span className="sr-only">{nome}</span>
-      </button>
+      <div className="acoes-linha">
+        <button
+          type="button"
+          className="botao-secundario pequeno"
+          onClick={() => setComparando(true)}
+          disabled={!!contrato || conjuntos.length === 0}
+          title={contrato ? 'Há contrato ativo: rescinda antes de trocar de trecho' : conjuntos.length === 0 ? 'A rota precisa de um conjunto para comparar' : undefined}
+        >
+          Comparar com outros trechos <span className="sr-only">para {nome}</span>
+        </button>
+        <button type="button" className="botao-link perigo" onClick={() => setFechando(true)} disabled={!!contrato} title={contrato ? 'Há contrato ativo: rescinda antes de fechar' : undefined}>
+          Fechar rota <span className="sr-only">{nome}</span>
+        </button>
+      </div>
+      <DialogoTrechos jogo={jogo} rota={rota} aberto={comparando} onFechar={() => setComparando(false)} />
       <Confirmar
         aberto={fechando}
         titulo={`Fechar ${nome}?`}
@@ -588,6 +603,112 @@ function MelhoresRotas({ jogo, ociosos }: { jogo: GameState; ociosos: Conjunto[]
       )}
       {!atual.ocioso && <p className="dica">Para abrir uma destas rotas, compre o conjunto na aba Frota.</p>}
     </section>
+  );
+}
+
+/** A rota aberta contra as melhores rotas novas, no mesmo horizonte: trocar de trecho compensa? */
+function DialogoTrechos({ jogo, rota, aberto, onFechar }: { jogo: GameState; rota: Rota; aberto: boolean; onFechar: () => void }) {
+  const agir = useJogo((s) => s.agir);
+  const idTabela = useId();
+  const alt = useMemo(() => (aberto ? compararTrechos(jogo, rota) : null), [jogo, rota, aberto]);
+  const nome = nomeRota(rota);
+  const horizonte = alt?.atual.horizonteSemanas ?? 0;
+  return (
+    <Dialogo aberto={aberto} largo titulo={`Trocar ${nome} de trecho`} onFechar={onFechar}>
+      <div className="dialogo-corpo">
+        {!alt ? (
+          <p>Não dá para comparar agora: a rota precisa estar rodando e sem contrato ativo.</p>
+        ) : (
+          <>
+            <p>
+              A rota de hoje entra com a maturidade que já conquistou ({formatarPct(maturidade(rota.semanasOperacao))}); as alternativas começam do
+              zero e pagam a rampa. O que decide é o acumulado nas próximas {horizonte} semanas.
+            </p>
+            <div className="rolagem" tabIndex={0} role="region" aria-labelledby={idTabela}>
+              <table className="tabela-previsao tabela-melhores">
+                <caption id={idTabela}>Trechos para os conjuntos de {nome}</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Trecho</th>
+                    <th scope="col">Fica positiva em</th>
+                    <th scope="col">Acumulado em {horizonte} semanas</th>
+                    <th scope="col">Diferença</th>
+                    <th scope="col">Ação</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr className="linha-atual">
+                    <th scope="row">
+                      {nome} <span className="discreto">(hoje)</span>
+                    </th>
+                    <td>{rotuloSemanasAteLucro(alt.atual.semanasAteLucro, horizonte)}</td>
+                    <td className={alt.atual.acumulado < 0 ? 'negativo' : 'positivo'}>
+                      <strong>{formatarMoeda(alt.atual.acumulado)}</strong>
+                    </td>
+                    <td>—</td>
+                    <td>—</td>
+                  </tr>
+                  {alt.melhores.map((x) => {
+                    const dif = x.curva.acumulado - alt.atual.acumulado;
+                    return (
+                      <tr key={`${x.origemId}-${x.destinoId}-${x.carga}`}>
+                        <th scope="row">
+                          {nomeRota(x)} <span className="discreto">({nomeCarga(x.carga).toLowerCase()})</span>
+                        </th>
+                        <td>{rotuloSemanasAteLucro(x.curva.semanasAteLucro, horizonte)}</td>
+                        <td className={x.curva.acumulado < 0 ? 'negativo' : 'positivo'}>{formatarMoeda(x.curva.acumulado)}</td>
+                        <td className={dif < 0 ? 'negativo' : 'positivo'}>
+                          <strong>
+                            {dif > 0 ? '+' : ''}
+                            {formatarMoeda(dif)}
+                          </strong>
+                        </td>
+                        <td>
+                          <button
+                            type="button"
+                            className="botao-secundario pequeno"
+                            disabled={dif <= 0}
+                            onClick={() => {
+                              onFechar();
+                              agir(
+                                (e) => trocarTrecho(e, rota.id, x.origemId, x.destinoId, x.carga),
+                                `Trecho trocado: ${nome} virou ${nomeRota(x)}.`,
+                              );
+                            }}
+                          >
+                            Trocar <span className="sr-only">{nome} por {nomeRota(x)}</span>
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <p className={alt.ganho > 0 ? 'resumo-maturacao' : 'resumo-maturacao alerta-suave'}>
+              {alt.melhores.length === 0 ? (
+                <>Não há trecho novo para estes conjuntos a partir das suas filiais. Para ter escolha, abra uma filial em outra região.</>
+              ) : alt.ganho > 0 ? (
+                <>
+                  Trocar pelo melhor trecho rende <strong className="positivo">{formatarMoeda(alt.ganho)}</strong> a mais em {horizonte} semanas,
+                  mesmo perdendo a maturidade conquistada.
+                </>
+              ) : (
+                <>
+                  Nenhum trecho novo compensa a troca: a maturidade que esta rota já tem vale mais do que começar de novo em outro lugar. Diferença
+                  para o melhor candidato: <strong className="negativo">{formatarMoeda(alt.ganho)}</strong>.
+                </>
+              )}
+            </p>
+          </>
+        )}
+      </div>
+      <div className="dialogo-acoes">
+        <button type="button" className="botao-secundario" onClick={onFechar}>
+          Fechar
+        </button>
+      </div>
+    </Dialogo>
   );
 }
 

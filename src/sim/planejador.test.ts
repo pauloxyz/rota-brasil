@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { PLANEJADOR } from './balance';
 import { criarPartida } from './criar';
-import { montarConjuntos } from './frota';
-import { curvaRota, custoParado, distribuirOciosos, planejarFrota, planejarRotas } from './planejador';
-import { contextoRota } from './rotas';
+import { comprarVeiculo, montarConjuntos } from './frota';
+import { compararTrechos, curvaRota, custoParado, distribuirOciosos, planejarFrota, planejarRotas, trocarTrecho } from './planejador';
+import { atribuirConjunto, contextoRota, criarRota } from './rotas';
 
 function partida(opcao: 'curitiba' | 'recife' = 'curitiba') {
   const e = criarPartida({ nomeEmpresa: 'Planejadora', opcaoInicial: opcao, semente: 7 });
@@ -192,5 +192,108 @@ describe('distribuir os conjuntos ociosos', () => {
     expect(cheio.ok).toBe(true);
     if (!cheio.ok) return;
     expect(distribuirOciosos(cheio.estado)).toEqual({ ok: false, erro: 'Nenhum conjunto ocioso para distribuir.' });
+  });
+});
+
+describe('trocar de trecho', () => {
+  /** Abre uma rota qualquer com o conjunto inicial. */
+  function comRota(origem: string, destino: string) {
+    const { e, c } = partida();
+    const criada = criarRota(e, origem, destino, 'seca');
+    if (!criada.ok) throw new Error(criada.erro);
+    const posta = atribuirConjunto(criada.estado, criada.estado.rotas.at(-1)!.id, c.cavalo.id);
+    if (!posta.ok) throw new Error(posta.erro);
+    return { e: posta.estado, rota: posta.estado.rotas.at(-1)! };
+  }
+
+  it('a rota aberta entra com a maturidade que já tem', () => {
+    const { e, rota } = comRota('curitiba', 'joinville');
+    const nova = compararTrechos(e, rota)!;
+    const madura = compararTrechos({ ...e, rotas: e.rotas.map((r) => ({ ...r, semanasOperacao: 60 })) }, { ...rota, semanasOperacao: 60 })!;
+    expect(madura.atual.acumulado).toBeGreaterThan(nova.atual.acumulado);
+    // Madura, a rota passa a ganhar da alternativa que começa do zero.
+    expect(madura.ganho).toBeLessThan(nova.ganho);
+  });
+
+  it('aponta a troca quando o trecho aberto é ruim', () => {
+    const { e, rota } = comRota('curitiba', 'belem');
+    const alt = compararTrechos(e, rota)!;
+    expect(alt.melhores.length).toBeGreaterThan(0);
+    expect(alt.ganho).toBeGreaterThan(0);
+    expect(alt.melhores[0]!.curva.acumulado).toBeGreaterThan(alt.atual.acumulado);
+  });
+
+  it('troca leva os conjuntos para a rota nova e fecha a antiga', () => {
+    const { e, rota } = comRota('curitiba', 'belem');
+    const alvo = compararTrechos(e, rota)!.melhores[0]!;
+    const r = trocarTrecho(e, rota.id, alvo.origemId, alvo.destinoId, alvo.carga);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.estado.rotas).toHaveLength(1);
+    expect(r.estado.rotas[0]!.origemId).toBe(alvo.origemId);
+    expect(r.estado.rotas[0]!.destinoId).toBe(alvo.destinoId);
+    expect(r.estado.rotas[0]!.conjuntos).toEqual(rota.conjuntos);
+    expect(r.estado.rotas[0]!.semanasOperacao).toBe(0);
+  });
+
+  it('não compara rota sem conjunto nem rota com contrato', () => {
+    const { e, rota } = comRota('curitiba', 'joinville');
+    const parada = { ...e, rotas: e.rotas.map((r) => ({ ...r, conjuntos: [] })) };
+    expect(compararTrechos(parada, { ...rota, conjuntos: [] })).toBeNull();
+    const contrato = {
+      id: 'c1', rotaId: rota.id, cliente: 'Cliente', toneladasSemana: 10, precoTonelada: 100,
+      multaPorTonelada: 30, semanasRestantes: 10, renovavel: false,
+    };
+    expect(compararTrechos({ ...e, contratos: [contrato as never] }, rota)).toBeNull();
+  });
+});
+
+describe('trocar de trecho: casos de borda', () => {
+  function comRota(origem: string, destino: string, carga: 'seca' | 'granel' = 'seca') {
+    const { e, c } = partida();
+    const criada = criarRota(e, origem, destino, carga);
+    if (!criada.ok) throw new Error(criada.erro);
+    const posta = atribuirConjunto(criada.estado, criada.estado.rotas.at(-1)!.id, c.cavalo.id);
+    if (!posta.ok) throw new Error(posta.erro);
+    return { e: posta.estado, rota: posta.estado.rotas.at(-1)! };
+  }
+
+  it('o ataque de um rival pesa só pelas semanas que ainda faltam dele', () => {
+    const { e, rota } = comRota('curitiba', 'joinville');
+    const semAtaque = compararTrechos(e, rota)!;
+    const curto = { ...e, ataques: [{ rivalId: 'tln', rotaId: rota.id, inicio: e.semana, ate: e.semana }] };
+    const longo = { ...e, ataques: [{ rivalId: 'tln', rotaId: rota.id, inicio: e.semana, ate: e.semana + 25 }] };
+    const a = compararTrechos(curto, rota)!.atual.acumulado;
+    const b = compararTrechos(longo, rota)!.atual.acumulado;
+    expect(a).toBeLessThan(semAtaque.atual.acumulado);
+    expect(b).toBeLessThan(a);
+    // Um ataque de uma semana custa uma fração do que custaria o horizonte inteiro.
+    expect(semAtaque.atual.acumulado - a).toBeLessThan((semAtaque.atual.acumulado - b) / 5);
+  });
+
+  it('só oferece trecho que todos os conjuntos da rota levam, e recusa a troca impossível', () => {
+    let { e, rota } = comRota('londrina', 'santos', 'granel');
+    // Um segundo conjunto, de rodotrem, que só leva granel.
+    for (const t of ['cavalo', 'rodotrem'] as const) {
+      const r = comprarVeiculo({ ...e, caixa: 5_000_000 }, t, { tipo: 'avista' });
+      if (!r.ok) throw new Error(r.erro);
+      e = r.estado;
+    }
+    const rodotrem = montarConjuntos(e.frota).conjuntos.find((c) => c.implemento.tipo === 'rodotrem')!;
+    const posta = atribuirConjunto(e, rota.id, rodotrem.cavalo.id);
+    if (!posta.ok) throw new Error(posta.erro);
+    e = posta.estado;
+    rota = e.rotas.find((r) => r.id === rota.id)!;
+
+    const alt = compararTrechos(e, rota)!;
+    expect(alt.melhores.length).toBeGreaterThan(0);
+    for (const m of alt.melhores) expect(m.carga).toBe('granel');
+
+    // E a troca para uma carga que o rodotrem não leva é recusada sem mexer no estado.
+    const r = trocarTrecho(e, rota.id, 'curitiba', 'joinville', 'seca');
+    expect(r.ok).toBe(false);
+    if (r.ok) return;
+    expect(r.erro).toMatch(/não leva esta carga/);
+    expect(e.rotas).toHaveLength(1);
   });
 });

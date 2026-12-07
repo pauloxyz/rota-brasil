@@ -118,5 +118,7 @@ semanas."*
   conjuntos" abre a melhor rota livre para cada caminhão parado de uma vez. A regra de corte é a
   mesma régua do planejador: entra a rota que rende mais do que a garagem, e o diálogo mostra os dois
   números lado a lado (em Recife, com seis conjuntos: R$ 16.672 de rampa contra R$ 687.030 parados).
-- **Rotas já abertas não entram no planejador.** Ele só compara rotas novas; comparar uma rota aberta
-  com a alternativa de trocar de trecho ainda é trabalho manual.
+- ~~**Rotas já abertas não entram no planejador.**~~ Feito na etapa 18: cada rota aberta tem
+  "Comparar com outros trechos", que põe a rota de hoje — com a maturidade que ela já conquistou —
+  ao lado das melhores rotas novas para os mesmos conjuntos, no mesmo horizonte de 26 semanas, e
+  troca com um clique quando a diferença é positiva.

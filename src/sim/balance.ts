@@ -731,6 +731,8 @@ export const PLANEJADOR = {
   candidatos: 22,
   /** Linhas na tabela. */
   quantas: 8,
+  /** Alternativas mostradas ao comparar trechos de uma rota aberta. */
+  alternativas: 4,
 } as const;
 
 /* ───────────────────────────── ROBÔS DE BALANCEAMENTO ───────────────────────────── */

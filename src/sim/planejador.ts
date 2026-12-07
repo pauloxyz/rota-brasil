@@ -1,10 +1,10 @@
-import { PLANEJADOR, type TipoCarga } from './balance';
+import { PLANEJADOR, VEICULOS, type TipoCarga } from './balance';
 import { montarConjuntos, type Conjunto } from './frota';
-import { maturidade } from './mercado';
+import { CARGAS, maturidade } from './mercado';
 import { distanciaKm } from './geo';
-import { atribuirConjunto, cenario, contextoRota, criarRota, custosFixosConjuntos, equipesDe, rotaDoCavalo, type ParametrosRota } from './rotas';
+import { aceitaCarga, atribuirConjunto, cenario, conjuntosDaRota, contextoRota, criarRota, custosFixosConjuntos, equipesDe, excluirRota, rotaDoCavalo, type ParametrosRota } from './rotas';
 import { rotasNovasPossiveis, type RotaSugerida } from './sugestoes';
-import type { GameState, Resultado } from './tipos';
+import type { GameState, Resultado, Rota } from './tipos';
 
 /**
  * Como a rota se comporta ao longo das primeiras semanas de operação: a carga cresce com a
@@ -24,12 +24,17 @@ export interface CurvaRota {
   horizonteSemanas: number;
 }
 
-type BaseCurva = Omit<ParametrosRota, 'fatorDemanda' | 'fatorPreco' | 'maturidade'> & { semanasOperacao?: number };
+type BaseCurva = Omit<ParametrosRota, 'fatorDemanda' | 'fatorPreco' | 'maturidade'> & {
+  semanasOperacao?: number;
+  /** Por quantas semanas o ataque de rival ainda vale; sem isso, vale o horizonte inteiro. */
+  semanasAtaque?: number;
+};
 
 /**
  * Curva de lucro de uma rota, semana a semana de operação, a partir da semana de calendário dada.
  * Greve e chuva valem só para a semana atual: projetar um evento passageiro por meio ano
- * condenaria rotas boas, então da segunda semana em diante a capacidade volta ao normal.
+ * condenaria rotas boas, então da segunda semana em diante a capacidade volta ao normal. O ataque
+ * de um rival vale pelas semanas que ele ainda tem (`semanasAtaque`), pelo mesmo motivo.
  */
 export function curvaRota(base: BaseCurva, horizonte: number = PLANEJADOR.horizonteSemanas): CurvaRota {
   const inicio = base.semanasOperacao ?? 0;
@@ -41,6 +46,7 @@ export function curvaRota(base: BaseCurva, horizonte: number = PLANEJADOR.horizo
     const c = cenario({
       ...base,
       fatorCapacidade: s === 0 ? base.fatorCapacidade : 1,
+      rivalAtaca: !!base.rivalAtaca && s < (base.semanasAtaque ?? horizonte),
       semana: base.semana + s,
       maturidade: maturidade(inicio + s),
     });
@@ -82,24 +88,26 @@ export interface Plano {
 export function planejarRotas(
   e: GameState,
   c: Conjunto,
-  opcoes: { carga?: TipoCarga; quantas?: number } = {},
+  opcoes: { carga?: TipoCarga; cargas?: readonly TipoCarga[]; quantas?: number; conjuntos?: readonly Conjunto[] } = {},
 ): Plano {
-  const filtradas = opcoes.carga
-    ? rotasNovasPossiveis(e, c).filter((r) => r.carga === opcoes.carga)
-    : rotasNovasPossiveis(e, c);
+  // O filtro de carga entra antes da pré-seleção pela nota: senão as 22 candidatas podem
+  // ser todas de uma carga que não serve, e a lista volta vazia.
+  const cargas = opcoes.cargas ?? (opcoes.carga ? [opcoes.carga] : null);
+  const todas = rotasNovasPossiveis(e, c);
+  const filtradas = cargas ? todas.filter((r) => cargas.includes(r.carga)) : todas;
   const candidatas = [...filtradas].sort((a, b) => b.nota - a.nota).slice(0, PLANEJADOR.candidatos);
   const avaliadas = candidatas
     .map((r) => ({
       ...r,
       curva: curvaRota({
         ...contextoRota(e, r.origemId, r.destinoId),
-        equipes: equipesDe(e, [c], 'padrao'),
+        equipes: equipesDe(e, opcoes.conjuntos ?? [c], 'padrao'),
         origemId: r.origemId,
         destinoId: r.destinoId,
         carga: r.carga,
         semana: e.semana,
         dificuldade: e.empresa.dificuldade,
-        conjuntos: [c],
+        conjuntos: opcoes.conjuntos ?? [c],
       }),
     }))
     .sort((a, b) => b.curva.acumulado - a.curva.acumulado);
@@ -206,6 +214,71 @@ export function distribuirOciosos(estado: GameState): Resultado {
     const criada = criarRota(e, a.rota.origemId, a.rota.destinoId, a.rota.carga);
     if (!criada.ok) return criada;
     const posta = atribuirConjunto(criada.estado, criada.estado.rotas.at(-1)!.id, a.conjunto.cavalo.id);
+    if (!posta.ok) return posta;
+    e = posta.estado;
+  }
+  return { ok: true, estado: e };
+}
+
+/* ─────────────────────── Trocar de trecho ─────────────────────── */
+
+export interface Alternativa {
+  /** A rota aberta daqui para a frente, com a maturidade que ela já tem. */
+  atual: CurvaRota;
+  /** As melhores rotas novas para os mesmos conjuntos, começando do zero. */
+  melhores: readonly RotaPlanejada[];
+  /** Quanto a melhor alternativa rende a mais no horizonte (negativo: ficar é melhor). */
+  ganho: number;
+}
+
+/**
+ * Compara a rota aberta com as melhores rotas novas para os mesmos conjuntos, no mesmo horizonte.
+ * A rota aberta entra com a maturidade que já conquistou e as novas pagam a rampa desde o começo,
+ * que é exatamente o que torna a conta difícil de fazer de cabeça.
+ */
+export function compararTrechos(e: GameState, rota: Rota, opcoes: { quantas?: number } = {}): Alternativa | null {
+  const conjuntos = conjuntosDaRota(e, rota);
+  if (conjuntos.length === 0) return null;
+  if (e.contratos.some((c) => c.rotaId === rota.id)) return null;
+  const ataque = e.ataques.find((a) => a.rotaId === rota.id);
+  const atual = curvaRota({
+    ...contextoRota(e, rota.origemId, rota.destinoId),
+    equipes: equipesDe(e, conjuntos, rota.jornada),
+    jornada: rota.jornada,
+    sobrepeso: rota.sobrepeso,
+    rivalAtaca: !!ataque,
+    semanasAtaque: ataque ? Math.max(0, ataque.ate - e.semana + 1) : 0,
+    defesaPreco: rota.defesaPreco,
+    origemId: rota.origemId,
+    destinoId: rota.destinoId,
+    carga: rota.carga,
+    semana: e.semana,
+    dificuldade: e.empresa.dificuldade,
+    conjuntos,
+    semanasOperacao: rota.semanasOperacao,
+  });
+  // A rota nova tem de servir a todos os conjuntos da rota, não só ao primeiro.
+  const cargas = CARGAS.filter((carga) => conjuntos.every((c) => aceitaCarga(c.implemento, carga)));
+  const melhores = planejarRotas(e, conjuntos[0]!, { quantas: opcoes.quantas ?? PLANEJADOR.alternativas, cargas, conjuntos }).melhores;
+  return { atual, melhores, ganho: melhores.length === 0 ? 0 : melhores[0]!.curva.acumulado - atual.acumulado };
+}
+
+/** Fecha a rota e abre outra no lugar, com os mesmos conjuntos. */
+export function trocarTrecho(estado: GameState, rotaId: string, origemId: string, destinoId: string, carga: TipoCarga): Resultado {
+  const rota = estado.rotas.find((r) => r.id === rotaId);
+  if (!rota) return { ok: false, erro: 'Rota não encontrada.' };
+  const porCavalo = new Map(montarConjuntos(estado.frota).conjuntos.map((c) => [c.cavalo.id, c]));
+  const cavalos = rota.conjuntos.filter((id) => porCavalo.has(id));
+  const incapaz = cavalos.map((id) => porCavalo.get(id)!).find((c) => !aceitaCarga(c.implemento, carga));
+  if (incapaz) return { ok: false, erro: `${VEICULOS[incapaz.implemento.tipo].nome} não leva esta carga: retire o conjunto antes de trocar de trecho.` };
+  const fechada = excluirRota(estado, rotaId);
+  if (!fechada.ok) return fechada;
+  const criada = criarRota(fechada.estado, origemId, destinoId, carga);
+  if (!criada.ok) return criada;
+  let e = criada.estado;
+  const nova = e.rotas.at(-1)!.id;
+  for (const cavaloId of cavalos) {
+    const posta = atribuirConjunto(e, nova, cavaloId);
     if (!posta.ok) return posta;
     e = posta.estado;
   }
