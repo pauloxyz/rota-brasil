@@ -25,9 +25,9 @@ import {
   pertoDeFilial,
   preverRota,
   preverRotaExistente,
-  validarNovaRota,
   viagensMaximas,
 } from './rotas';
+import { notaSugestao, rotasNovasPossiveis } from './sugestoes';
 import { avancarSemana } from './turno';
 import type { GameState, Resultado } from './tipos';
 
@@ -47,7 +47,7 @@ interface Oportunidade {
   receita: number;
 }
 
-const nota = (o: Oportunidade) => 0.3 * o.agora + 0.7 * o.madura; // fixo: peso do curto e do longo prazo
+const nota = (o: Oportunidade) => notaSugestao(o.agora, o.madura);
 
 /** Ganho semanal de colocar o conjunto em cada rota existente ou nova (previsão sem ruído). */
 function oportunidades(e: GameState, c: Conjunto, soExistentes = false, soCargaPrincipal = false): Oportunidade[] {
@@ -68,18 +68,8 @@ function oportunidades(e: GameState, c: Conjunto, soExistentes = false, soCargaP
     });
   }
   if (soExistentes) return r;
-  for (const o of CIDADES) {
-    if (!pertoDeFilial(e, o.id)) continue;
-    for (const carga of cargasDaOrigem(o.id)) {
-      if (!aceitaCarga(c.implemento, carga)) continue;
-      if (soCargaPrincipal && carga === 'seca' && c.implemento.tipo !== IMPLEMENTO_PADRAO.seca) continue;
-      for (const d of CIDADES) {
-        if (validarNovaRota(e, o.id, d.id, carga)) continue;
-        const p = preverRota({ ...contextoRota(e, o.id, d.id), origemId: o.id, destinoId: d.id, carga, semana: e.semana, dificuldade: e.empresa.dificuldade, maturidade: 0, conjuntos: [c] });
-        r.push({ rotaId: null, origemId: o.id, destinoId: d.id, carga, agora: p.agora.lucro, madura: p.madura.lucro, receita: p.agora.sim.receita });
-      }
-    }
-  }
+  for (const x of rotasNovasPossiveis(e, c, soCargaPrincipal))
+    r.push({ rotaId: null, origemId: x.origemId, destinoId: x.destinoId, carga: x.carga, agora: x.previsao.agora.lucro, madura: x.previsao.madura.lucro, receita: x.previsao.agora.sim.receita });
   return r;
 }
 

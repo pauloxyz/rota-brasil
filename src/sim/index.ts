@@ -21,3 +21,4 @@ export * from './rivais';
 export { RIVAIS, rival, type RivalBase } from './data/rivais';
 export * from './consultora';
 export * from './resumo';
+export * from './sugestoes';

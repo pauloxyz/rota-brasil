@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import {
   aceitaCarga,
   aceitarOferta,
@@ -42,6 +42,8 @@ import {
   CONTRATOS,
   custoRescisao,
   rescindirContrato,
+  melhoresRotasNovas,
+  type TipoImplemento,
 } from '../sim';
 import { useJogo } from '../store';
 import { Confirmar } from './Dialogo';
@@ -94,6 +96,7 @@ export function Rotas({ jogo }: { jogo: GameState }) {
       ))}
 
       <Ofertas jogo={jogo} />
+      <MelhoresRotas jogo={jogo} ociosos={ociosos} />
       <NovaRota jogo={jogo} ociosos={ociosos} />
     </div>
   );
@@ -406,6 +409,95 @@ function CartaoOferta({
         </button>
       </div>
     </li>
+  );
+}
+
+const IMPLEMENTOS = (Object.keys(VEICULOS) as (keyof typeof VEICULOS)[]).filter((t): t is TipoImplemento => t !== 'cavalo');
+
+function MelhoresRotas({ jogo, ociosos }: { jogo: GameState; ociosos: Conjunto[] }) {
+  const agir = useJogo((s) => s.agir);
+  const idSel = useId();
+  const idTabela = useId();
+  const opcoes = [
+    ...ociosos.map((c) => ({ valor: c.cavalo.id, rotulo: `${rotuloVeiculo(c.cavalo)} + ${rotuloVeiculo(c.implemento)} (ocioso)`, ocioso: c as Conjunto | null, impl: c.implemento.tipo as TipoImplemento })),
+    ...IMPLEMENTOS.map((t) => ({ valor: `novo:${t}`, rotulo: `Conjunto novo com ${VEICULOS[t].nome.toLowerCase()}`, ocioso: null as Conjunto | null, impl: t })),
+  ];
+  const [escolha, setEscolha] = useState('');
+  const atual = opcoes.find((o) => o.valor === escolha) ?? opcoes[0]!;
+  const lista = useMemo(
+    () => melhoresRotasNovas(jogo, atual.ocioso ?? conjuntoHipotetico(atual.impl, jogo.semana)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [jogo, atual.valor],
+  );
+
+  function abrir(o: string, d: string, carga: TipoCarga) {
+    const c = atual.ocioso;
+    if (!c) return;
+    agir((e) => {
+      const r = criarRota(e, o, d, carga);
+      if (!r.ok) return r;
+      return atribuirConjunto(r.estado, r.estado.rotas.at(-1)!.id, c.cavalo.id);
+    }, `Rota aberta: ${nomeRota({ origemId: o, destinoId: d })}, com um conjunto rodando.`);
+  }
+
+  return (
+    <section className="cartao" aria-labelledby="t-melhores">
+      <h2 id="t-melhores">Melhores rotas novas</h2>
+      <p className="dica">
+        As rotas que este conjunto pode abrir a partir das suas filiais, pela previsão. Rota nova começa com pouca carga e melhora ao amadurecer.
+      </p>
+      <div className="campo">
+        <label htmlFor={idSel}>Para o conjunto</label>
+        <select id={idSel} value={atual.valor} onChange={(ev) => setEscolha(ev.target.value)}>
+          {opcoes.map((o) => (
+            <option key={o.valor} value={o.valor}>
+              {o.rotulo}
+            </option>
+          ))}
+        </select>
+      </div>
+      {lista.length === 0 ? (
+        <p>Nenhuma rota nova possível para este conjunto perto das filiais.</p>
+      ) : (
+        <div className="rolagem" tabIndex={0} role="region" aria-labelledby={idTabela}>
+          <table className="tabela-previsao tabela-melhores">
+            <caption id={idTabela}>Melhores rotas novas para: {atual.rotulo}</caption>
+            <thead>
+              <tr>
+                <th scope="col">Rota</th>
+                <th scope="col">Carga</th>
+                <th scope="col">Distância</th>
+                <th scope="col">Lucro agora</th>
+                <th scope="col">Lucro com a rota madura</th>
+                {atual.ocioso && <th scope="col">Ação</th>}
+              </tr>
+            </thead>
+            <tbody>
+              {lista.map((x) => {
+                const nome = nomeRota(x);
+                return (
+                  <tr key={`${x.origemId}-${x.destinoId}-${x.carga}`}>
+                    <th scope="row">{nome}</th>
+                    <td>{nomeCarga(x.carga)}</td>
+                    <td>{formatarKm(distanciaKm(x.origemId, x.destinoId))}</td>
+                    <td className={x.previsao.agora.lucro < 0 ? 'negativo' : ''}>{formatarMoeda(x.previsao.agora.lucro)}</td>
+                    <td className={x.previsao.madura.lucro < 0 ? 'negativo' : ''}>{formatarMoeda(x.previsao.madura.lucro)}</td>
+                    {atual.ocioso && (
+                      <td>
+                        <button type="button" className="botao-secundario pequeno" onClick={() => abrir(x.origemId, x.destinoId, x.carga)}>
+                          Abrir <span className="sr-only">{nome} ({nomeCarga(x.carga).toLowerCase()})</span>
+                        </button>
+                      </td>
+                    )}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {!atual.ocioso && <p className="dica">Para abrir uma destas rotas, compre o conjunto na aba Frota.</p>}
+    </section>
   );
 }
 

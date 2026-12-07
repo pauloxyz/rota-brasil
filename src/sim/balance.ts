@@ -687,6 +687,12 @@ export const CONSULTORA = {
 /** Implemento mais indicado para cada carga (ofertas, previsões e robôs). */
 export const IMPLEMENTO_PADRAO: Record<TipoCarga, TipoImplemento> = { seca: 'carreta', granel: 'bitrem', refrigerada: 'bau-refrigerado' };
 
+/** Sugestão de rotas novas (aba Rotas): nota = peso × lucro agora + (1 − peso) × lucro com a rota madura. */
+export const SUGESTOES = {
+  pesoAgora: 0.3,
+  quantas: 5,
+} as const;
+
 /* ───────────────────────────── ROBÔS DE BALANCEAMENTO ───────────────────────────── */
 
 /** Parâmetros dos jogadores automáticos usados nos testes de balanceamento. Não afetam o jogo. */
