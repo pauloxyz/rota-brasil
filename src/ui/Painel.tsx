@@ -81,6 +81,22 @@ export function Painel({ jogo }: { jogo: GameState }) {
         )}
       </section>
 
+      <section className="cartao largura-total" aria-labelledby="t-noticias">
+        <h2 id="t-noticias">Notícias</h2>
+        {jogo.noticias.length === 0 ? (
+          <p>Sem novidades.</p>
+        ) : (
+          <ul className="noticias">
+            {[...jogo.noticias].reverse().slice(0, 8).map((n, i) => (
+              <li key={`${n.semana}-${i}`} className={`noticia noticia-${n.tipo}`}>
+                <span className="noticia-quando">{rotuloData(n.semana)}</span>
+                {n.texto}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
       <section className="cartao largura-total" aria-labelledby="t-mapa">
         <h2 id="t-mapa">Sua base</h2>
         <div className="mapa-pequeno">

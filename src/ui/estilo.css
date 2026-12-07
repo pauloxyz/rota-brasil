@@ -224,6 +224,24 @@ h3 { font-size: 1.02rem; margin: 1rem 0 0.4rem; }
 .linha-sub th { padding-left: 1.2rem; color: var(--texto-2); }
 .linha-destaque th, .linha-destaque td { font-weight: 800; background: #f6f4ee; }
 
+/* Pessoas */
+.grade-cartoes { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+.grade-cartoes > li { display: flex; flex-direction: column; gap: 0.6rem; }
+.grade-cartoes h3 { margin: 0; }
+.grade-cartoes .acoplar { margin-top: 0; }
+.tabela-jornadas th[scope='row'] { white-space: normal; min-width: 260px; }
+.descricao-jornada { display: block; font-weight: 400; color: var(--texto-2); font-size: 0.85rem; }
+.campo-jornada { margin: 1rem 0 0.5rem; }
+.campo-jornada select { width: 100%; }
+.campo-jornada p { margin: 0; }
+.noticias { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.4rem; }
+.noticia { padding: 0.45rem 0.75rem; border-left: 5px solid var(--borda); background: #fbfaf7; border-radius: 4px; }
+.noticia-quando { display: block; font-size: 0.8rem; color: var(--texto-2); }
+.noticia-ruim { border-left-color: var(--vermelho); }
+.noticia-alerta { border-left-color: #c77d00; }
+.noticia-boa { border-left-color: var(--verde); }
+.noticia-info { border-left-color: var(--azul); }
+
 /* Diálogo */
 .dialogo { border: 0; border-radius: 12px; padding: 1.5rem; width: min(560px, calc(100vw - 1.5rem)); max-height: calc(100vh - 2rem); color: var(--texto); }
 .dialogo::backdrop { background: rgba(20, 24, 28, 0.6); }
@@ -248,7 +266,7 @@ h3 { font-size: 1.02rem; margin: 1rem 0 0.4rem; }
   .criacao, .grade-2 { grid-template-columns: 1fr; }
   .criacao { padding: 1.25rem 1rem 2rem; gap: 1.5rem; }
   .conteudo { padding: 1rem 1rem 2rem; }
-  .conjunto-partes, .rota-colunas { grid-template-columns: 1fr; }
+  .conjunto-partes, .rota-colunas { grid-template-columns: minmax(0, 1fr); }
   .tabela-previsao { font-size: 0.82rem; }
   .campos-linha .campo { width: 100%; }
   .tabela-previsao th, .tabela-previsao td { padding: 0.3rem 0.35rem; }

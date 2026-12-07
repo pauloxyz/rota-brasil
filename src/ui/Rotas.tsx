@@ -9,8 +9,11 @@ import {
   criarRota,
   distanciaKm,
   excluirRota,
+  JORNADAS,
   maturidade,
   montarConjuntos,
+  motoristasPorCavalo,
+  mudarJornada,
   precoSpotTonelada,
   preverRota,
   preverRotaExistente,
@@ -22,6 +25,7 @@ import {
   viagensMaximas,
   type Conjunto,
   type GameState,
+  type Jornada,
   type OfertaContrato,
   type Rota,
   type TipoCarga,
@@ -85,6 +89,8 @@ function CartaoRota({ jogo, rota, ociosos }: { jogo: GameState; rota: Rota; ocio
   const [fechando, setFechando] = useState(false);
   const idSel = useId();
   const idTitulo = useId();
+  const idJornada = useId();
+  const porCavalo = motoristasPorCavalo(jogo);
   const conjuntos = montarConjuntos(jogo.frota).conjuntos.filter((c) => rota.conjuntos.includes(c.cavalo.id));
   const compativeis = ociosos.filter((c) => aceitaCarga(c.implemento, rota.carga));
   const [escolhido, setEscolhido] = useState('');
@@ -128,7 +134,8 @@ function CartaoRota({ jogo, rota, ociosos }: { jogo: GameState; rota: Rota; ocio
               {conjuntos.map((c) => (
                 <li key={c.cavalo.id}>
                   <span>
-                    {rotuloVeiculo(c.cavalo)} + {rotuloVeiculo(c.implemento)} · {formatarNumero(viagensMaximas(distanciaKm(rota.origemId, rota.destinoId), 0) * VEICULOS[c.implemento.tipo].capacidadeT)} t/sem no máximo
+                    {rotuloVeiculo(c.cavalo)} + {rotuloVeiculo(c.implemento)} ·{' '}
+                    {textoEquipe(porCavalo.get(c.cavalo.id)?.map((m) => m.nome) ?? [], JORNADAS[rota.jornada].motoristas)}
                   </span>
                   <button
                     type="button"
@@ -162,6 +169,22 @@ function CartaoRota({ jogo, rota, ociosos }: { jogo: GameState; rota: Rota; ocio
           ) : (
             <p className="dica">Nenhum conjunto ocioso que leve {nomeCarga(rota.carga).toLowerCase()}.</p>
           )}
+
+          <div className="campo campo-jornada">
+            <label htmlFor={idJornada}>Jornada dos motoristas</label>
+            <select
+              id={idJornada}
+              value={rota.jornada}
+              onChange={(ev) => agir((e) => mudarJornada(e, rota.id, ev.target.value as Jornada), `Jornada de ${nome}: ${JORNADAS[ev.target.value as Jornada].nome}.`)}
+            >
+              {(Object.keys(JORNADAS) as Jornada[]).map((j) => (
+                <option key={j} value={j}>
+                  {JORNADAS[j].nome} — {JORNADAS[j].horasSemana} h/semana
+                </option>
+              ))}
+            </select>
+            <p className={JORNADAS[rota.jornada].legal ? 'dica' : 'erro-campo'}>{JORNADAS[rota.jornada].descricao}</p>
+          </div>
 
           <h3>Última semana</h3>
           {u ? (
@@ -266,13 +289,13 @@ function CartaoOferta({
         <dd>
           ~{necessarios} {necessarios === 1 ? 'conjunto' : 'conjuntos'} com {VEICULOS[impl].nome.toLowerCase()}
         </dd>
-        <dt>Válida até</dt>
-        <dd>semana {o.expiraEm + 1}</dd>
+        <dt>Validade</dt>
+        <dd>{textoValidade(o.expiraEm - jogo.semana)}</dd>
       </dl>
       {livres < necessarios && (
         <p className="alerta-suave">
-          Você tem {livres === 0 ? 'nenhum conjunto ocioso' : livres === 1 ? '1 conjunto ocioso' : `${livres} conjuntos ociosos`} para esta carga. Sem capacidade,
-          a multa chega a {formatarMoeda(o.toneladasSemana * o.multaPorTonelada)} por semana.
+          {livres === 0 ? 'Você não tem conjunto ocioso' : livres === 1 ? 'Você só tem 1 conjunto ocioso' : `Você só tem ${livres} conjuntos ociosos`} para esta
+          carga. Sem capacidade, a multa chega a {formatarMoeda(o.toneladasSemana * o.multaPorTonelada)} por semana.
         </p>
       )}
       <div className="acoes-linha">
@@ -382,4 +405,15 @@ function NovaRota({ jogo, ociosos }: { jogo: GameState; ociosos: Conjunto[] }) {
       </button>
     </section>
   );
+}
+
+function textoEquipe(nomes: string[], vagas: number): string {
+  const terceiros = Math.max(0, vagas - nomes.length);
+  const partes = [...nomes.slice(0, vagas)];
+  if (terceiros > 0) partes.push(terceiros === 1 ? 'terceirizado' : `${terceiros} terceirizados`);
+  return partes.join(' e ');
+}
+
+export function textoValidade(semanas: number): string {
+  return semanas <= 1 ? 'só esta semana' : `por mais ${semanas} semanas`;
 }

@@ -7,6 +7,7 @@ const ABAS: { id: Tela; rotulo: string }[] = [
   { id: 'painel', rotulo: 'Painel' },
   { id: 'frota', rotulo: 'Frota' },
   { id: 'rotas', rotulo: 'Rotas' },
+  { id: 'pessoas', rotulo: 'Pessoas' },
 ];
 
 export function Layout({ jogo, children }: { jogo: GameState; children: ReactNode }) {

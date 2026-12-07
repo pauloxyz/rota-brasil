@@ -3,12 +3,15 @@ import { CriarEmpresa } from './CriarEmpresa';
 import { Frota } from './Frota';
 import { Layout } from './Layout';
 import { Painel } from './Painel';
+import { Pessoas } from './Pessoas';
 import { Rotas } from './Rotas';
 
 export function App() {
   const jogo = useJogo((s) => s.jogo);
   const tela = useJogo((s) => s.tela);
   if (!jogo) return <CriarEmpresa />;
-  const conteudo = tela === 'frota' ? <Frota jogo={jogo} /> : tela === 'rotas' ? <Rotas jogo={jogo} /> : <Painel jogo={jogo} />;
+  const telas = { painel: Painel, frota: Frota, rotas: Rotas, pessoas: Pessoas } as const;
+  const Tela = telas[tela];
+  const conteudo = <Tela jogo={jogo} />;
   return <Layout jogo={jogo}>{conteudo}</Layout>;
 }
