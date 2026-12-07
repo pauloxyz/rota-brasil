@@ -509,6 +509,8 @@ export const CONTRATOS = {
   duracoesSemanas: [26, 39, 52] as readonly number[],
   /** Multa por tonelada não entregue, como fração do preço por tonelada. */
   multaSobrePreco: 0.3,
+  /** Rescisão: paga a multa do volume cheio por este número de semanas (limitado às restantes). */
+  rescisaoSemanasMulta: 6,
   /** Distâncias aceitas para gerar ofertas. */
   distanciaMinKm: 250,
   distanciaMaxKm: 2600,

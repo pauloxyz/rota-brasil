@@ -2,16 +2,16 @@
 
 > Gerado por `src/sim/balanceamento.test.ts` (`npm test`). Não edite à mão: mude os números em `src/sim/balance.ts` e rode os testes.
 
-Três robôs jogam 182 semanas (3,5 anos) a partir de Curitiba, com 8 sementes cada. As campanhas são determinísticas: mesma semente, mesmo resultado. Tempo total: 12,8 s.
+Três robôs jogam 182 semanas (3,5 anos) a partir de Curitiba, com 8 sementes cada. As campanhas são determinísticas: mesma semente, mesmo resultado. Tempo total: 20,2 s.
 
 ## Metas
 
 | Meta | Medido | |
 |---|---|:-:|
-| Sensato chega a Nacional por volta do ano 3 (mediana entre as semanas 104 e 182) | semana 154 | ✅ |
-| Pelo menos 50,0% das campanhas do sensato chegam a Nacional | 62,5% | ✅ |
+| Sensato chega a Nacional por volta do ano 3 (mediana entre as semanas 104 e 182) | semana 124 | ✅ |
+| Pelo menos 50,0% das campanhas do sensato chegam a Nacional | 75,0% | ✅ |
 | Sensato nunca vai à falência | 0 falências | ✅ |
-| Margem mediana do sensato entre 5,0% e 8,0% | 5,9% | ✅ |
+| Margem mediana do sensato entre 5,0% e 8,0% | 6,4% | ✅ |
 | Imprudente quebra entre as semanas 65 e 124 (mediana) | semana 113 | ✅ |
 | Imprudente quebra em todas as campanhas | 8 de 8 | ✅ |
 | Passivo estagna: não quebra, não cresce, fica Regional | estagnado | ✅ |
@@ -33,14 +33,14 @@ Três robôs jogam 182 semanas (3,5 anos) a partir de Curitiba, com 8 sementes c
 
 | Semente | Estadual | Nacional | Recuperação | Falência | Margem | Margem por ano | Conjuntos no fim | Patrimônio líquido no fim |
 |---:|---:|---:|---:|---:|---:|---|---:|---:|
-| 1 | 70 | 151 | — | — | 5,2% | 0,5% · 7,6% · 4,3% | 44 | R$ 4.516.166 |
-| 2 | 104 | 156 | — | — | 6,5% | -1,9% · 3,9% · 10,2% | 38 | R$ 3.995.644 |
-| 3 | 51 | 144 | — | — | 7,2% | 6,9% · 2,7% · 10,7% | 60 | R$ 6.438.674 |
-| 4 | 93 | 146 | — | — | 7,6% | -1,4% · 9,3% · 9,8% | 60 | R$ 6.462.367 |
-| 5 | 153 | — | — | — | 2,7% | -7,5% · 4,6% · 8,6% | 7 | R$ 1.106.648 |
-| 6 | 44 | 100 | — | — | 6,6% | 5,1% · 8,2% · 7,1% | 83 | R$ 9.423.084 |
-| 7 | 155 | — | — | — | 5,4% | -6,8% · 2,9% · 4,2% | 18 | R$ 2.173.243 |
-| 8 | 176 | — | — | — | 2,4% | -11,5% · 5,4% · -0,2% | 10 | R$ 1.197.857 |
+| 1 | 48 | 104 | — | — | 7,0% | 10,4% · 7,1% · 9,1% | 82 | R$ 9.765.185 |
+| 2 | 70 | 118 | — | — | 7,7% | 5,1% · 8,9% · 8,4% | 92 | R$ 10.343.434 |
+| 3 | 50 | 123 | — | — | 6,7% | 8,4% · 6,3% · 9,9% | 68 | R$ 7.790.225 |
+| 4 | 99 | — | — | — | 3,6% | -5,2% · 6,7% · 5,0% | 23 | R$ 2.166.132 |
+| 5 | — | — | — | — | 0,7% | -2,9% · 0,6% · 1,7% | 6 | R$ 904.027 |
+| 6 | 36 | 95 | — | — | 6,2% | 8,7% · 8,8% · 7,9% | 111 | R$ 12.927.543 |
+| 7 | 69 | 124 | — | — | 7,0% | 3,0% · 7,6% · 9,6% | 70 | R$ 7.831.845 |
+| 8 | 76 | 149 | — | — | 4,9% | 0,3% · 6,3% · 7,3% | 36 | R$ 3.840.888 |
 
 ## Imprudente
 

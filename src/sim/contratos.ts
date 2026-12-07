@@ -1,5 +1,6 @@
 import { CONTRATOS, RECUPERACAO, VEICULOS, type TipoCarga } from './balance';
 import { emRecuperacao } from './financas-calc';
+import { limiteChequeEspecial } from './financas';
 import { montarConjuntos } from './frota';
 import { CIDADES } from './data/cidades';
 import { CLIENTES } from './data/clientes';
@@ -84,4 +85,30 @@ export function aceitarOferta(estado: GameState, ofertaId: string): Resultado {
 
 export function recusarOferta(estado: GameState, ofertaId: string): Resultado {
   return { ok: true, estado: { ...estado, ofertas: estado.ofertas.filter((o) => o.id !== ofertaId) } };
+}
+
+/** Multa para rescindir o contrato agora. */
+export function custoRescisao(c: Pick<Contrato, 'toneladasSemana' | 'multaPorTonelada' | 'semanasRestantes'>): number {
+  return Math.round(c.toneladasSemana * c.multaPorTonelada * Math.min(CONTRATOS.rescisaoSemanasMulta, c.semanasRestantes));
+}
+
+/** Encerra o contrato antes do fim pagando a multa de rescisão. A rota continua, no spot. */
+export function rescindirContrato(estado: GameState, contratoId: string): Resultado {
+  const c = estado.contratos.find((x) => x.id === contratoId);
+  if (!c) return { ok: false, erro: 'Contrato não encontrado.' };
+  const custo = custoRescisao(c);
+  if (estado.caixa - custo < -limiteChequeEspecial(estado))
+    return { ok: false, erro: `O caixa e o cheque especial não cobrem a multa de rescisão de R$ ${custo.toLocaleString('pt-BR')}.` };
+  return {
+    ok: true,
+    estado: {
+      ...estado,
+      caixa: estado.caixa - custo,
+      contratos: estado.contratos.filter((x) => x.id !== contratoId),
+      lancamentosPendentes: [
+        ...estado.lancamentosPendentes,
+        { categoria: 'multa-contratual', descricao: `Rescisão do contrato com ${c.cliente}`, valor: -custo, caixa: true, resultado: true, rotaId: c.rotaId },
+      ],
+    },
+  };
 }

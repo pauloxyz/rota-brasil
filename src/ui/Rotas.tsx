@@ -39,6 +39,9 @@ import {
   type Rota,
   type TipoCarga,
   IMPLEMENTO_PADRAO,
+  CONTRATOS,
+  custoRescisao,
+  rescindirContrato,
 } from '../sim';
 import { useJogo } from '../store';
 import { Confirmar } from './Dialogo';
@@ -99,6 +102,7 @@ export function Rotas({ jogo }: { jogo: GameState }) {
 function CartaoRota({ jogo, rota, ociosos }: { jogo: GameState; rota: Rota; ociosos: Conjunto[] }) {
   const agir = useJogo((s) => s.agir);
   const [fechando, setFechando] = useState(false);
+  const [rescindindo, setRescindindo] = useState(false);
   const idSel = useId();
   const idTitulo = useId();
   const idJornada = useId();
@@ -134,8 +138,30 @@ function CartaoRota({ jogo, rota, ociosos }: { jogo: GameState; rota: Rota; ocio
       {contrato && (
         <p className="faixa-contrato">
           Contrato com <strong>{contrato.cliente}</strong>: {formatarNumero(contrato.toneladasSemana)} t/semana a {formatarMoeda(contrato.precoTonelada)}/t,
-          faltam {contrato.semanasRestantes} semanas. Multa de {formatarMoeda(contrato.multaPorTonelada)} por tonelada não entregue.
+          faltam {contrato.semanasRestantes} semanas. Multa de {formatarMoeda(contrato.multaPorTonelada)} por tonelada não entregue.{' '}
+          <button type="button" className="botao-link" onClick={() => setRescindindo(true)}>
+            Rescindir <span className="sr-only">contrato com {contrato.cliente}</span>
+          </button>
         </p>
+      )}
+      {contrato && (
+        <Confirmar
+          aberto={rescindindo}
+          titulo={`Rescindir o contrato com ${contrato.cliente}?`}
+          texto={
+            <p>
+              A multa de rescisão é de {formatarMoeda(custoRescisao(contrato))} ({Math.min(CONTRATOS.rescisaoSemanasMulta, contrato.semanasRestantes)} semanas do volume
+              contratado). Sem rescindir, cada semana sem entrega custa até {formatarMoeda(contrato.toneladasSemana * contrato.multaPorTonelada)}. A rota continua aberta, no spot.
+            </p>
+          }
+          confirmar="Rescindir contrato"
+          perigo
+          onFechar={() => setRescindindo(false)}
+          onConfirmar={() => {
+            setRescindindo(false);
+            agir((e) => rescindirContrato(e, contrato.id), `Contrato com ${contrato.cliente} rescindido.`);
+          }}
+        />
       )}
 
       <div className="rota-colunas">
@@ -257,7 +283,7 @@ function CartaoRota({ jogo, rota, ociosos }: { jogo: GameState; rota: Rota; ocio
         <TabelaPrevisao previsao={previsao} titulo={`Previsão semanal de ${nome}, incluindo custos fixos dos conjuntos`} />
       </div>
 
-      <button type="button" className="botao-link perigo" onClick={() => setFechando(true)} disabled={!!contrato} title={contrato ? 'Há contrato ativo' : undefined}>
+      <button type="button" className="botao-link perigo" onClick={() => setFechando(true)} disabled={!!contrato} title={contrato ? 'Há contrato ativo: rescinda antes de fechar' : undefined}>
         Fechar rota <span className="sr-only">{nome}</span>
       </button>
       <Confirmar

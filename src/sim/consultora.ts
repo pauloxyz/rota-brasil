@@ -5,12 +5,13 @@ import { chanceQuebra } from './eventos';
 import { semanasAteFalencia, situacaoRecuperacao } from './financas';
 import { emRecuperacao } from './financas-calc';
 import { fecharFilial } from './filiais';
-import { montarConjuntos, precoRevenda, revisar, tetoCondicao, venderVeiculo, type Conjunto } from './frota';
+import { custoRescisao, rescindirContrato } from './contratos';
+import { custoRevisao, devolverArrendado, montarConjuntos, multaDevolucao, precoRevenda, revisar, tetoCondicao, venderVeiculo, type Conjunto } from './frota';
 import { distanciaKm } from './geo';
 import { maturidade } from './mercado';
 import { contratar, custoSemanalSalario, custoTerceirizado, mudarJornada, vagasDescobertas } from './pessoas';
 import { ataqueNaRota, mudarDefesa } from './rivais';
-import { conjuntosDaRota, custosFixosConjuntos, equipesDe, excluirRota, mudarSobrepeso, preverRotaExistente, retirarConjunto } from './rotas';
+import { aceitaCarga, atribuirConjunto, conjuntosDaRota, custosFixosConjuntos, equipesDe, excluirRota, mudarSobrepeso, preverRotaExistente, retirarConjunto } from './rotas';
 import type { GameState, Resultado, Rota } from './tipos';
 
 export type TelaConsultora = 'rotas' | 'frota' | 'pessoas' | 'financas' | 'mapa';
@@ -25,6 +26,9 @@ export type AcaoConsultora =
   | { tipo: 'vender'; veiculoId: string }
   | { tipo: 'contratar'; candidatoId: string }
   | { tipo: 'fechar-filial'; cidadeId: string }
+  | { tipo: 'colocar'; rotaId: string; cavaloId: string }
+  | { tipo: 'rescindir'; contratoId: string }
+  | { tipo: 'devolver'; veiculoId: string }
   | { tipo: 'ir'; tela: TelaConsultora };
 
 export interface Diagnostico {
@@ -71,6 +75,12 @@ export function executarAcao(e: GameState, a: AcaoConsultora): Resultado {
       return contratar(e, a.candidatoId);
     case 'fechar-filial':
       return fecharFilial(e, a.cidadeId);
+    case 'colocar':
+      return atribuirConjunto(e, a.rotaId, a.cavaloId);
+    case 'rescindir':
+      return rescindirContrato(e, a.contratoId);
+    case 'devolver':
+      return devolverArrendado(e, a.veiculoId);
     case 'ir':
       return { ok: true, estado: e };
   }
@@ -113,9 +123,55 @@ function causaDaRota(e: GameState, rota: Rota): string {
   return partes.join('; ');
 }
 
+function conjuntosOciosos(e: GameState): Conjunto[] {
+  const emRota = new Set(e.rotas.flatMap((r) => r.conjuntos));
+  return montarConjuntos(e.frota).conjuntos.filter((c) => !emRota.has(c.cavalo.id));
+}
+
+/** Rota sem caminhão: com contrato, a multa corre toda semana. */
+function diagnosticarRotaParada(e: GameState, rota: Rota): Diagnostico | null {
+  const nome = nomeRota(rota);
+  const livre = conjuntosOciosos(e).find((c) => aceitaCarga(c.implemento, rota.carga));
+  const contrato = e.contratos.find((c) => c.rotaId === rota.id);
+  if (!contrato) {
+    if (!livre) return null;
+    return {
+      chave: `parada:${rota.id}`,
+      gravidade: 'baixa',
+      titulo: `${nome} está sem caminhão`,
+      causa: 'Parada, a rota perde maturidade e os clientes do spot. Há um conjunto ocioso que pode rodar nela.',
+      ganhoSemanal: 0,
+      acao: { tipo: 'colocar', rotaId: rota.id, cavaloId: livre.cavalo.id },
+      rotuloAcao: 'Colocar o conjunto ocioso',
+    };
+  }
+  const multaSemanal = contrato.toneladasSemana * contrato.multaPorTonelada;
+  const ate = `${brl(multaSemanal)} de multa por semana, ${brl(multaSemanal * contrato.semanasRestantes)} até o fim (${contrato.semanasRestantes} semanas)`;
+  if (livre)
+    return {
+      chave: `parada:${rota.id}`,
+      gravidade: 'alta',
+      titulo: `Contrato de ${nome} sem caminhão`,
+      causa: `O contrato com ${contrato.cliente} exige ${contrato.toneladasSemana} t por semana e a rota está parada: ${ate}. Há um conjunto ocioso que pode atender.`,
+      ganhoSemanal: multaSemanal,
+      acao: { tipo: 'colocar', rotaId: rota.id, cavaloId: livre.cavalo.id },
+      rotuloAcao: 'Colocar o conjunto ocioso',
+    };
+  const custo = custoRescisao(contrato);
+  return {
+    chave: `parada:${rota.id}`,
+    gravidade: 'alta',
+    titulo: `Contrato de ${nome} sem caminhão`,
+    causa: `O contrato com ${contrato.cliente} exige ${contrato.toneladasSemana} t por semana e não há conjunto livre: ${ate}. Saídas: comprar um conjunto para a rota, tirar um de outra rota ou rescindir pagando ${brl(custo)}.`,
+    ganhoSemanal: multaSemanal,
+    acao: { tipo: 'rescindir', contratoId: contrato.id },
+    rotuloAcao: `Rescindir o contrato (multa de ${brl(custo)})`,
+  };
+}
+
 function diagnosticarRota(e: GameState, rota: Rota): Diagnostico | null {
   const conjuntos = conjuntosDaRota(e, rota);
-  if (conjuntos.length === 0) return null;
+  if (conjuntos.length === 0) return diagnosticarRotaParada(e, rota);
   const prev = preverRotaExistente(e, rota, conjuntos);
   const lucro = prev.agora.lucro;
   if (lucro >= 0) return null;
@@ -196,6 +252,14 @@ function diagnosticarRota(e: GameState, rota: Rota): Diagnostico | null {
   };
 }
 
+/** Não oferece botão para ação que vai falhar: explica o motivo no lugar. */
+function viavel(e: GameState, x: Diagnostico): Diagnostico {
+  if (!x.acao || x.acao.tipo === 'ir') return x;
+  const r = executarAcao(e, x.acao);
+  if (r.ok) return x;
+  return { ...x, acao: null, rotuloAcao: '', causa: `${x.causa} Agora não dá para ${x.rotuloAcao.toLowerCase()}: ${r.erro}` };
+}
+
 /* ───────────────────────── Diagnóstico geral ───────────────────────── */
 
 const ORDEM = { alta: 0, media: 1, baixa: 2 } as const;
@@ -270,7 +334,18 @@ export function diagnosticar(e: GameState): Diagnostico[] {
     });
   }
   for (const v of avulsos) {
-    if (v.aquisicao.tipo === 'arrendado') continue;
+    if (v.aquisicao.tipo === 'arrendado') {
+      d.push({
+        chave: `avulso:${v.id}`,
+        gravidade: 'media',
+        titulo: 'Veículo arrendado sem par na garagem',
+        causa: `Sem par para formar conjunto, ele custa ${brl(v.aquisicao.parcela)} de parcela por semana sem rodar. Compre o par ou devolva ao arrendador (multa de ${brl(multaDevolucao(v))}).`,
+        ganhoSemanal: v.aquisicao.parcela,
+        acao: { tipo: 'devolver', veiculoId: v.id },
+        rotuloAcao: 'Devolver ao arrendador',
+      });
+      continue;
+    }
     d.push({
       chave: `avulso:${v.id}`,
       gravidade: 'baixa',
@@ -293,7 +368,7 @@ export function diagnosticar(e: GameState): Diagnostico[] {
       chave: `quebra:${c.cavalo.id}`,
       gravidade: 'baixa',
       titulo: `Risco alto de quebra (${pct(ch)} por semana)`,
-      causa: `O desgaste aumenta a chance de quebrar na estrada: guincho, reparo de até ${brl(QUEBRA.reparoMax)} e dias parado. Uma revisão devolve a condição.`,
+      causa: `O desgaste aumenta a chance de quebrar na estrada: guincho, reparo de até ${brl(QUEBRA.reparoMax)} e dias parado. Uma revisão custa ${brl(gastos.reduce((t, v) => t + custoRevisao(v), 0))} e devolve a condição.`,
       ganhoSemanal: ch * custoMedioQuebra,
       acao: { tipo: 'revisar', veiculoIds: gastos.map((v) => v.id) },
       rotuloAcao: gastos.length > 1 ? 'Revisar o conjunto' : 'Fazer revisão',
@@ -335,5 +410,6 @@ export function diagnosticar(e: GameState): Diagnostico[] {
 
   return d
     .filter((x) => (e.ignorados[x.chave] ?? -1) < e.semana)
+    .map((x) => viavel(e, x))
     .sort((a, b) => ORDEM[a.gravidade] - ORDEM[b.gravidade] || b.ganhoSemanal - a.ganhoSemanal);
 }

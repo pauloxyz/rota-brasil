@@ -2,10 +2,11 @@ import { CONSULTORA, FILIAIS } from './balance';
 import { diagnosticar, executarAcao, ignorarDiagnostico, type Diagnostico } from './consultora';
 import { criarPartida } from './criar';
 import { abrirFilial } from './filiais';
+import { aceitarOferta, custoRescisao } from './contratos';
 import { comprarVeiculo, montarConjuntos } from './frota';
 import { atribuirConjunto, criarRota, preverRotaExistente } from './rotas';
 import { avancarSemana } from './turno';
-import type { GameState, Resultado } from './tipos';
+import type { GameState, OfertaContrato, Resultado } from './tipos';
 
 function ok(r: Resultado): GameState {
   if (!r.ok) throw new Error(r.erro);
@@ -13,6 +14,15 @@ function ok(r: Resultado): GameState {
 }
 const novo = (semente = 61) => ({ ...criarPartida({ nomeEmpresa: 'Consultoria', opcaoInicial: 'curitiba', semente }), caixa: 3_000_000 });
 const achar = (d: Diagnostico[], prefixo: string) => d.find((x) => x.chave.startsWith(prefixo));
+
+/** Fecha um contrato Curitiba → São Paulo (rota nova, sem caminhão). */
+function comContrato(e: GameState): GameState {
+  const oferta: OfertaContrato = {
+    id: 'oteste', cliente: 'Cliente Teste', origemId: 'curitiba', destinoId: 'sao-paulo', carga: 'seca',
+    toneladasSemana: 60, precoTonelada: 120, duracaoSemanas: 26, multaPorTonelada: 36, expiraEm: e.semana + 4, disputadaPor: null, renovacao: false,
+  };
+  return ok(aceitarOferta({ ...e, ofertas: [oferta] }, 'oteste'));
+}
 
 describe('consultora', () => {
   it('aponta conjunto parado e manda para as rotas', () => {
@@ -88,5 +98,49 @@ describe('consultora', () => {
     const i = ok(ignorarDiagnostico(e, 'parados'));
     expect(achar(diagnosticar(i), 'parados')).toBeUndefined();
     expect(achar(diagnosticar({ ...i, semana: i.semana + CONSULTORA.ignorarSemanas + 1 }), 'parados')).toBeDefined();
+  });
+
+  it('contrato em rota parada: com conjunto ocioso, manda colocar; sem, oferece rescindir', () => {
+    const e = comContrato(novo());
+    const x = achar(diagnosticar(e), 'parada:')!;
+    expect(x.gravidade).toBe('alta');
+    expect(x.causa).toMatch(/R\$ 2\.160 de multa por semana/);
+    expect(x.acao?.tipo).toBe('colocar');
+    const depois = ok(executarAcao(e, x.acao!));
+    expect(depois.rotas.find((r) => r.id === e.contratos[0]!.rotaId)!.conjuntos).toHaveLength(1);
+
+    // Sem conjunto livre (o único roda em outra rota): rescindir
+    let f = ok(criarRota(novo(), 'curitiba', 'joinville', 'seca'));
+    f = ok(atribuirConjunto(f, f.rotas[0]!.id, montarConjuntos(f.frota).conjuntos[0]!.cavalo.id));
+    f = comContrato(f);
+    const y = achar(diagnosticar(f), 'parada:')!;
+    expect(y.acao).toEqual({ tipo: 'rescindir', contratoId: 'oteste' });
+    const custo = custoRescisao(f.contratos[0]!);
+    expect(y.rotuloAcao).toContain(`R$ ${custo.toLocaleString('pt-BR')}`);
+    const g = ok(executarAcao(f, y.acao!));
+    expect(g.contratos).toHaveLength(0);
+    expect(g.caixa).toBe(f.caixa - custo);
+    expect(achar(diagnosticar(g), 'parada:')).toBeUndefined();
+  });
+
+  it('veículo arrendado sem par: sugere devolver', () => {
+    const e = ok(comprarVeiculo(novo(), 'cavalo', { tipo: 'arrendamento' }));
+    const x = diagnosticar(e).find((d) => d.titulo === 'Veículo arrendado sem par na garagem')!;
+    expect(x.acao?.tipo).toBe('devolver');
+    const depois = ok(executarAcao(e, x.acao!));
+    expect(depois.frota).toHaveLength(e.frota.length - 1);
+  });
+
+  it('ação que falharia vira explicação, sem botão', () => {
+    let e = ok(criarRota(novo(), 'curitiba', 'joinville', 'seca'));
+    e = ok(comprarVeiculo(e, 'cavalo', { tipo: 'avista' }));
+    e = ok(comprarVeiculo(e, 'carreta', { tipo: 'avista' }));
+    for (const c of montarConjuntos(e.frota).conjuntos) e = ok(atribuirConjunto(e, e.rotas[0]!.id, c.cavalo.id));
+    e = avancarSemana({ ...e, caixa: 3_000_000 });
+    const pobre = { ...e, caixa: 0 };
+    expect(pobre.candidatos.length).toBeGreaterThan(0);
+    const x = achar(diagnosticar(pobre), 'terceirizados')!;
+    expect(x.acao).toBeNull();
+    expect(x.causa).toMatch(/Agora não dá para contratar/);
   });
 });
