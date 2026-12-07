@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { emRecuperacao, greveAtiva, regioesComChuva, rotuloData, semanasAteFalencia, type GameState } from '../sim';
+import { diagnosticar, emRecuperacao, greveAtiva, regioesComChuva, rotuloData, semanasAteFalencia, type GameState } from '../sim';
 import { useJogo, type Tela } from '../store';
 import { formatarMoeda, formatarPrecoLitro } from './formato';
 
@@ -10,6 +10,7 @@ const ABAS: { id: Tela; rotulo: string }[] = [
   { id: 'rotas', rotulo: 'Rotas' },
   { id: 'pessoas', rotulo: 'Pessoas' },
   { id: 'financas', rotulo: 'Finanças' },
+  { id: 'consultora', rotulo: 'Consultora' },
 ];
 
 export function Layout({ jogo, children }: { jogo: GameState; children: ReactNode }) {
@@ -17,6 +18,7 @@ export function Layout({ jogo, children }: { jogo: GameState; children: ReactNod
   const irPara = useJogo((s) => s.irPara);
   const avancar = useJogo((s) => s.avancar);
   const aviso = useJogo((s) => s.aviso);
+  const urgentes = diagnosticar(jogo).filter((d) => d.gravidade !== 'baixa').length;
 
   return (
     <div className="pagina-jogo">
@@ -52,6 +54,12 @@ export function Layout({ jogo, children }: { jogo: GameState; children: ReactNod
             <li key={a.id}>
               <button type="button" aria-current={tela === a.id ? 'page' : undefined} onClick={() => irPara(a.id)}>
                 {a.rotulo}
+                {a.id === 'consultora' && urgentes > 0 && (
+                  <span className="contador">
+                    {urgentes}
+                    <span className="sr-only"> {urgentes === 1 ? 'alerta' : 'alertas'}</span>
+                  </span>
+                )}
               </button>
             </li>
           ))}

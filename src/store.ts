@@ -3,7 +3,7 @@ import { avancarSemana, criarPartida, desserializar, ErroSave, serializar, type 
 
 export const CHAVE_SAVE = 'rota-brasil:save';
 
-export type Tela = 'painel' | 'mapa' | 'frota' | 'rotas' | 'pessoas' | 'financas';
+export type Tela = 'painel' | 'mapa' | 'frota' | 'rotas' | 'pessoas' | 'financas' | 'consultora';
 export interface Aviso {
   tipo: 'ok' | 'erro';
   texto: string;

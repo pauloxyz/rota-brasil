@@ -319,3 +319,16 @@ h3 { font-size: 1.02rem; margin: 1rem 0 0.4rem; }
 .lista-rivais p { margin: 0.2rem 0 0; }
 .legenda-mapa { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; margin: 0.5rem 0 0; padding: 0; list-style: none; font-size: 0.9rem; color: var(--texto-2); }
 .legenda-mapa svg { vertical-align: middle; margin-right: 0.35rem; }
+.lista-diagnosticos { list-style: none; padding: 0; margin: 0; display: grid; gap: 1rem; }
+.lista-diagnosticos.compacta { gap: 0.75rem; margin-bottom: 0.75rem; }
+.diagnostico { background: var(--papel); border: 1px solid var(--borda); border-left: 6px solid var(--azul); border-radius: var(--raio); padding: 1rem 1.25rem; }
+.compacta .diagnostico { background: #faf9f5; }
+.diagnostico h2, .diagnostico h3 { margin: 0.35rem 0 0.25rem; }
+.diagnostico p { margin: 0.25rem 0; }
+.diagnostico .acoes-linha { margin-top: 0.6rem; }
+.diagnostico-alta { border-left-color: var(--vermelho); }
+.diagnostico-media { border-left-color: var(--laranja); }
+.selo-gravidade-alta { background: var(--vermelho); display: inline-block; margin: 0; }
+.selo-gravidade-media { background: var(--laranja); display: inline-block; margin: 0; }
+.selo-gravidade-baixa { background: var(--azul); display: inline-block; margin: 0; }
+.contador { display: inline-block; min-width: 1.4em; margin-left: 0.35rem; padding: 0 0.35em; border-radius: 999px; background: var(--faixa); color: var(--asfalto); font-size: 0.8rem; font-weight: 800; text-align: center; }

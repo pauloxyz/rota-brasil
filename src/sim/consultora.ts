@@ -5,7 +5,7 @@ import { chanceQuebra } from './eventos';
 import { semanasAteFalencia, situacaoRecuperacao } from './financas';
 import { emRecuperacao } from './financas-calc';
 import { fecharFilial } from './filiais';
-import { montarConjuntos, precoRevenda, revisar, venderVeiculo, type Conjunto } from './frota';
+import { montarConjuntos, precoRevenda, revisar, tetoCondicao, venderVeiculo, type Conjunto } from './frota';
 import { distanciaKm } from './geo';
 import { maturidade } from './mercado';
 import { contratar, custoSemanalSalario, custoTerceirizado, mudarJornada, vagasDescobertas } from './pessoas';
@@ -21,7 +21,7 @@ export type AcaoConsultora =
   | { tipo: 'sobrepeso'; rotaId: string; sobrepeso: boolean }
   | { tipo: 'retirar'; cavaloId: string }
   | { tipo: 'fechar-rota'; rotaId: string }
-  | { tipo: 'revisar'; veiculoId: string }
+  | { tipo: 'revisar'; veiculoIds: string[] }
   | { tipo: 'vender'; veiculoId: string }
   | { tipo: 'contratar'; candidatoId: string }
   | { tipo: 'fechar-filial'; cidadeId: string }
@@ -56,8 +56,15 @@ export function executarAcao(e: GameState, a: AcaoConsultora): Resultado {
       return retirarConjunto(e, a.cavaloId);
     case 'fechar-rota':
       return excluirRota(e, a.rotaId);
-    case 'revisar':
-      return revisar(e, a.veiculoId);
+    case 'revisar': {
+      let atual = e;
+      for (const id of a.veiculoIds) {
+        const r = revisar(atual, id);
+        if (!r.ok) return r;
+        atual = r.estado;
+      }
+      return { ok: true, estado: atual };
+    }
     case 'vender':
       return venderVeiculo(e, a.veiculoId);
     case 'contratar':
@@ -256,8 +263,8 @@ export function diagnosticar(e: GameState): Diagnostico[] {
       chave: 'parados',
       gravidade: 'media',
       titulo: parados.length === 1 ? 'Um conjunto está parado' : `${parados.length} conjuntos estão parados`,
-      causa: `Parados, eles custam ${brl(custo)} por semana em salários, seguro, estrutura e depreciação sem gerar receita.`,
-      ganhoSemanal: custo,
+      causa: `Parados, eles custam ${brl(custo)} por semana em salários, seguro, estrutura e depreciação sem gerar receita. Coloque numa rota ou venda o que sobra.`,
+      ganhoSemanal: 0,
       acao: { tipo: 'ir', tela: 'rotas' },
       rotuloAcao: 'Colocar em uma rota',
     });
@@ -280,15 +287,16 @@ export function diagnosticar(e: GameState): Diagnostico[] {
   for (const c of conjuntos) {
     const ch = chanceQuebra(c);
     if (ch < CONSULTORA.chanceQuebraAlerta) continue;
-    const pior = c.cavalo.condicao <= c.implemento.condicao ? c.cavalo : c.implemento;
+    if (![c.cavalo, c.implemento].some((v) => v.condicao < tetoCondicao(v, e.semana) - 0.01)) continue; // fixo: tolerância; sem revisão possível
+    const gastos = [c.cavalo, c.implemento].filter((v) => v.condicao < tetoCondicao(v, e.semana) - 0.01); // fixo: tolerância de arredondamento
     d.push({
       chave: `quebra:${c.cavalo.id}`,
       gravidade: 'baixa',
       titulo: `Risco alto de quebra (${pct(ch)} por semana)`,
       causa: `O desgaste aumenta a chance de quebrar na estrada: guincho, reparo de até ${brl(QUEBRA.reparoMax)} e dias parado. Uma revisão devolve a condição.`,
       ganhoSemanal: ch * custoMedioQuebra,
-      acao: { tipo: 'revisar', veiculoId: pior.id },
-      rotuloAcao: 'Fazer revisão',
+      acao: { tipo: 'revisar', veiculoIds: gastos.map((v) => v.id) },
+      rotuloAcao: gastos.length > 1 ? 'Revisar o conjunto' : 'Fazer revisão',
     });
   }
 

@@ -1,4 +1,5 @@
 import { useJogo } from '../store';
+import { Consultora } from './Consultora';
 import { CriarEmpresa } from './CriarEmpresa';
 import { Falencia } from './Falencia';
 import { Financas } from './Financas';
@@ -14,7 +15,7 @@ export function App() {
   const tela = useJogo((s) => s.tela);
   if (!jogo) return <CriarEmpresa />;
   if (jogo.encerrada) return <Falencia jogo={jogo} />;
-  const telas = { painel: Painel, mapa: Mapa, frota: Frota, rotas: Rotas, pessoas: Pessoas, financas: Financas } as const;
+  const telas = { painel: Painel, mapa: Mapa, frota: Frota, rotas: Rotas, pessoas: Pessoas, financas: Financas, consultora: Consultora } as const;
   const Tela = telas[tela];
   const conteudo = <Tela jogo={jogo} />;
   return <Layout jogo={jogo}>{conteudo}</Layout>;

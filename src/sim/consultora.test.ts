@@ -18,7 +18,7 @@ describe('consultora', () => {
   it('aponta conjunto parado e manda para as rotas', () => {
     const d = diagnosticar(novo());
     const x = achar(d, 'parados')!;
-    expect(x.ganhoSemanal).toBeGreaterThan(0);
+    expect(x.causa).toMatch(/custam R\$ [\d.]+ por semana/);
     expect(x.acao).toEqual({ tipo: 'ir', tela: 'rotas' });
   });
 
@@ -72,7 +72,8 @@ describe('consultora', () => {
     const gasto = { ...e, frota: e.frota.map((v) => ({ ...v, condicao: 0.4 })) };
     const x = achar(diagnosticar(gasto), 'quebra:')!;
     const r = ok(executarAcao(gasto, x.acao!));
-    expect(r.frota.find((v) => v.id === (x.acao as { veiculoId: string }).veiculoId)!.condicao).toBeGreaterThan(0.4);
+    expect(r.frota.every((v) => v.condicao > 0.4)).toBe(true);
+    expect(achar(diagnosticar(r), 'quebra:')).toBeUndefined();
   });
 
   it('caixa negativo além do limite vira alerta alto de crise; ordem por gravidade', () => {

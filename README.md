@@ -29,7 +29,7 @@ No ambiente de nuvem, o Chromium pré-instalado é usado com `PW_CHROMIUM=/opt/p
 5. ✅ Custos e eventos — diesel variável, pneus, seguro, IPVA, multas, filiais; greve, chuva, quebra, assalto, fiscalização.
 6. ✅ Finanças — crédito, recuperação judicial, falência, metas por nível.
 7. ✅ Concorrentes — rivais atacam rotas, resposta no preço, disputa e renovação de contratos.
-8. Consultora.
+8. ✅ Consultora — diagnostica prejuízos, aponta a causa e oferece a ação de maior ganho.
 9. Mapa e resumo da semana.
 10. Robôs de balanceamento e `docs/BALANCE.md`.
 11. Campanha de 100 semanas pela interface e relatório.

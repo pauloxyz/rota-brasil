@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { cidade, DIFICULDADES, NIVEIS, montarConjuntos, receitaDaSemana, resultadoDaSemana, rotuloData, type CategoriaLancamento, type GameState, type Lancamento } from '../sim';
+import { cidade, CONSULTORA, diagnosticar, DIFICULDADES, NIVEIS, montarConjuntos, receitaDaSemana, resultadoDaSemana, rotuloData, type CategoriaLancamento, type GameState, type Lancamento } from '../sim';
 import { ROTULO_CATEGORIA } from './rotulos';
 import { useJogo } from '../store';
 import { Confirmar } from './Dialogo';
 import { formatarMoeda } from './formato';
 import { MapaBrasil } from './MapaBrasil';
+import { ItemDiagnostico } from './Consultora';
 
 export function Painel({ jogo }: { jogo: GameState }) {
   const abandonar = useJogo((s) => s.abandonarPartida);
@@ -14,6 +15,7 @@ export function Painel({ jogo }: { jogo: GameState }) {
   const cidadeSede = sede ? cidade(sede.cidadeId) : null;
   const { conjuntos, avulsos } = montarConjuntos(jogo.frota);
   const ultima = jogo.historico.at(-1);
+  const diagnostico = diagnosticar(jogo);
 
   return (
     <div className="grade-2">
@@ -81,6 +83,26 @@ export function Painel({ jogo }: { jogo: GameState }) {
           </>
         ) : (
           <p>Nenhuma semana fechada ainda. Coloque seu conjunto numa rota (aba Rotas) e avance a semana.</p>
+        )}
+      </section>
+
+      <section className="cartao largura-total" aria-labelledby="t-consultora">
+        <h2 id="t-consultora">A consultora recomenda</h2>
+        {diagnostico.length === 0 ? (
+          <p>Nada a corrigir agora.</p>
+        ) : (
+          <>
+            <ul className="lista-diagnosticos compacta" aria-label="Principais recomendações">
+              {diagnostico.slice(0, CONSULTORA.noPainel).map((d) => (
+                <ItemDiagnostico key={d.chave} d={d} />
+              ))}
+            </ul>
+            {diagnostico.length > CONSULTORA.noPainel && (
+              <button type="button" className="botao-link" onClick={() => irPara('consultora')}>
+                Ver todas as {diagnostico.length} recomendações
+              </button>
+            )}
+          </>
         )}
       </section>
 
