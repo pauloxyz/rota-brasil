@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { greveAtiva, regioesComChuva, rotuloData, type GameState } from '../sim';
+import { emRecuperacao, greveAtiva, regioesComChuva, rotuloData, semanasAteFalencia, type GameState } from '../sim';
 import { useJogo, type Tela } from '../store';
 import { formatarMoeda, formatarPrecoLitro } from './formato';
 
@@ -9,6 +9,7 @@ const ABAS: { id: Tela; rotulo: string }[] = [
   { id: 'frota', rotulo: 'Frota' },
   { id: 'rotas', rotulo: 'Rotas' },
   { id: 'pessoas', rotulo: 'Pessoas' },
+  { id: 'financas', rotulo: 'Finanças' },
 ];
 
 export function Layout({ jogo, children }: { jogo: GameState; children: ReactNode }) {
@@ -56,6 +57,7 @@ export function Layout({ jogo, children }: { jogo: GameState; children: ReactNod
           ))}
         </ul>
       </nav>
+      <AlertaFinanceiro jogo={jogo} />
       <EventosAtivos jogo={jogo} />
       <div className="aviso-regiao" role="status" aria-live="polite">
         {aviso && (
@@ -81,6 +83,24 @@ function EventosAtivos({ jogo }: { jogo: GameState }) {
           <li key={r}>Chuva forte e estradas interditadas: {r}.</li>
         ))}
       </ul>
+    </section>
+  );
+}
+
+function AlertaFinanceiro({ jogo }: { jogo: GameState }) {
+  const irPara = useJogo((s) => s.irPara);
+  const prazo = semanasAteFalencia(jogo);
+  if (prazo === null && !emRecuperacao(jogo)) return null;
+  return (
+    <section className={prazo !== null ? 'faixa-crise' : 'faixa-eventos'} aria-label="Situação financeira">
+      <p>
+        {prazo !== null
+          ? `Crise de caixa: ${prazo} ${prazo === 1 ? 'semana' : 'semanas'} para regularizar antes da falência.`
+          : `Em recuperação judicial até ${rotuloData(jogo.recuperacao!.ate)}.`}{' '}
+        <button type="button" className="botao-link-claro" onClick={() => irPara('financas')}>
+          Ver finanças
+        </button>
+      </p>
     </section>
   );
 }

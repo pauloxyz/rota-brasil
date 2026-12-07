@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { cidade, DIFICULDADES, montarConjuntos, receitaDaSemana, resultadoDaSemana, rotuloData, type CategoriaLancamento, type GameState, type Lancamento } from '../sim';
+import { cidade, DIFICULDADES, NIVEIS, montarConjuntos, receitaDaSemana, resultadoDaSemana, rotuloData, type CategoriaLancamento, type GameState, type Lancamento } from '../sim';
 import { ROTULO_CATEGORIA } from './rotulos';
 import { useJogo } from '../store';
 import { Confirmar } from './Dialogo';
@@ -23,6 +23,9 @@ export function Painel({ jogo }: { jogo: GameState }) {
         <ul className="lista-dados">
           <li>
             Sede: <strong>{cidadeSede ? `${cidadeSede.nome} (${cidadeSede.uf})` : '—'}</strong>
+          </li>
+          <li>
+            Nível: <strong>{NIVEIS[jogo.nivel].rotulo}</strong>
           </li>
           <li>
             Dificuldade: <strong>{DIFICULDADES[jogo.empresa.dificuldade].rotulo}</strong>

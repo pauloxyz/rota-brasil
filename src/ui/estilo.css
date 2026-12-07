@@ -149,12 +149,12 @@ input[aria-invalid='true'] { border-color: var(--vermelho); }
 /* Conteúdo */
 .conteudo { max-width: 1200px; margin: 0 auto; padding: 1.5rem; }
 .titulo-tela { grid-column: 1 / -1; margin-bottom: 0.25rem; }
-.grade-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; align-items: start; }
+.grade-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
 .largura-total { grid-column: 1 / -1; }
 .pilha { display: flex; flex-direction: column; gap: 1.25rem; }
 .cartao { background: var(--papel); border: 1px solid var(--borda); border-radius: var(--raio); padding: 1.25rem; }
 .lista-dados { list-style: none; padding: 0; margin: 0 0 1rem; display: grid; gap: 0.35rem; }
-.linha-valor { display: flex; justify-content: space-between; gap: 1rem; border-bottom: 1px dashed var(--borda); padding-bottom: 0.25rem; }
+.linha-valor { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; border-bottom: 1px dashed var(--borda); padding-bottom: 0.25rem; }
 .linha-valor strong, .indicadores dd, .topo-status dd { white-space: nowrap; }
 .acoes-linha { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 .numero-grande { font-size: 1.3rem; font-weight: 700; margin: 0.25rem 0 0.75rem; }
@@ -264,6 +264,26 @@ h3 { font-size: 1.02rem; margin: 1rem 0 0.4rem; }
 .campo-check { display: flex; gap: 0.5rem; align-items: flex-start; margin: 0.5rem 0; }
 .campo-check input { margin-top: 0.25rem; flex: none; }
 .faixa-eventos { background: #7a2e0e; color: #fff; padding: 0.5rem 1.25rem; }
+.faixa-crise { background: var(--vermelho); color: #fff; padding: 0.5rem 1.25rem; }
+.faixa-crise p, .faixa-eventos p { margin: 0 auto; max-width: 1200px; }
+.botao-link-claro { font: inherit; color: #fff; background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; font-weight: 700; }
+.botao-link-claro:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.cartao-alerta { border: 2px solid var(--vermelho); }
+.trilha-niveis { list-style: none; padding: 0; margin: 0 0 0.75rem; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.trilha-niveis li { padding: 0.25rem 0.75rem; border-radius: 999px; border: 2px solid var(--borda); font-weight: 600; color: var(--texto-2); }
+.trilha-niveis li.feito { border-color: var(--verde); color: var(--verde); }
+.trilha-niveis li.atual { background: var(--asfalto); border-color: var(--asfalto); color: #fff; }
+.metas { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.75rem; }
+.metas meter { width: 100%; height: 0.9rem; }
+.selo-ok { color: var(--verde); }
+.lista-dividas { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.6rem; }
+.lista-dividas li { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; border-top: 1px solid var(--borda); padding-top: 0.5rem; }
+.lista-dividas p { margin: 0.15rem 0 0; }
+.form-emprestimo { display: grid; gap: 0.5rem; }
+.pagina-falencia { min-height: 100vh; display: grid; place-items: center; padding: 1.5rem 1rem; }
+.pagina-falencia .cartao { max-width: 560px; width: 100%; }
+.pagina-falencia h1:focus { outline: none; }
+.marca.escura { color: var(--asfalto); }
 .faixa-eventos ul { margin: 0; padding: 0; list-style: none; max-width: 1200px; margin-inline: auto; }
 .mapa-pais { fill: #e3ddcd; stroke: #9a927e; stroke-width: 2; }
 .mapa-cidade circle { fill: #6b7280; }
@@ -274,7 +294,7 @@ h3 { font-size: 1.02rem; margin: 1rem 0 0.4rem; }
 @media (max-width: 800px) {
   .abas ul { flex-wrap: wrap; justify-content: center; padding: 0 0.5rem; gap: 0; }
   .abas button { padding-inline: 0.7rem; }
-  .criacao, .grade-2 { grid-template-columns: 1fr; }
+  .criacao, .grade-2 { grid-template-columns: minmax(0, 1fr); }
   .criacao { padding: 1.25rem 1rem 2rem; gap: 1.5rem; }
   .conteudo { padding: 1rem 1rem 2rem; }
   .conjunto-partes, .rota-colunas { grid-template-columns: minmax(0, 1fr); }
@@ -289,3 +309,5 @@ h3 { font-size: 1.02rem; margin: 1rem 0 0.4rem; }
   .topo { padding: 0.75rem 1rem; }
   h1 { font-size: 1.5rem; }
 }
+.marca.escura span { color: #8a6400; }
+.tabela-dre tbody th { white-space: normal; min-width: 9rem; }
