@@ -206,6 +206,8 @@ export const ARRENDAMENTO = {
   multaParcelas: 12,
   /** Arrendador cobre o seguro do bem. */
   seguroIncluso: true,
+  /** Semanas de antecedência do aviso de fim de contrato. */
+  avisoFimSemanas: 8,
 } as const;
 
 export const IPVA = {
@@ -317,13 +319,130 @@ export const PASCOA = {
   extra: { seca: 0.2, refrigerada: 0.15, granel: 0 } as Record<TipoCarga, number>,
 } as const;
 
-/* ───────────── CUSTOS FIXOS (provisórios até as etapas 4 e 5) ───────────── */
+/* ───────────── CUSTOS FIXOS (estrutura; a etapa 5 detalha) ───────────── */
 
 export const CUSTOS_FIXOS = {
-  /** Custo semanal de um motorista CLT com encargos, por cavalo mecânico. Substituído pela etapa Pessoas. */
-  motoristaSemana: 2200,
   /** Estrutura por conjunto/semana: rastreamento, administrativo, pátio, licenças. */
   estruturaPorCavaloSemana: 650,
+} as const;
+
+/* ───────────────────────────── PESSOAS ───────────────────────────── */
+
+export type Jornada = 'padrao' | 'estendida' | 'dupla' | 'irregular';
+
+export const JORNADAS: Record<
+  Jornada,
+  {
+    nome: string;
+    descricao: string;
+    /** Horas de operação do conjunto por semana. */
+    horasSemana: number;
+    /** Motoristas por conjunto. */
+    motoristas: number;
+    /** Horas extras pagas por motorista por semana. */
+    horasExtrasPorMotorista: number;
+    /** Deslocamento da satisfação-alvo dos motoristas. */
+    efeitoSatisfacao: number;
+    legal: boolean;
+    /** Chance semanal, por conjunto, de autuação por descumprir a lei do descanso. */
+    chanceMultaSemana: number;
+  }
+> = {
+  padrao: {
+    nome: 'Padrão',
+    descricao: '8 h de jornada + até 2 h extras por dia, 11 h de descanso entre jornadas e pausa a cada 5 h 30 ao volante.',
+    horasSemana: 60,
+    motoristas: 1,
+    horasExtrasPorMotorista: 12,
+    efeitoSatisfacao: 0,
+    legal: true,
+    chanceMultaSemana: 0,
+  },
+  estendida: {
+    nome: 'Estendida (acordo coletivo)',
+    descricao: 'Até 4 h extras por dia, permitidas por convenção coletiva. Mais horas rodando, motorista mais cansado e insatisfeito.',
+    horasSemana: 70,
+    motoristas: 1,
+    horasExtrasPorMotorista: 22,
+    efeitoSatisfacao: -0.12,
+    legal: true,
+    chanceMultaSemana: 0,
+  },
+  dupla: {
+    nome: 'Dupla de motoristas',
+    descricao: 'Dois motoristas revezando no mesmo caminhão: um dirige enquanto o outro descansa. O caminhão quase não para; custa dois salários.',
+    horasSemana: 105,
+    motoristas: 2,
+    horasExtrasPorMotorista: 8,
+    efeitoSatisfacao: -0.04,
+    legal: true,
+    chanceMultaSemana: 0,
+  },
+  irregular: {
+    nome: 'Sem respeitar o descanso (ilegal)',
+    descricao: 'Ignora as 11 h de descanso. Rende mais horas, mas a fiscalização multa, o motorista se esgota e pede as contas.',
+    horasSemana: 84,
+    motoristas: 1,
+    horasExtrasPorMotorista: 12,
+    efeitoSatisfacao: -0.35,
+    legal: false,
+    chanceMultaSemana: 0.07,
+  },
+};
+
+export const PESSOAS = {
+  /** Salário-base mensal de mercado de um motorista carreteiro. */
+  salarioBaseMensal: 4200,
+  /** Encargos trabalhistas sobre a folha (INSS, FGTS, férias, 13º). */
+  encargos: 0.72,
+  horasContratuaisSemana: 44,
+  adicionalHoraExtra: 0.5,
+  custoContratacao: 2500,
+  /** Demissão sem justa causa: aviso prévio em semanas de salário + multa sobre o FGTS acumulado. */
+  avisoPrevioSemanas: 4,
+  fgtsSobreSalario: 0.08,
+  multaFgts: 0.4,
+  /** Terceirizado cobrindo vaga: custo semanal em relação a um motorista próprio em jornada padrão. */
+  fatorCustoTerceirizado: 1.55,
+  /** Terceirizado consome mais (sem treinamento, sem cuidado com o caminhão). */
+  fatorConsumoTerceirizado: 1.04,
+  semanasParaExperienciaMaxima: 104,
+  ganhoConsumoExperiencia: 0.04,
+  ganhoConsumoPorNivelTreino: 0.02,
+  nivelTreinoMaximo: 3,
+  custoTreinamento: 3500,
+  satisfacaoPorTreinamento: 0.06,
+  aumentoSalarial: 0.08,
+  /** Satisfação-alvo = base + peso × (salário/mercado − 1) + treino + jornada − longe de casa. */
+  satisfacaoBase: 0.7,
+  pesoSalarioNaSatisfacao: 1.5,
+  pesoTreinoNaSatisfacao: 0.03,
+  /** Rotas acima desta distância deixam o motorista dias longe de casa. */
+  distanciaLongeDeCasaKm: 1500,
+  penalidadeLongeDeCasa: 0.08,
+  /** Fração da distância até a satisfação-alvo percorrida por semana. */
+  ajusteSatisfacaoSemanal: 0.15,
+  /** Chance semanal de pedir demissão = base + fator × (1 − satisfação). */
+  rotatividadeBase: 0.002,
+  rotatividadePorInsatisfacao: 0.016,
+  /** Mercado de trabalho: novos candidatos a cada N semanas. */
+  intervaloCandidatosSemanas: 4,
+  candidatosPorRodada: 4,
+  validadeCandidatoSemanas: 6,
+  /** Salário pedido = mercado × (mínimo + peso × experiência). */
+  salarioPedidoMinimo: 0.92,
+  pesoExperienciaNoSalario: 0.3,
+  /** Multa por descumprir a lei do descanso (fiscalização). */
+  multaJornada: 12_000,
+} as const;
+
+/** Motorista que vem com o primeiro caminhão. */
+export const EQUIPE_INICIAL = {
+  experiencia: 0.5,
+} as const;
+
+export const NOTICIAS = {
+  guardadas: 60,
 } as const;
 
 /* ───────────────────────────── CONTRATOS ───────────────────────────── */

@@ -1,4 +1,4 @@
-import type { DificuldadeId, OpcaoInicialId, TipoCarga, TipoVeiculo } from './balance';
+import type { DificuldadeId, Jornada, OpcaoInicialId, TipoCarga, TipoVeiculo } from './balance';
 
 export interface Filial {
   cidadeId: string;
@@ -41,6 +41,12 @@ export type CategoriaLancamento =
   | 'manutencao'
   | 'pneus'
   | 'motoristas'
+  | 'horas-extras'
+  | 'terceirizados'
+  | 'treinamento'
+  | 'contratacao'
+  | 'rescisao'
+  | 'multa-jornada'
   | 'estrutura'
   | 'venda-veiculo'
   | 'compra-veiculo'
@@ -88,6 +94,8 @@ export interface Rota {
   semanasOperacao: number;
   /** Ids dos cavalos mecânicos atribuídos. */
   conjuntos: string[];
+  /** Regime de jornada dos motoristas nesta rota. */
+  jornada: Jornada;
   ultima: ResumoRota | null;
 }
 
@@ -118,6 +126,35 @@ export interface ResumoSemana {
   caixaFinal: number;
 }
 
+export interface Motorista {
+  id: string;
+  nome: string;
+  contratadoEm: number;
+  /** Salário-base mensal (sem encargos). */
+  salarioMensal: number;
+  /** Experiência ao ser contratado (0–1); a atual cresce com as semanas de casa. */
+  experienciaInicial: number;
+  nivelTreino: number;
+  /** 0–1. */
+  satisfacao: number;
+  /** Cavalo mecânico que dirige, se houver. */
+  cavaloId: string | null;
+}
+
+export interface Candidato {
+  id: string;
+  nome: string;
+  experiencia: number;
+  salarioPedido: number;
+  expiraEm: number;
+}
+
+export interface Noticia {
+  semana: number;
+  tipo: 'info' | 'alerta' | 'ruim' | 'boa';
+  texto: string;
+}
+
 /** Estado completo da partida. Tudo aqui é serializável em JSON. */
 export interface GameState {
   semente: number;
@@ -140,6 +177,12 @@ export interface GameState {
   rotas: Rota[];
   contratos: Contrato[];
   ofertas: OfertaContrato[];
+  motoristas: Motorista[];
+  candidatos: Candidato[];
+  /** Semanas em que houve pedido de demissão (últimas 52), para medir a rotatividade. */
+  desligamentos: number[];
+  /** Notícias recentes, da mais antiga para a mais nova. */
+  noticias: Noticia[];
 }
 
 export interface ConfigNovaPartida {

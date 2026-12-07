@@ -1,5 +1,6 @@
 import { ARRENDAMENTO, CALENDARIO, FINANCIAMENTO, MERCADO_USADO, VEICULOS, type TipoImplemento, type TipoVeiculo } from './balance';
 import { cotarArrendamento, cotarFinanciamento } from './financas-calc';
+import { alocarMotoristasEm } from './pessoas';
 import type { GameState, Lancamento, Resultado, Veiculo } from './tipos';
 
 export const ehCavalo = (v: Veiculo) => v.tipo === 'cavalo';
@@ -50,6 +51,7 @@ function clonar(estado: GameState): GameState {
     ...estado,
     frota: estado.frota.map((v) => ({ ...v, aquisicao: { ...v.aquisicao } })),
     rotas: estado.rotas.map((r) => ({ ...r, conjuntos: [...r.conjuntos] })),
+    motoristas: estado.motoristas.map((m) => ({ ...m })),
     lancamentosPendentes: [...estado.lancamentosPendentes],
   };
 }
@@ -115,6 +117,7 @@ export function comprarVeiculo(estado: GameState, tipo: TipoVeiculo, modalidade:
     const c = cotarArrendamento(tipo);
     criarVeiculo(e, tipo, e.semana, 0, { tipo: 'arrendado', parcela: c.parcela, semanasRestantes: c.prazoSemanas });
   }
+  alocarMotoristasEm(e);
   return { ok: true, estado: e };
 }
 
@@ -126,6 +129,7 @@ function removerVeiculo(e: GameState, id: string) {
     if (par) par.acopladoA = null;
   }
   e.frota = e.frota.filter((x) => x.id !== id);
+  alocarMotoristasEm(e);
 }
 
 /** Vende um veículo próprio ou financiado (quitando o saldo devedor com o valor da venda). */
@@ -175,6 +179,7 @@ export function acoplar(estado: GameState, cavaloId: string, implementoId: strin
   const ie = e.frota.find((x) => x.id === implementoId)!;
   ce.acopladoA = ie.id;
   ie.acopladoA = ce.id;
+  alocarMotoristasEm(e);
   return { ok: true, estado: e };
 }
 
@@ -191,6 +196,7 @@ export function desacoplar(estado: GameState, id: string): Resultado {
   const e = clonar(estado);
   liberarCavaloEm(e, id);
   desacoplarEm(e, id);
+  alocarMotoristasEm(e);
   return { ok: true, estado: e };
 }
 

@@ -1,4 +1,5 @@
-import { adicionarFrotaInicial } from './criar';
+import { adicionarEquipeInicial, adicionarFrotaInicial } from './criar';
+import { Rng } from './rng';
 import type { GameState } from './tipos';
 
 /**
@@ -6,7 +7,7 @@ import type { GameState } from './tipos';
  * 1) incremente SAVE_VERSION; 2) registre em MIGRACOES a função (versão anterior → nova);
  * 3) acrescente um teste com um save antigo real em save.test.ts.
  */
-export const SAVE_VERSION = 3; // fixo: versão do formato, não é balanceamento
+export const SAVE_VERSION = 4; // fixo: versão do formato, não é balanceamento
 
 export interface SaveEnvelope {
   jogo: 'rota-brasil';
@@ -29,6 +30,21 @@ export const MIGRACOES: Readonly<Record<number, Migracao>> = {
     const frota = (e.frota as Record<string, unknown>[]).map((v) => ({ ...v, numero: Number(String(v.id).replace(/\D/g, '')) }));
     const veiculosAdquiridos = frota.reduce((m, v) => Math.max(m, v.numero), 0);
     return { ...e, frota, veiculosAdquiridos, rotas: [], contratos: [], ofertas: [] };
+  },
+  /** v3 → v4 (etapa 4): motoristas (um por cavalo), candidatos, notícias; rotas ganham jornada padrão. */
+  3: (e) => { // fixo: número de versão
+    const estado = {
+      ...e,
+      rotas: (e.rotas as Record<string, unknown>[]).map((r) => ({ ...r, jornada: 'padrao' })),
+      motoristas: [],
+      candidatos: [],
+      desligamentos: [],
+      noticias: [],
+    } as unknown as GameState;
+    const rng = new Rng(estado.rng);
+    adicionarEquipeInicial(estado, rng);
+    estado.rng = rng.state;
+    return estado as unknown as Record<string, unknown>;
   },
 };
 
@@ -71,7 +87,11 @@ function validarEstado(e: Record<string, unknown>): GameState {
     Array.isArray(e.historico) &&
     Array.isArray(e.rotas) &&
     Array.isArray(e.contratos) &&
-    Array.isArray(e.ofertas);
+    Array.isArray(e.ofertas) &&
+    Array.isArray(e.motoristas) &&
+    Array.isArray(e.candidatos) &&
+    Array.isArray(e.desligamentos) &&
+    Array.isArray(e.noticias);
   if (!ok) throw new ErroSave('Save corrompido: campos obrigatórios ausentes.');
   return e as unknown as GameState;
 }

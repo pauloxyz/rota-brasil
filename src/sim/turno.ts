@@ -1,9 +1,11 @@
-import { ARRENDAMENTO, CALENDARIO, CONTRATOS, CUSTOS_FIXOS, DESGASTE, HISTORICO, IPVA, MERCADO, VEICULOS } from './balance';
+import { ARRENDAMENTO, CALENDARIO, CONTRATOS, CUSTOS_FIXOS, DESGASTE, HISTORICO, IPVA, JORNADAS, MERCADO, PESSOAS, VEICULOS } from './balance';
 import { gerarOfertas } from './contratos';
 import { ehCavalo, valorMercado } from './frota';
 import { maturidade } from './mercado';
 import { Rng } from './rng';
-import { conjuntosDaRota, simularRota } from './rotas';
+import { custoSemanalSalario, custoTerceirizado, alocarMotoristasEm, noticiar, processarPessoas, valorHoraExtra } from './pessoas';
+import { conjuntosDaRota, equipesDe, simularRota } from './rotas';
+import { cidade } from './data/cidades';
 import type { CategoriaLancamento, GameState, Lancamento, ResumoSemana, Veiculo } from './tipos';
 
 /** Soma lançamentos de mesma categoria/descrição/rota, para manter o resumo enxuto. */
@@ -32,7 +34,10 @@ function operarRotas(e: GameState, rng: Rng, acc: Acumulador) {
     rota.conjuntos = conjuntos.map((c) => c.cavalo.id); // descarta referências inválidas
     const contrato = e.contratos.find((c) => c.rotaId === rota.id);
     const mat = maturidade(rota.semanasOperacao);
+    const equipes = equipesDe(e, conjuntos, rota.jornada);
     const sim = simularRota({
+      jornada: rota.jornada,
+      equipes,
       origemId: rota.origemId,
       destinoId: rota.destinoId,
       carga: rota.carga,
@@ -54,6 +59,18 @@ function operarRotas(e: GameState, rng: Rng, acc: Acumulador) {
     acc.somar({ categoria: 'manutencao', descricao: 'Manutenção', ...DESPESA, rotaId }, -sim.manutencao);
     acc.somar({ categoria: 'pneus', descricao: 'Pneus', ...DESPESA, rotaId }, -sim.pneus);
     acc.somar({ categoria: 'multa-contratual', descricao: 'Multa por volume de contrato não entregue', ...DESPESA, rotaId }, -sim.multa);
+
+    const j = JORNADAS[rota.jornada];
+    for (const c of conjuntos) {
+      const eq = equipes[c.cavalo.id]!;
+      const extras = eq.motoristas.reduce((s, m) => s + j.horasExtrasPorMotorista * valorHoraExtra(m.salarioMensal), 0);
+      acc.somar({ categoria: 'horas-extras', descricao: 'Horas extras', ...DESPESA, rotaId }, -extras);
+      acc.somar({ categoria: 'terceirizados', descricao: 'Terceirizados cobrindo vagas', ...DESPESA, rotaId }, -eq.terceirizados * custoTerceirizado());
+      if (j.chanceMultaSemana > 0 && rng.chance(j.chanceMultaSemana)) {
+        acc.somar({ categoria: 'multa-jornada', descricao: 'Multa por descumprir a lei do descanso', ...DESPESA, rotaId }, -PESSOAS.multaJornada);
+        noticiar(e, 'ruim', `Fiscalização autuou um motorista na rota ${cidade(rota.origemId).nome} → ${cidade(rota.destinoId).nome} por jornada sem descanso.`);
+      }
+    }
 
     for (const k of sim.kmPorConjunto) {
       const cavalo = porId.get(k.cavaloId);
@@ -111,7 +128,12 @@ function processarFrota(e: GameState, valorInicio: Map<string, number>, acc: Acu
       acc.somar({ categoria: 'ipva', descricao: 'IPVA anual da frota', ...DESPESA }, -valorAntes * espec.ipvaAnual);
     }
   }
+  for (const v of e.frota) {
+    if (v.aquisicao.tipo === 'arrendado' && v.aquisicao.semanasRestantes === ARRENDAMENTO.avisoFimSemanas)
+      noticiar(e, 'alerta', `O arrendamento de um ${VEICULOS[v.tipo].nome.toLowerCase()} termina em ${ARRENDAMENTO.avisoFimSemanas} semanas; ele volta ao arrendador.`);
+  }
   if (devolvidos.length > 0) {
+    noticiar(e, 'alerta', `${devolvidos.length === 1 ? 'Um veículo arrendado voltou' : `${devolvidos.length} veículos arrendados voltaram`} ao arrendador no fim do contrato.`);
     const fora = new Set(devolvidos);
     e.frota = e.frota.filter((v) => !fora.has(v.id));
     for (const v of e.frota) if (v.acopladoA && fora.has(v.acopladoA)) v.acopladoA = null;
@@ -121,12 +143,14 @@ function processarFrota(e: GameState, valorInicio: Map<string, number>, acc: Acu
 
 function custosFixos(e: GameState, acc: Acumulador) {
   const cavalos = e.frota.filter(ehCavalo).length;
-  acc.somar({ categoria: 'motoristas', descricao: 'Motoristas', ...DESPESA }, -cavalos * CUSTOS_FIXOS.motoristaSemana);
+  acc.somar({ categoria: 'motoristas', descricao: 'Salários e encargos dos motoristas', ...DESPESA }, -e.motoristas.reduce((s, m) => s + custoSemanalSalario(m.salarioMensal), 0));
   acc.somar({ categoria: 'estrutura', descricao: 'Estrutura por caminhão', ...DESPESA }, -cavalos * CUSTOS_FIXOS.estruturaPorCavaloSemana);
 }
 
 function processarContratos(e: GameState, rng: Rng) {
-  e.contratos = e.contratos.map((c) => ({ ...c, semanasRestantes: c.semanasRestantes - 1 })).filter((c) => c.semanasRestantes > 0);
+  e.contratos = e.contratos.map((c) => ({ ...c, semanasRestantes: c.semanasRestantes - 1 }));
+  for (const c of e.contratos) if (c.semanasRestantes <= 0) noticiar(e, 'info', `Terminou o contrato com ${c.cliente}. A rota segue no spot.`);
+  e.contratos = e.contratos.filter((c) => c.semanasRestantes > 0);
   e.ofertas = e.ofertas.filter((o) => o.expiraEm > e.semana);
   if ((e.semana + 1) % CONTRATOS.intervaloOfertasSemanas === 0) gerarOfertas(e, rng);
 }
@@ -150,6 +174,10 @@ export function avancarSemana(estado: GameState): GameState {
     ...estado,
     frota: estado.frota.map((v): Veiculo => ({ ...v, aquisicao: { ...v.aquisicao } })),
     rotas: estado.rotas.map((r) => ({ ...r, conjuntos: [...r.conjuntos] })),
+    motoristas: estado.motoristas.map((m) => ({ ...m })),
+    candidatos: [...estado.candidatos],
+    desligamentos: [...estado.desligamentos],
+    noticias: [...estado.noticias],
     contratos: [...estado.contratos],
     ofertas: [...estado.ofertas],
     lancamentosPendentes: [],
@@ -161,10 +189,12 @@ export function avancarSemana(estado: GameState): GameState {
   const novos: Lancamento[] = [];
   const acc = new Acumulador(novos);
 
+  alocarMotoristasEm(e);
   operarRotas(e, rng, acc);
-  processarFrota(e, valorInicio, acc);
   custosFixos(e, acc);
+  processarFrota(e, valorInicio, acc);
   processarContratos(e, rng);
+  processarPessoas(e, rng);
 
   for (const l of novos) {
     l.valor = Math.round(l.valor);

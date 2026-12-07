@@ -19,6 +19,10 @@ export function estadoGrande(): GameState {
       e = r.estado;
     }
   }
+  // 100 motoristas (um por cavalo)
+  for (let i = 0; i < 99; i++) {
+    e.motoristas.push({ ...e.motoristas[0]!, id: `mx${i}`, cavaloId: null });
+  }
   // 80 rotas, com os 100 conjuntos distribuídos entre elas
   e = { ...e, filiais: CIDADES.map((c) => ({ cidadeId: c.id, abertaEm: 0, sede: c.id === 'sao-paulo' })) };
   const rotaIds: string[] = [];
@@ -57,6 +61,7 @@ describe('desempenho', () => {
     let e = estadoGrande();
     expect(e.frota.filter((v) => v.tipo === 'cavalo')).toHaveLength(100);
     expect(e.rotas).toHaveLength(80);
+    expect(e.motoristas.filter((m) => m.cavaloId)).toHaveLength(100);
     expect(e.rotas.reduce((s, r) => s + r.conjuntos.length, 0)).toBeGreaterThanOrEqual(95);
     for (let i = 0; i < 160; i++) e = avancarSemana(e); // enche o histórico
     const t0 = performance.now();

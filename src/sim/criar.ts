@@ -1,4 +1,5 @@
-import { DESGASTE, DIFICULDADES, FROTA_INICIAL, OPCOES_INICIAIS } from './balance';
+import { DESGASTE, DIFICULDADES, EQUIPE_INICIAL, FROTA_INICIAL, OPCOES_INICIAIS, PESSOAS } from './balance';
+import { gerarCandidatos, nomeAleatorio, noticiar } from './pessoas';
 import { gerarOfertas } from './contratos';
 import { criarVeiculo } from './frota';
 import { Rng } from './rng';
@@ -35,12 +36,37 @@ export function criarPartida(config: ConfigNovaPartida): GameState {
     rotas: [],
     contratos: [],
     ofertas: [],
+    motoristas: [],
+    candidatos: [],
+    desligamentos: [],
+    noticias: [],
   };
   adicionarFrotaInicial(estado);
   const rng = new Rng(estado.rng);
+  adicionarEquipeInicial(estado, rng);
   gerarOfertas(estado, rng);
+  gerarCandidatos(estado, rng);
   estado.rng = rng.state;
+  noticiar(estado, 'info', `${estado.empresa.nome} abre as portas com um caminhão e ${estado.motoristas[0]?.nome ?? 'um motorista'} ao volante.`);
   return estado;
+}
+
+/** Um motorista experiente para cada cavalo existente. Usado também pela migração v3 → v4. */
+export function adicionarEquipeInicial(estado: GameState, rng: Rng) {
+  for (const v of estado.frota) {
+    if (v.tipo !== 'cavalo') continue;
+    estado.motoristas.push({
+      id: `m${estado.proximoId}`,
+      nome: nomeAleatorio(rng),
+      contratadoEm: estado.semana,
+      salarioMensal: PESSOAS.salarioBaseMensal,
+      experienciaInicial: EQUIPE_INICIAL.experiencia,
+      nivelTreino: 0,
+      satisfacao: PESSOAS.satisfacaoBase,
+      cavaloId: v.id,
+    });
+    estado.proximoId += 1;
+  }
 }
 
 /** Entrega o conjunto usado e quitado com que toda empresa começa. Usado também pela migração v1 → v2. */
