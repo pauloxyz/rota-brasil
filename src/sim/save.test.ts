@@ -1,3 +1,4 @@
+import { DIESEL } from './balance';
 import { criarPartida } from './criar';
 import { desserializar, ErroSave, migrar, SAVE_VERSION, serializar, type Migracao } from './save';
 
@@ -64,7 +65,7 @@ describe('migração v1 → v2', () => {
 describe('migração v2 → v3', () => {
   it('acrescenta rotas, contratos e ofertas vazios', () => {
     const e = criarPartida({ nomeEmpresa: 'Antiga', opcaoInicial: 'recife', semente: 4 });
-    const { rotas: _r, contratos: _c, ofertas: _o, veiculosAdquiridos: _n, motoristas: _m, candidatos: _ca, desligamentos: _d, noticias: _no, ...resto } = e;
+    const { rotas: _r, contratos: _c, ofertas: _o, veiculosAdquiridos: _n, motoristas: _m, candidatos: _ca, desligamentos: _d, noticias: _no, diesel: _di, eventos: _ev, ...resto } = e;
     const v2 = { ...resto, frota: resto.frota.map(({ numero: _x, ...v }) => v) };
     const texto = JSON.stringify({ jogo: 'rota-brasil', versao: 2, salvoEm: '2026-12-06T23:30:00.000Z', estado: v2 });
     const m = desserializar(texto);
@@ -80,12 +81,23 @@ describe('migração v2 → v3', () => {
 describe('migração v3 → v4', () => {
   it('cria um motorista por cavalo e jornada padrão nas rotas', () => {
     const e = criarPartida({ nomeEmpresa: 'V3', opcaoInicial: 'curitiba', semente: 8 });
-    const { motoristas: _m, candidatos: _c, desligamentos: _d, noticias: _n, ...resto } = e;
+    const { motoristas: _m, candidatos: _c, desligamentos: _d, noticias: _n, diesel: _di, eventos: _ev, ...resto } = e;
     const v3 = { ...resto, rotas: [{ id: 'r9', origemId: 'curitiba', destinoId: 'sao-paulo', carga: 'seca', criadaEm: 0, semanasOperacao: 3, conjuntos: [e.frota[0]!.id], ultima: null }] };
     const m = desserializar(JSON.stringify({ jogo: 'rota-brasil', versao: 3, salvoEm: '2026-12-07T10:00:00.000Z', estado: v3 }));
     expect(m.rotas[0]!.jornada).toBe('padrao');
     expect(m.motoristas).toHaveLength(1);
     expect(m.motoristas[0]!.cavaloId).toBe(e.frota[0]!.id);
     expect(m.noticias).toEqual([]);
+  });
+});
+
+describe('migração v4 → v5', () => {
+  it('acrescenta diesel, eventos e sobrepeso nas rotas', () => {
+    const e = criarPartida({ nomeEmpresa: 'V4', opcaoInicial: 'curitiba', semente: 8 });
+    const { diesel: _d, eventos: _e, ...v4 } = { ...e, rotas: [{ id: 'r9', origemId: 'curitiba', destinoId: 'sao-paulo', carga: 'seca', criadaEm: 0, semanasOperacao: 3, conjuntos: [], jornada: 'padrao', ultima: null }] };
+    const m = desserializar(JSON.stringify({ jogo: 'rota-brasil', versao: 4, salvoEm: '2026-12-07T12:00:00.000Z', estado: v4 }));
+    expect(m.diesel).toBe(DIESEL.precoBase);
+    expect(m.eventos).toEqual([]);
+    expect(m.rotas[0]!.sobrepeso).toBe(false);
   });
 });

@@ -1,5 +1,6 @@
 import { adicionarEquipeInicial, adicionarFrotaInicial } from './criar';
 import { Rng } from './rng';
+import { DIESEL } from './balance';
 import type { GameState } from './tipos';
 
 /**
@@ -7,7 +8,7 @@ import type { GameState } from './tipos';
  * 1) incremente SAVE_VERSION; 2) registre em MIGRACOES a função (versão anterior → nova);
  * 3) acrescente um teste com um save antigo real em save.test.ts.
  */
-export const SAVE_VERSION = 4; // fixo: versão do formato, não é balanceamento
+export const SAVE_VERSION = 5; // fixo: versão do formato, não é balanceamento
 
 export interface SaveEnvelope {
   jogo: 'rota-brasil';
@@ -46,6 +47,13 @@ export const MIGRACOES: Readonly<Record<number, Migracao>> = {
     estado.rng = rng.state;
     return estado as unknown as Record<string, unknown>;
   },
+  /** v4 → v5 (etapa 5): preço do diesel, eventos e excesso de peso por rota. */
+  4: (e) => ({ // fixo: número de versão
+    ...e,
+    diesel: DIESEL.precoBase,
+    eventos: [],
+    rotas: (e.rotas as Record<string, unknown>[]).map((r) => ({ ...r, sobrepeso: false })),
+  }),
 };
 
 export class ErroSave extends Error {}
@@ -91,7 +99,9 @@ function validarEstado(e: Record<string, unknown>): GameState {
     Array.isArray(e.motoristas) &&
     Array.isArray(e.candidatos) &&
     Array.isArray(e.desligamentos) &&
-    Array.isArray(e.noticias);
+    Array.isArray(e.noticias) &&
+    typeof e.diesel === 'number' &&
+    Array.isArray(e.eventos);
   if (!ok) throw new ErroSave('Save corrompido: campos obrigatórios ausentes.');
   return e as unknown as GameState;
 }

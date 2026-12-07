@@ -1,11 +1,12 @@
-import { ARRENDAMENTO, CALENDARIO, CONTRATOS, CUSTOS_FIXOS, DESGASTE, HISTORICO, IPVA, JORNADAS, MERCADO, PESSOAS, VEICULOS } from './balance';
+import { ARRENDAMENTO, ASSALTO, CALENDARIO, CONTRATOS, CUSTOS_FIXOS, DESGASTE, FISCALIZACAO, HISTORICO, IPVA, JORNADAS, MERCADO, QUEBRA, SOBREPESO, VEICULOS } from './balance';
+import { chanceAssalto, chanceQuebra, multaSeFiscalizado, processarEventosGlobais } from './eventos';
+import { custoSemanalFiliais } from './filiais';
 import { gerarOfertas } from './contratos';
 import { ehCavalo, valorMercado } from './frota';
 import { maturidade } from './mercado';
 import { Rng } from './rng';
 import { custoSemanalSalario, custoTerceirizado, alocarMotoristasEm, noticiar, processarPessoas, valorHoraExtra } from './pessoas';
-import { conjuntosDaRota, equipesDe, simularRota } from './rotas';
-import { cidade } from './data/cidades';
+import { conjuntosDaRota, contextoRota, equipesDe, simularRota } from './rotas';
 import type { CategoriaLancamento, GameState, Lancamento, ResumoSemana, Veiculo } from './tipos';
 
 /** Soma lançamentos de mesma categoria/descrição/rota, para manter o resumo enxuto. */
@@ -27,7 +28,14 @@ class Acumulador {
 
 const DESPESA = { caixa: true, resultado: true } as const;
 
-function operarRotas(e: GameState, rng: Rng, acc: Acumulador) {
+interface Ocorrencias {
+  quebras: number;
+  assaltos: number;
+  multasJornada: number;
+  multasPeso: number;
+}
+
+function operarRotas(e: GameState, rng: Rng, acc: Acumulador, oc: Ocorrencias) {
   const porId = new Map(e.frota.map((v) => [v.id, v]));
   for (const rota of e.rotas) {
     const conjuntos = conjuntosDaRota(e, rota);
@@ -35,7 +43,39 @@ function operarRotas(e: GameState, rng: Rng, acc: Acumulador) {
     const contrato = e.contratos.find((c) => c.rotaId === rota.id);
     const mat = maturidade(rota.semanasOperacao);
     const equipes = equipesDe(e, conjuntos, rota.jornada);
+    const rotaId = rota.id;
+
+    // Ocorrências por conjunto: quebra, assalto, fiscalização
+    const disponibilidade: Record<string, number> = {};
+    for (const c of conjuntos) {
+      let disp = 1;
+      if (rng.chance(chanceQuebra(c))) {
+        disp *= QUEBRA.disponibilidade;
+        oc.quebras += 1;
+        acc.somar({ categoria: 'quebra', descricao: 'Quebras: guincho e reparo', ...DESPESA, rotaId }, -rng.range(QUEBRA.reparoMin, QUEBRA.reparoMax));
+      }
+      if (rng.chance(chanceAssalto(rota))) {
+        disp *= ASSALTO.disponibilidade;
+        oc.assaltos += 1;
+        acc.somar({ categoria: 'assalto', descricao: 'Assalto de carga: franquia do seguro', ...DESPESA, rotaId }, -ASSALTO.franquia);
+      }
+      if (multaSeFiscalizado(rota) > 0 && rng.chance(FISCALIZACAO.chanceSemana)) {
+        if (!JORNADAS[rota.jornada].legal) {
+          oc.multasJornada += 1;
+          acc.somar({ categoria: 'multa-jornada', descricao: 'Multa por descumprir a lei do descanso', ...DESPESA, rotaId }, -multaSeFiscalizado({ jornada: rota.jornada, sobrepeso: false }));
+        }
+        if (rota.sobrepeso) {
+          oc.multasPeso += 1;
+          acc.somar({ categoria: 'multa-peso', descricao: 'Multa por excesso de peso', ...DESPESA, rotaId }, -FISCALIZACAO.multaPeso);
+        }
+      }
+      disponibilidade[c.cavalo.id] = disp;
+    }
+
     const sim = simularRota({
+      ...contextoRota(e, rota.origemId, rota.destinoId),
+      disponibilidade,
+      sobrepeso: rota.sobrepeso,
       jornada: rota.jornada,
       equipes,
       origemId: rota.origemId,
@@ -51,7 +91,6 @@ function operarRotas(e: GameState, rng: Rng, acc: Acumulador) {
       fatorDemanda: 1 + rng.range(-MERCADO.ruidoDemanda, MERCADO.ruidoDemanda),
       fatorPreco: 1 + rng.range(-MERCADO.ruidoPreco, MERCADO.ruidoPreco),
     });
-    const rotaId = rota.id;
     acc.somar({ categoria: 'receita-frete', descricao: 'Fretes spot', ...DESPESA, rotaId }, sim.receitaSpot + sim.receitaRetorno);
     acc.somar({ categoria: 'receita-contrato', descricao: 'Fretes de contrato', ...DESPESA, rotaId }, sim.receitaContrato);
     acc.somar({ categoria: 'diesel', descricao: 'Diesel', ...DESPESA, rotaId }, -sim.diesel);
@@ -66,19 +105,16 @@ function operarRotas(e: GameState, rng: Rng, acc: Acumulador) {
       const extras = eq.motoristas.reduce((s, m) => s + j.horasExtrasPorMotorista * valorHoraExtra(m.salarioMensal), 0);
       acc.somar({ categoria: 'horas-extras', descricao: 'Horas extras', ...DESPESA, rotaId }, -extras);
       acc.somar({ categoria: 'terceirizados', descricao: 'Terceirizados cobrindo vagas', ...DESPESA, rotaId }, -eq.terceirizados * custoTerceirizado());
-      if (j.chanceMultaSemana > 0 && rng.chance(j.chanceMultaSemana)) {
-        acc.somar({ categoria: 'multa-jornada', descricao: 'Multa por descumprir a lei do descanso', ...DESPESA, rotaId }, -PESSOAS.multaJornada);
-        noticiar(e, 'ruim', `Fiscalização autuou um motorista na rota ${cidade(rota.origemId).nome} → ${cidade(rota.destinoId).nome} por jornada sem descanso.`);
-      }
     }
 
     for (const k of sim.kmPorConjunto) {
       const cavalo = porId.get(k.cavaloId);
       const impl = cavalo?.acopladoA ? porId.get(cavalo.acopladoA) : undefined;
+      const desgaste = DESGASTE.perdaPorKm * (rota.sobrepeso ? 1 + SOBREPESO.desgasteExtra : 1);
       for (const v of [cavalo, impl]) {
         if (!v) continue;
         v.km += k.km;
-        v.condicao = 1 - v.km / (v.km + DESGASTE.referenciaKm);
+        v.condicao = Math.max(DESGASTE.condicaoMinima, v.condicao - k.km * desgaste);
       }
     }
     const rodou = sim.spotT + sim.contratoT > 0;
@@ -145,6 +181,7 @@ function custosFixos(e: GameState, acc: Acumulador) {
   const cavalos = e.frota.filter(ehCavalo).length;
   acc.somar({ categoria: 'motoristas', descricao: 'Salários e encargos dos motoristas', ...DESPESA }, -e.motoristas.reduce((s, m) => s + custoSemanalSalario(m.salarioMensal), 0));
   acc.somar({ categoria: 'estrutura', descricao: 'Estrutura por caminhão', ...DESPESA }, -cavalos * CUSTOS_FIXOS.estruturaPorCavaloSemana);
+  acc.somar({ categoria: 'filiais', descricao: 'Sede e filiais', ...DESPESA }, -custoSemanalFiliais(e));
 }
 
 function processarContratos(e: GameState, rng: Rng) {
@@ -168,6 +205,17 @@ function compactar(r: ResumoSemana): ResumoSemana {
   return { ...r, lancamentos: [...mapa.values()] };
 }
 
+function vezes(n: number, um: string, varios: string) {
+  return n === 1 ? um : varios.replace('#', String(n));
+}
+
+function noticiarOcorrencias(e: GameState, oc: Ocorrencias) {
+  if (oc.quebras > 0) noticiar(e, 'ruim', vezes(oc.quebras, 'Um caminhão quebrou na estrada: guincho, reparo e dias parado.', '# caminhões quebraram na estrada: guincho, reparo e dias parados.'));
+  if (oc.assaltos > 0) noticiar(e, 'ruim', vezes(oc.assaltos, 'Assalto de carga! O seguro cobre a mercadoria, mas a franquia é sua.', '# assaltos de carga! O seguro cobre as mercadorias, mas as franquias são suas.'));
+  if (oc.multasJornada > 0) noticiar(e, 'ruim', vezes(oc.multasJornada, 'Fiscalização autuou um motorista por jornada sem descanso.', 'Fiscalização autuou # motoristas por jornada sem descanso.'));
+  if (oc.multasPeso > 0) noticiar(e, 'ruim', vezes(oc.multasPeso, 'Multa por excesso de peso na balança.', '# multas por excesso de peso nas balanças.'));
+}
+
 /** Fecha a semana corrente e avança para a próxima. Não altera o estado recebido. */
 export function avancarSemana(estado: GameState): GameState {
   const e: GameState = {
@@ -178,6 +226,7 @@ export function avancarSemana(estado: GameState): GameState {
     candidatos: [...estado.candidatos],
     desligamentos: [...estado.desligamentos],
     noticias: [...estado.noticias],
+    eventos: [...estado.eventos],
     contratos: [...estado.contratos],
     ofertas: [...estado.ofertas],
     lancamentosPendentes: [],
@@ -190,7 +239,10 @@ export function avancarSemana(estado: GameState): GameState {
   const acc = new Acumulador(novos);
 
   alocarMotoristasEm(e);
-  operarRotas(e, rng, acc);
+  processarEventosGlobais(e, rng, (tipo, texto) => noticiar(e, tipo, texto));
+  const oc: Ocorrencias = { quebras: 0, assaltos: 0, multasJornada: 0, multasPeso: 0 };
+  operarRotas(e, rng, acc, oc);
+  noticiarOcorrencias(e, oc);
   custosFixos(e, acc);
   processarFrota(e, valorInicio, acc);
   processarContratos(e, rng);

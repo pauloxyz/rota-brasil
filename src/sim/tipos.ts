@@ -1,4 +1,5 @@
 import type { DificuldadeId, Jornada, OpcaoInicialId, TipoCarga, TipoVeiculo } from './balance';
+import type { Regiao } from './data/cidades';
 
 export interface Filial {
   cidadeId: string;
@@ -48,6 +49,12 @@ export type CategoriaLancamento =
   | 'rescisao'
   | 'multa-jornada'
   | 'estrutura'
+  | 'filiais'
+  | 'abertura-filial'
+  | 'revisao'
+  | 'quebra'
+  | 'assalto'
+  | 'multa-peso'
   | 'venda-veiculo'
   | 'compra-veiculo'
   | 'juros'
@@ -96,6 +103,8 @@ export interface Rota {
   conjuntos: string[];
   /** Regime de jornada dos motoristas nesta rota. */
   jornada: Jornada;
+  /** Carrega acima do limite legal de peso. */
+  sobrepeso: boolean;
   ultima: ResumoRota | null;
 }
 
@@ -149,6 +158,10 @@ export interface Candidato {
   expiraEm: number;
 }
 
+export type EventoAtivo =
+  | { tipo: 'greve'; ate: number }
+  | { tipo: 'chuva'; regiao: Regiao; ate: number };
+
 export interface Noticia {
   semana: number;
   tipo: 'info' | 'alerta' | 'ruim' | 'boa';
@@ -183,6 +196,10 @@ export interface GameState {
   desligamentos: number[];
   /** Notícias recentes, da mais antiga para a mais nova. */
   noticias: Noticia[];
+  /** Preço atual do litro de diesel. */
+  diesel: number;
+  /** Eventos em curso (greve, chuva); cada um vale até a semana `ate`, inclusive. */
+  eventos: EventoAtivo[];
 }
 
 export interface ConfigNovaPartida {

@@ -229,8 +229,16 @@ export const HISTORICO = {
 } as const;
 
 export const DESGASTE = {
-  /** Km em que a condição de um veículo cai para 50% sem reformas. condição = 1 − km / (km + ref). */
+  /** Condição inicial de um usado: 1 − km / (km + ref). */
   referenciaKm: 600_000,
+  /** Perda de condição por km rodado. */
+  perdaPorKm: 0.0000011,
+  /** Condição mínima (o veículo ainda anda, mas quebra muito). */
+  condicaoMinima: 0.15,
+  /** Revisão geral: custo como fração do preço novo. */
+  custoRevisaoSobrePreco: 0.022,
+  /** A revisão não deixa o veículo como novo: o teto cai esta fração por ano de idade. */
+  perdaTetoPorAno: 0.03,
 } as const;
 
 /* ─────────────────────── OPERAÇÃO E MERCADO ─────────────────────── */
@@ -238,6 +246,12 @@ export const DESGASTE = {
 export const DIESEL = {
   /** Preço base do litro de diesel S10 (R$). */
   precoBase: 6.2,
+  /** Fração da distância até o preço-base recuperada por semana. */
+  reversaoSemanal: 0.06,
+  /** Desvio-padrão aproximado da variação semanal (fração do preço). */
+  volatilidadeSemanal: 0.012,
+  minimo: 4.8,
+  maximo: 9.5,
 } as const;
 
 export const OPERACAO = {
@@ -344,8 +358,6 @@ export const JORNADAS: Record<
     /** Deslocamento da satisfação-alvo dos motoristas. */
     efeitoSatisfacao: number;
     legal: boolean;
-    /** Chance semanal, por conjunto, de autuação por descumprir a lei do descanso. */
-    chanceMultaSemana: number;
   }
 > = {
   padrao: {
@@ -356,7 +368,6 @@ export const JORNADAS: Record<
     horasExtrasPorMotorista: 12,
     efeitoSatisfacao: 0,
     legal: true,
-    chanceMultaSemana: 0,
   },
   estendida: {
     nome: 'Estendida (acordo coletivo)',
@@ -366,7 +377,6 @@ export const JORNADAS: Record<
     horasExtrasPorMotorista: 22,
     efeitoSatisfacao: -0.12,
     legal: true,
-    chanceMultaSemana: 0,
   },
   dupla: {
     nome: 'Dupla de motoristas',
@@ -376,7 +386,6 @@ export const JORNADAS: Record<
     horasExtrasPorMotorista: 8,
     efeitoSatisfacao: -0.04,
     legal: true,
-    chanceMultaSemana: 0,
   },
   irregular: {
     nome: 'Sem respeitar o descanso (ilegal)',
@@ -386,7 +395,6 @@ export const JORNADAS: Record<
     horasExtrasPorMotorista: 12,
     efeitoSatisfacao: -0.35,
     legal: false,
-    chanceMultaSemana: 0.07,
   },
 };
 
@@ -466,4 +474,81 @@ export const CONTRATOS = {
   /** Distâncias aceitas para gerar ofertas. */
   distanciaMinKm: 250,
   distanciaMaxKm: 2600,
+} as const;
+
+/* ───────────────────────────── EVENTOS ───────────────────────────── */
+
+export const QUEBRA = {
+  /** Chance semanal = coeficiente × [(1 − condição do cavalo)² + peso × (1 − condição do implemento)²]. */
+  coeficiente: 0.22,
+  pesoImplemento: 0.5,
+  reparoMin: 3000,
+  reparoMax: 14_000,
+  /** Fração da semana em que o conjunto ainda roda depois de quebrar. */
+  disponibilidade: 0.55,
+} as const;
+
+export const ASSALTO = {
+  chanceSemanaBase: 0.0025,
+  fatorRegiao: { Sudeste: 1.6, Nordeste: 1.2, Norte: 1.2, 'Centro-Oeste': 0.8, Sul: 0.6 },
+  fatorCarga: { seca: 1.3, refrigerada: 1.0, granel: 0.4 },
+  /** Franquia do seguro de carga paga pela transportadora. */
+  franquia: 25_000,
+  disponibilidade: 0.7,
+} as const;
+
+export const FISCALIZACAO = {
+  /** Chance semanal de um conjunto ser parado em balança/posto da PRF. */
+  chanceSemana: 0.07,
+  multaPeso: 6500,
+} as const;
+
+export const SOBREPESO = {
+  /** Carga extra por viagem quando a rota opera acima do limite legal. */
+  cargaExtra: 0.1,
+  /** Manutenção, pneus e desgaste a mais. */
+  desgasteExtra: 0.25,
+} as const;
+
+export const GREVE = {
+  chanceSemana: 0.004,
+  duracaoMin: 1,
+  duracaoMax: 2,
+  /** Capacidade que sobra durante a greve. */
+  capacidade: 0.15,
+} as const;
+
+/** Meses de chuva forte por região (0 = janeiro). */
+export const CHUVA = {
+  meses: {
+    Sudeste: [0, 1, 2, 10, 11],
+    'Centro-Oeste': [0, 1, 2, 10, 11],
+    Norte: [0, 1, 2, 3, 4, 11],
+    Nordeste: [3, 4, 5, 6],
+    Sul: [0, 5, 6, 9],
+  } as Record<'Sudeste' | 'Centro-Oeste' | 'Norte' | 'Nordeste' | 'Sul', readonly number[]>,
+  chanceNaEstacao: 0.06,
+  chanceForaEstacao: 0.008,
+  duracaoSemanas: 1,
+  /** Capacidade das rotas que tocam a região. */
+  capacidade: 0.65,
+} as const;
+
+export const ALTA_DIESEL = {
+  chanceSemana: 0.012,
+  choqueMin: 0.07,
+  choqueMax: 0.14,
+} as const;
+
+/* ───────────────────────────── FILIAIS ───────────────────────────── */
+
+export const FILIAIS = {
+  custoAbertura: 150_000,
+  /** Aluguel do CD, equipe comercial e de pátio. */
+  custoSemanal: 4500,
+  /** Estrutura administrativa da sede (escritório, contabilidade, sistemas). */
+  custoSemanalSede: 1200,
+  custoEncerramento: 40_000,
+  /** Ocupação extra do frete de retorno quando há filial no destino (equipe comercial local). */
+  bonusRetornoComFilial: 0.25,
 } as const;

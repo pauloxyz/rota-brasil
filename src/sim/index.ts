@@ -14,3 +14,5 @@ export * from './mercado';
 export * from './rotas';
 export { CLIENTES } from './data/clientes';
 export * from './pessoas';
+export * from './eventos';
+export * from './filiais';

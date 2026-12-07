@@ -1,6 +1,7 @@
-import { ATAQUE_RIVAL, CALENDARIO, CUSTOS_FIXOS, DIESEL, JORNADAS, OPERACAO, VEICULOS, type DificuldadeId, type Jornada, type TipoCarga, type TipoImplemento } from './balance';
+import { ATAQUE_RIVAL, CALENDARIO, CUSTOS_FIXOS, DIESEL, FILIAIS, JORNADAS, OPERACAO, SOBREPESO, VEICULOS, type DificuldadeId, type Jornada, type TipoCarga, type TipoImplemento } from './balance';
 import { cidade, existeCidade } from './data/cidades';
 import { liberarCavaloEm, montarConjuntos, valorMercado, type Conjunto } from './frota';
+import { fatorCapacidadeEventos, riscoEsperado } from './eventos';
 import { alocarMotoristasEm, equipeDoConjunto, equipeNova, motoristasPorCavalo, type EquipeConjunto } from './pessoas';
 import { distanciaKm, pedagioViagem } from './geo';
 import { demandaMercado, fatiaMercado, maturidade, origemGera, precoSpotTonelada } from './mercado';
@@ -28,6 +29,13 @@ export interface ParametrosRota {
   jornada?: Jornada;
   /** Equipe de cada conjunto (por id do cavalo). Sem equipe, assume motoristas novos contratados. */
   equipes?: Readonly<Record<string, EquipeConjunto>>;
+  /** Fator de capacidade da semana por greve e chuva (1 = normal). */
+  fatorCapacidade?: number;
+  /** Fração da semana em que cada conjunto rodou (quebra, assalto). */
+  disponibilidade?: Readonly<Record<string, number>>;
+  sobrepeso?: boolean;
+  /** Ocupação extra do frete de retorno (filial no destino). */
+  bonusRetorno?: number;
 }
 
 export interface KmConjunto {
@@ -79,7 +87,10 @@ export function simularRota(p: ParametrosRota): SimulacaoRota {
   const fatorDemanda = p.fatorDemanda ?? 1;
   const fatorPreco = (p.fatorPreco ?? 1) * (p.rivalAtaca ? 1 - ATAQUE_RIVAL.quedaPreco : 1);
   const diesel = p.precoDiesel ?? DIESEL.precoBase;
-  const ocupRetBase = OPERACAO.ocupacaoRetorno * (0.5 + 0.5 * p.maturidade); // fixo: metade vem com a maturidade
+  const ocupMax = Math.min(1, OPERACAO.ocupacaoRetorno + (p.bonusRetorno ?? 0));
+  const ocupRetBase = ocupMax * (0.5 + 0.5 * p.maturidade); // fixo: metade vem com a maturidade
+  const fatorCarga = p.sobrepeso ? 1 + SOBREPESO.cargaExtra : 1;
+  const fatorDesgaste = p.sobrepeso ? 1 + SOBREPESO.desgasteExtra : 1;
   const precoRetorno = precoSpotTonelada(p.destinoId, p.origemId, 'seca', p.semana) * OPERACAO.fatorPrecoRetorno * (p.fatorPreco ?? 1);
   const pedagioIda = pedagioViagem(p.origemId, p.destinoId);
 
@@ -87,8 +98,9 @@ export function simularRota(p: ParametrosRota): SimulacaoRota {
     const trazRetorno = aceitaCarga(c.implemento, 'seca');
     const ocup = trazRetorno ? ocupRetBase : 0;
     // O tempo de terminal da volta é reservado pela ocupação plena, para a capacidade não cair quando a rota amadurece.
-    const vMax = viagensMaximas(km, trazRetorno ? OPERACAO.ocupacaoRetorno : 0, JORNADAS[p.jornada ?? 'padrao'].horasSemana);
-    return { c, ocup, vMax, cap: vMax * VEICULOS[c.implemento.tipo].capacidadeT };
+    const horas = JORNADAS[p.jornada ?? 'padrao'].horasSemana * (p.fatorCapacidade ?? 1) * (p.disponibilidade?.[c.cavalo.id] ?? 1);
+    const vMax = viagensMaximas(km, trazRetorno ? ocupMax : 0, horas);
+    return { c, ocup, vMax, cap: vMax * VEICULOS[c.implemento.tipo].capacidadeT * fatorCarga };
   });
   const capacidadeT = linhas.reduce((s, l) => s + l.cap, 0);
 
@@ -134,8 +146,8 @@ export function simularRota(p: ParametrosRota): SimulacaoRota {
     r.receitaRetorno += viagens * ei.capacidadeT * l.ocup * precoRetorno;
     r.diesel += litros * diesel;
     r.pedagio += viagens * 2 * pedagioIda * ei.fatorPedagio;
-    r.manutencao += kmRodados * (ec.manutencaoPorKm + ei.manutencaoPorKm);
-    r.pneus += kmRodados * (ec.pneusPorKm + ei.pneusPorKm);
+    r.manutencao += kmRodados * (ec.manutencaoPorKm + ei.manutencaoPorKm) * fatorDesgaste;
+    r.pneus += kmRodados * (ec.pneusPorKm + ei.pneusPorKm) * fatorDesgaste;
     r.kmPorConjunto.push({ cavaloId: l.c.cavalo.id, km: kmRodados });
   }
   r.receita = r.receitaSpot + r.receitaContrato + r.receitaRetorno;
@@ -185,6 +197,8 @@ export function custosFixosConjuntos(p: Pick<ParametrosRota, 'conjuntos' | 'equi
 export interface Cenario {
   sim: SimulacaoRota;
   fixos: CustosFixos;
+  /** Custo semanal esperado de quebras, assaltos e multas de fiscalização. */
+  riscos: number;
   lucro: number;
   margem: number;
 }
@@ -198,8 +212,18 @@ export interface Previsao {
 function cenario(p: ParametrosRota): Cenario {
   const sim = simularRota(p);
   const fixos = custosFixosConjuntos(p, sim.kmPorConjunto);
-  const lucro = sim.contribuicao - fixos.total;
-  return { sim, fixos, lucro, margem: sim.receita > 0 ? lucro / sim.receita : 0 };
+  const riscos = p.conjuntos.reduce((s, c) => s + riscoEsperado(c, { ...p, jornada: p.jornada ?? 'padrao', sobrepeso: p.sobrepeso ?? false }), 0);
+  const lucro = sim.contribuicao - fixos.total - riscos;
+  return { sim, fixos, riscos, lucro, margem: sim.receita > 0 ? lucro / sim.receita : 0 };
+}
+
+/** Condições da semana que valem para qualquer rota entre estas cidades: diesel, eventos e filial no destino. */
+export function contextoRota(e: GameState, origemId: string, destinoId: string) {
+  return {
+    precoDiesel: e.diesel,
+    fatorCapacidade: fatorCapacidadeEventos(e, { origemId, destinoId }),
+    bonusRetorno: pertoDeFilial(e, destinoId) ? FILIAIS.bonusRetornoComFilial : 0,
+  };
 }
 
 /** Previsão semanal esperada (sem ruído) nos cenários: agora, rota madura e “se um rival atacar”. */
@@ -237,6 +261,8 @@ export function equipesDe(e: GameState, conjuntos: readonly Conjunto[], jornada:
 export function preverRotaExistente(e: GameState, rota: Rota, conjuntos: readonly Conjunto[] = conjuntosDaRota(e, rota), jornada: Jornada = rota.jornada): Previsao {
   const contrato = e.contratos.find((c) => c.rotaId === rota.id);
   return preverRota({
+    ...contextoRota(e, rota.origemId, rota.destinoId),
+    sobrepeso: rota.sobrepeso,
     jornada,
     equipes: equipesDe(e, conjuntos, jornada),
     origemId: rota.origemId,
@@ -274,7 +300,7 @@ export function validarNovaRota(e: GameState, origemId: string, destinoId: strin
 }
 
 export function novaRotaEm(e: GameState, origemId: string, destinoId: string, carga: TipoCarga): Rota {
-  const rota: Rota = { id: `r${e.proximoId}`, origemId, destinoId, carga, criadaEm: e.semana, semanasOperacao: 0, conjuntos: [], jornada: 'padrao', ultima: null };
+  const rota: Rota = { id: `r${e.proximoId}`, origemId, destinoId, carga, criadaEm: e.semana, semanasOperacao: 0, conjuntos: [], jornada: 'padrao', sobrepeso: false, ultima: null };
   e.proximoId += 1;
   e.rotas.push(rota);
   return rota;
@@ -316,6 +342,11 @@ export function retirarConjunto(estado: GameState, cavaloId: string): Resultado 
   liberarCavaloEm(e, cavaloId);
   alocarMotoristasEm(e);
   return { ok: true, estado: e };
+}
+
+export function mudarSobrepeso(estado: GameState, rotaId: string, sobrepeso: boolean): Resultado {
+  if (!estado.rotas.some((r) => r.id === rotaId)) return { ok: false, erro: 'Rota não encontrada.' };
+  return { ok: true, estado: { ...estado, rotas: estado.rotas.map((r) => (r.id === rotaId ? { ...r, sobrepeso } : r)) } };
 }
 
 /** Cavalo → rota, para saber quem está alocado. */

@@ -1,4 +1,4 @@
-import { DESGASTE, DIFICULDADES, EQUIPE_INICIAL, FROTA_INICIAL, OPCOES_INICIAIS, PESSOAS } from './balance';
+import { DESGASTE, DIESEL, DIFICULDADES, EQUIPE_INICIAL, FROTA_INICIAL, OPCOES_INICIAIS, PESSOAS } from './balance';
 import { gerarCandidatos, nomeAleatorio, noticiar } from './pessoas';
 import { gerarOfertas } from './contratos';
 import { criarVeiculo } from './frota';
@@ -40,6 +40,8 @@ export function criarPartida(config: ConfigNovaPartida): GameState {
     candidatos: [],
     desligamentos: [],
     noticias: [],
+    diesel: DIESEL.precoBase,
+    eventos: [],
   };
   adicionarFrotaInicial(estado);
   const rng = new Rng(estado.rng);

@@ -1,4 +1,4 @@
-import { ARRENDAMENTO, CALENDARIO, FINANCIAMENTO, MERCADO_USADO, VEICULOS, type TipoImplemento, type TipoVeiculo } from './balance';
+import { ARRENDAMENTO, CALENDARIO, DESGASTE, FINANCIAMENTO, MERCADO_USADO, VEICULOS, type TipoImplemento, type TipoVeiculo } from './balance';
 import { cotarArrendamento, cotarFinanciamento } from './financas-calc';
 import { alocarMotoristasEm } from './pessoas';
 import type { GameState, Lancamento, Resultado, Veiculo } from './tipos';
@@ -201,3 +201,26 @@ export function desacoplar(estado: GameState, id: string): Resultado {
 }
 
 export const ehImplemento = (t: TipoVeiculo): t is TipoImplemento => t !== 'cavalo';
+
+/** Melhor condição que uma revisão consegue devolver, pela idade do veículo. */
+export function tetoCondicao(v: Veiculo, semana: number): number {
+  return Math.max(DESGASTE.condicaoMinima, 1 - (idadeSemanas(v, semana) / CALENDARIO.semanasPorAno) * DESGASTE.perdaTetoPorAno);
+}
+
+export function custoRevisao(v: Veiculo): number {
+  return Math.round(VEICULOS[v.tipo].precoNovo * DESGASTE.custoRevisaoSobrePreco);
+}
+
+/** Revisão geral: devolve a condição ao teto da idade. */
+export function revisar(estado: GameState, id: string): Resultado {
+  const v = estado.frota.find((x) => x.id === id);
+  if (!v) return { ok: false, erro: 'Veículo não encontrado.' };
+  const teto = tetoCondicao(v, estado.semana);
+  if (v.condicao >= teto - 0.01) return { ok: false, erro: 'O veículo já está com a revisão em dia.' }; // fixo: tolerância de arredondamento
+  const custo = custoRevisao(v);
+  if (estado.caixa < custo) return { ok: false, erro: 'Caixa insuficiente para a revisão.' };
+  const e = clonar(estado);
+  e.frota.find((x) => x.id === id)!.condicao = teto;
+  registrar(e, { categoria: 'revisao', descricao: `Revisão geral: ${VEICULOS[v.tipo].nome.toLowerCase()}`, valor: -custo, caixa: true, resultado: true });
+  return { ok: true, estado: e };
+}
