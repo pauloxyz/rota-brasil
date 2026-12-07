@@ -71,8 +71,12 @@ export function equipeDoConjunto(motoristasDoCavalo: readonly Motorista[], jorna
   };
 }
 
-/** Equipe hipotética: motoristas novos contratados a preço de mercado. */
+const cacheEquipeNova = new Map<Jornada, EquipeConjunto>();
+
+/** Equipe hipotética: motoristas novos contratados a preço de mercado (só depende de constantes). */
 export function equipeNova(jornada: Jornada): EquipeConjunto {
+  const pronta = cacheEquipeNova.get(jornada);
+  if (pronta) return pronta;
   const novo: Motorista = {
     id: 'hip',
     nome: '',
@@ -83,7 +87,9 @@ export function equipeNova(jornada: Jornada): EquipeConjunto {
     satisfacao: 1,
     cavaloId: null,
   };
-  return equipeDoConjunto(Array.from({ length: JORNADAS[jornada].motoristas }, () => novo), jornada, 0);
+  const equipe = equipeDoConjunto(Array.from({ length: JORNADAS[jornada].motoristas }, () => novo), jornada, 0);
+  cacheEquipeNova.set(jornada, equipe);
+  return equipe;
 }
 
 export function motoristasPorCavalo(e: GameState): Map<string, Motorista[]> {

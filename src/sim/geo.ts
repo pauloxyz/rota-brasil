@@ -11,16 +11,17 @@ function haversineKm(a: Cidade, b: Cidade): number {
   return 2 * RAIO_TERRA_KM * Math.asin(Math.sqrt(h));
 }
 
-const cacheDistancia = new Map<string, number>();
+const cacheDistancia = new Map<string, Map<string, number>>();
 
 /** Distância rodoviária estimada em km (arredondada a 10 km). */
 export function distanciaKm(origemId: string, destinoId: string): number {
   if (origemId === destinoId) return 0;
-  const chave = origemId < destinoId ? `${origemId}|${destinoId}` : `${destinoId}|${origemId}`;
-  let d = cacheDistancia.get(chave);
+  let porDestino = cacheDistancia.get(origemId);
+  if (!porDestino) cacheDistancia.set(origemId, (porDestino = new Map()));
+  let d = porDestino.get(destinoId);
   if (d === undefined) {
     d = Math.round((haversineKm(cidade(origemId), cidade(destinoId)) * GEOGRAFIA.fatorRodoviario) / 10) * 10; // fixo: arredonda a 10 km
-    cacheDistancia.set(chave, d);
+    porDestino.set(destinoId, d);
   }
   return d;
 }
